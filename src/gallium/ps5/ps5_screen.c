@@ -12636,6 +12636,19 @@ ps5_draw_vbo_reported(struct pipe_context *base, const struct pipe_draw_info *in
                 context->last_draw_status, info ? (unsigned)info->mode : 0u);
 }
 
+/* Indirect parameters live in the command buffer until util_draw_indirect
+ * re-enters draw_vbo with a decoded draw. Skip no-ops here, preserving Mesa's
+ * per-command draw ID and leaving later commands in a multi-draw untouched. */
+static bool
+ps5_empty_draw(const struct pipe_draw_info *info,
+               const struct pipe_draw_indirect_info *indirect,
+               const struct pipe_draw_start_count_bias *draws,
+               unsigned num_draws)
+{
+   return !indirect && info && draws && num_draws == 1 &&
+          (!info->instance_count || !draws[0].count);
+}
+
 static void
 ps5_draw_vbo(struct pipe_context *base, const struct pipe_draw_info *info,
              unsigned drawid_offset,
@@ -12649,6 +12662,11 @@ ps5_draw_vbo(struct pipe_context *base, const struct pipe_draw_info *info,
    struct pipe_draw_info uploaded_info;
    struct pipe_draw_start_count_bias uploaded_draw;
    unsigned uploaded_offset;
+
+   if (ps5_empty_draw(info, indirect, draws, num_draws)) {
+      context->last_draw_status = 0;
+      return;
+   }
 
    if (info && info->mode == MESA_PRIM_PATCHES && context->tes && !context->tcs) {
       if (!ps5_prepare_default_tcs(context)) {

@@ -1,0 +1,79 @@
+# Empty commands in indirect draws
+
+The PS5 rendered the right pixels in all 16 groups on both builds. Before
+the fix the driver also reported 26,544 rejected draws, exactly the number
+of commands with zero instances. It reported zero rejections after the fix.
+The [measurements](../validation/2026-12-26-indirect.json) include the batch
+counters, timings and build identities for both launches on 26 December 2026.
+
+## What changed
+
+After decoding, a single draw with zero vertices or instances can return
+success immediately. The driver keeps its position in the original command
+stream. Later shaders still see the original `gl_DrawID`. The fast path
+does not inspect placeholder counts on unresolved indirect draws or skip
+a group of draws because its first record is empty.
+
+## Coverage
+
+The [native and software GL test](../tests/ps5/egl_public_gl46_indirect.c)
+uses both a CPU upload and a compute shader to produce indexed and array
+commands. Each buffer starts at offset 8 with stride 32 and ends immediately
+after the last command. Two indexed commands occupy 52 bytes, ending at
+byte 60 exclusive. Padding and guard words must stay intact.
+
+- The draw count comes from offset 4 of a parameter buffer. Each group
+  exercises zero, half the list and one beyond the maximum before timing
+  full lists. Every eight commands include one zero-vertex draw and one
+  zero-instance draw. The two-command control contains neither.
+- A compute producer issues a command and buffer update barrier. The test
+  compares all commands and parameters with a CPU reference and checks all
+  8,192 pixels. Draw ID, base instance, vertex ID and indexed base vertex
+  determine the expected output.
+- A second consumer uses indirect compute dispatch at offset 8 in the
+  parameter buffer. The test checks each invocation and both guard words.
+
+## Measured effect
+
+For each list length, the table shows the median of the four groups' p50
+times. CPU wall time starts before command production and ends after
+`glFinish`. Clearing and verification are outside the timer.
+
+| Commands | Samples per group | Before | After | Change |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 100 | 55.93 µs | 56.69 µs | +1.4% |
+| 64 | 100 | 2.167 ms | 0.811 ms | −62.6% |
+| 1,024 | 8 | 35.31 ms | 13.87 ms | −60.7% |
+| 8,192 | 3 | 300.75 ms | 104.26 ms | −65.3% |
+
+The larger lists benefited mainly during submission. Rejection logging
+also disappeared. The 64-command median of group p99 times fell from
+3.524 ms to 0.926 ms. At two commands it rose from 0.215 ms to 1.328 ms.
+Individual groups on both builds had outliers near 1.4 ms. With only 100
+samples per group a few frames can move that percentile substantially.
+The two largest sizes are stress checks with too few samples for a tail
+latency conclusion.
+
+The fixed build spent longer inside the final `glFinish` and retained
+768 descriptors at shutdown, up from 19. Descriptor misses rose from 19
+to 45,800. These measurements include driver work and logging on one
+console. They cannot isolate GPU execution time or predict application
+frame rates.
+
+## Reproduction
+
+Run `make test-regressions` for the software rendering check. For a PS5
+measurement, select a dynamic SDK with GPU presentation, draw profiling,
+multi-draw and deferred batching enabled. Build the native folder with
+
+```sh
+PS5_OPENGL_PREFIX="$DYNAMIC_PREFIX" \
+  bash tools/build-native-test-app.sh egl_public_gl46_indirect
+```
+
+Use the [managed hardware procedure](testing.md) to run the frozen build
+once and collect its complete application log. Run
+`python3 tools/check-indirect.py LOG` to check the group order, spans,
+sample counts, timings, exit status and batch totals. The checker requires
+160,076 eligible draws with zero rejections for this workload. It rejects
+the historical baseline even though the pixel comparisons passed.
