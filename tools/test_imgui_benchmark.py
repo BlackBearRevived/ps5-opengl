@@ -141,6 +141,40 @@ int main() {
             subprocess.run([executable], check=True)
 
     def test_window_audit(self):
+        def check_dynamic(receipt, target, width, height, frame_count, capacity):
+            hz = 120 if target > 60 else 60
+            compact = "\n".join(row for row in receipt.splitlines()
+                                if not row.startswith(("[ps5-multidraw-batch]", "[ps5-deferred-batch]")))
+            compact = compact.replace(f"offset={capacity}", "offset=33554432")
+            compact = compact.replace(f"buffer_bytes={capacity}", "buffer_bytes=33554432")
+            compact += (f"\n[ps5-imgui-mode] width={width} height={height} requested_hz={hz} accepted_hz={hz}\n"
+                        f"[ps5-prepare-perf] calls={3 * frame_count} failures=0 warmup_frames=30 "
+                        "setup_ms=0.1 scanout_flush_ms=0.1 video_ms=0.1 command_ms=0.1 "
+                        "command_flush_ms=0.1 total_ms=0.5\n"
+                        "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 "
+                        f"eligible={3 * (frame_count + 30)} reject-input=0 reject-shader=0 reject-query=0 "
+                        "reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1\n")
+            result = profile(compact, window_target=target, window_height=height)
+            self.assertEqual(result["dynamic_display"]["accepted_hz"], hz)
+            self.assertEqual(result["dynamic_display"]["measured_batch_calls"], frame_count)
+            self.assertNotIn("deferred_batches", result)
+            with self.assertRaises(ValueError):
+                profile(compact, window_target=target, window_height=height, deferred_batches=True)
+            for old, new in (("offset=33554432", "offset=10485760"),
+                             ("buffer_bytes=33554432", "buffer_bytes=16777216"),
+                             (f"accepted_hz={hz}", "accepted_hz=0"),
+                             (f"requested_hz={hz}", "requested_hz=0"),
+                             ("[ps5-imgui-mode]", "[ps5-imgui-mode]\n[ps5-imgui-mode]"),
+                             ("reject-input=0", "reject-input=1"),
+                             ("[ps5-prepare-perf]", "[missing]"),
+                             (f"[ps5-batch-perf] calls={frame_count}", "[ps5-batch-perf] calls=1"),
+                             (f"eligible={3 * (frame_count + 30)}", "eligible=0"),
+                             ("[ps5-batch-summary]", "[ps5-deferred-batch] draws=3 result=0\n[ps5-batch-summary]"),
+                             ("[ps5-batch-summary]", "[missing]")):
+                self.assertIn(old, compact)
+                with self.subTest(target=target, height=height, old=old), self.assertRaises(ValueError):
+                    profile(compact.replace(old, new, 1), window_target=target, window_height=height)
+
         text = """[ps5-imgui-tv] readback frame=0 rgba=45,215,245,255 PASS
 [ps5-imgui-tv] readback frame=10 rgba=45,215,245,255 PASS
 [ps5-imgui-perf] frames=1800 warmup=30 ui_ms=1 clear_ms=2 draw_ms=3 readback_ms=0 swap_ms=10 cpu_wall_ms=16 status=0
@@ -187,6 +221,7 @@ int main() {
                 "pane_width=1920 pane_height=1080 refresh_id=3 output_rc=00000000 output_refresh_id=3"
                 for stage in ("warmup", "end"))
             mode += f"[ps5-output-register] width={width} height={height} offset={size} result=00000000\n"
+            check_dynamic(mode + status, 60, width, height, 1800, size)
             result = profile(mode + status, window_target=60, window_height=height, output_status=True)
             self.assertEqual(result["videoout_status"]["reported_refresh_hz"], 59.94)
             self.assertFalse(result["window_benchmark"]["output_mode_verified"])
@@ -223,6 +258,7 @@ int main() {
                 hfr += f"[ps5-output] stage={stage} render_width=1920 render_height=1080 " \
                        "buffer_bytes=10485760 resolution_rc=00000000 full_width=3840 full_height=2160 " \
                        f"pane_width=3840 pane_height=2160 refresh_id={mode_id} output_rc=00000000 output_refresh_id={mode_id}\n"
+            check_dynamic(hfr, fps, 1920, 1080, frames, 10485760)
             report = profile(hfr, window_target=fps)
             self.assertTrue(report["window_benchmark"]["target_met"])
             self.assertTrue(report["videoout_status"]["normal_output_restored"])

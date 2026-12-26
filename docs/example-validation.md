@@ -312,6 +312,34 @@ registration/offset receipts and two raw VideoOut status snapshots. The default
 No independent physical output-mode or GPU-timer claim follows from the
 application timing. The accepted release SDK remains unchanged.
 
+#### Dynamic display modes
+
+A dynamic SDK starts at 1920×1080 and 60 Hz. The benchmark selects a size
+and rate before `eglInitialize`, then queries the accepted rate after the
+first swap. Targets of 30 or 60 use 60 Hz. Targets of 90 or 120 use 120 Hz.
+The benchmark stops if the selected mode falls back or the dimensions differ.
+The ordinary TV demo keeps the startup mode.
+
+Build a dynamic SDK with draw profiling, GPU presentation, multi-draw and
+deferred batching enabled. Select its installed prefix and a render height
+of 1080 (the default), 1440 or 2160. For example, to measure 1080p120 use
+
+```sh
+PS5_OPENGL_PREFIX="$DYNAMIC_PREFIX" \
+  PS5_IMGUI_PROFILE=1 PS5_IMGUI_WINDOW_BENCHMARK=1 \
+  PS5_IMGUI_WINDOW_TARGET=120 PS5_IMGUI_WINDOW_HEIGHT=1080 \
+  bash tools/build-native-test-app.sh egl_public_core33_imgui_tv
+python3 tools/summarize-imgui-profile.py RECEIPT --window-target 120 --window-height 1080
+```
+
+The dynamic SDK reserves two 32 MiB buffers even at the lower render sizes.
+The auditor checks the selected mode against the presenter, output snapshots,
+pixel probes, final status, presentation count, batch and preparation totals,
+and zero driver rejections. These counts establish aggregate coverage.
+When detailed batch records are present the auditor also checks individual
+groups. Use `--clear-batches` to require those records. A 120 Hz request
+also requires evidence of normal output restoration.
+
 #### High-refresh window benchmark (opt-in)
 
 After the [normal dependency and SDK build](building.md), build a
