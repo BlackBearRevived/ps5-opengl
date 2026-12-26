@@ -17786,6 +17786,71 @@ ps5_screen_destroy(struct pipe_screen *base)
    free(base);
 }
 
+/* EGL pbuffers use single-sample, non-staged RGBA8, Z32 and separate S8.
+ * Color and depth share the same 128 x 128 tile layout and alignment. The
+ * stencil allocation changes on 256 x 256 boundaries. */
+#define PS5_PBUFFER_TILE 128
+_Static_assert(PS5_RENDER_ALIGNMENT == PS5_SCANOUT_ALIGNMENT, "pbuffer alignment");
+
+static unsigned
+ps5_pbuffer_blocks(int width, int height)
+{
+   if (!PS5_ENABLE_DYNAMIC_COLOR_TARGET_CANDIDATE && !PS5_ENABLE_DYNAMIC_DEPTH_TARGET_CANDIDATE)
+      return 0;
+   const size_t bytes = ps5_tiled_surface_size(width, height);
+   return (bytes + PS5_RENDER_ALIGNMENT - 1u) / PS5_RENDER_ALIGNMENT;
+}
+
+static size_t
+ps5_pbuffer_stencil(int width, int height)
+{
+   return PS5_ENABLE_DYNAMIC_DEPTH_TARGET_CANDIDATE
+      ? ps5_tiled_stencil_surface_size(width, height) : PS5_STENCIL_TARGET_BYTES;
+}
+
+bool
+ps5_next_pbuffer_size(struct ps5_pbuffer_limits *limits, int max_width, int max_height,
+                      int *width, int *height, bool color_failed)
+{
+   if (color_failed && !PS5_ENABLE_DYNAMIC_COLOR_TARGET_CANDIDATE)
+      return false;
+
+   /* A color failure rules out the entire block size. A depth/stencil
+    * failure can still leave room for a smaller stencil plane. Remember
+    * both constraints independently, including at larger block sizes. */
+   unsigned blocks = ps5_pbuffer_blocks(*width, *height);
+   const size_t cutoff = color_failed ? 1 : ps5_pbuffer_stencil(*width, *height);
+   for (unsigned i = blocks; i < ARRAY_SIZE(limits->failed_stencil); ++i) {
+      size_t *bound = &limits->failed_stencil[i];
+      if (!*bound || cutoff < *bound)
+         *bound = cutoff;
+   }
+
+   /* Each tile cell has a single largest bounded rectangle. Prefer more
+    * pixels, then lower storage cost. No speculative allocation is needed. */
+   size_t best = 0, best_cost = SIZE_MAX;
+   for (int w = max_width; w > 0; w = (w - 1) / PS5_PBUFFER_TILE * PS5_PBUFFER_TILE) {
+      for (int h = max_height; h > 0; h = (h - 1) / PS5_PBUFFER_TILE * PS5_PBUFFER_TILE) {
+         const size_t area = (size_t)w * h;
+         if (area < best)
+            continue;
+         const unsigned n = ps5_pbuffer_blocks(w, h);
+         const size_t stencil = ps5_pbuffer_stencil(w, h);
+         const size_t bound = limits->failed_stencil[n];
+         if (bound && stencil >= bound)
+            continue;
+         const size_t cost = n * PS5_RENDER_ALIGNMENT + stencil;
+         if (area == best && cost >= best_cost)
+            continue;
+         *width = w;
+         *height = h;
+         best = area;
+         best_cost = cost;
+      }
+   }
+   return best != 0;
+}
+
 struct pipe_screen *
 ps5_screen_create(void)
 {

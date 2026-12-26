@@ -9,6 +9,7 @@ struct pipe_screen;
 struct pipe_context;
 struct pipe_resource;
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include "../../platform/ps5_scanout.h"
@@ -20,6 +21,12 @@ struct pipe_resource;
 #define PS5_MULTIDRAW_BATCH_CAPACITY 256u
 
 struct pipe_screen *ps5_screen_create(void);
+struct ps5_pbuffer_limits {
+   /* First failed stencil size per aligned color/depth size. Zero means untested. */
+   size_t failed_stencil[1 + PS5_SCANOUT_BYTES / PS5_SCANOUT_ALIGNMENT];
+};
+bool ps5_next_pbuffer_size(struct ps5_pbuffer_limits *limits, int max_width, int max_height,
+                           int *width, int *height, bool color_failed);
 void ps5_screen_submit_lock(struct pipe_screen *screen);
 void ps5_screen_present_lock(struct pipe_screen *screen);
 void ps5_screen_submit_unlock(struct pipe_screen *screen);

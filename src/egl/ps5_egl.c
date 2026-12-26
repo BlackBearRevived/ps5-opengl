@@ -1640,30 +1640,26 @@ eglCreatePbufferSurface(EGLDisplay display, EGLConfig config,
    resource.nr_samples = 1;
    resource.nr_storage_samples = 1;
    resource.bind = PIPE_BIND_RENDER_TARGET;
+   const EGLint max_width = width, max_height = height;
+   struct ps5_pbuffer_limits limits = {0};
    for (;;) {
       resource.width0 = width;
       resource.height0 = height;
       surface->targets[0] = ps5_display.screen->resource_create(
          ps5_display.screen, &resource);
-      if (surface->targets[0]) {
+      const bool color_failed = !surface->targets[0];
+      if (!color_failed) {
          surface->depth_stencil = ps5_create_depth_stencil(width, height);
          if (surface->depth_stencil)
             break;
          pipe_resource_reference(&surface->targets[0], NULL);
       }
-      if (!largest || (width == 1 && height == 1)) {
+      if (!largest || !ps5_next_pbuffer_size(&limits, max_width, max_height,
+                                               &width, &height, color_failed)) {
          free(surface);
          ps5_set_error(EGL_BAD_ALLOC);
          return EGL_NO_SURFACE;
       }
-      /* Allocation pressure can be tighter than the advertised limits.
-       * Try progressively smaller sizes without retaining failed targets. */
-      width -= (width + 7) / 8;
-      height -= (height + 7) / 8;
-      if (!width)
-         width = 1;
-      if (!height)
-         height = 1;
    }
    ps5_init_surface(surface, width, height, false);
    surface->largest_pbuffer = largest;
