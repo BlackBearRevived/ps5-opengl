@@ -71,6 +71,8 @@ PS5_OPENGL_PREFIX=/path/to/frozen/sdk \
 
 Run the [window and framebuffer checks](framebuffer-checks.md) with
 `egl_public_gl46_framebuffers` and the SDL2 example against the same SDK.
+Use the [window matrix and timed soak](window-stability.md) for measured
+interval behavior, high-refresh reopen, fence counts and allocation stability.
 
 Freeze source, executable, runtime and title-metadata hashes before deployment.
 Use the native folder app `PPSA99005`; never send the graphics executable to

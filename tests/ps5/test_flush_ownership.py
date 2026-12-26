@@ -11,7 +11,7 @@ start = egl.index("   const bool wait =", egl.index("\neglSwapBuffers("))
 swap = egl[start:egl.index("   if (!surface->window)", start)]
 start = driver.index("static void\nps5_flush(")
 flush = driver[start:driver.index("static void\nps5_memory_barrier(", start)]
-start = driver.index("static void\nps5_fence_reference(")
+start = driver.index("#ifdef PS5_FENCE_PROFILE")
 ref = driver[start:driver.index("static bool\nps5_fence_finish(", start)]
 code = r"""
 #include <assert.h>
@@ -19,6 +19,7 @@ code = r"""
 #include <stdint.h>
 #include <stdlib.h>
 #define PS5_DEFERRED_DRAW_BATCH 1
+#define PS5_FENCE_PROFILE 1
 #define p_atomic_inc(a) (++*(a))
 #define p_atomic_dec_zero(a) (--*(a) == 0)
 struct pipe_fence_handle;
@@ -68,6 +69,9 @@ int main(void) {
       swap_flush(&s);
       assert(allocated == freed && submitted == i+1 && callbacks == i+1);
    }
+   uint64_t created, destroyed;
+   ps5_test_fence_counts(&created, &destroyed);
+   assert(created == 50000 && destroyed == created && !drained);
    assert(allocated == 50000 && !drained);
    struct surface offscreen = {false, 0};
    swap_flush(&offscreen);
@@ -75,6 +79,8 @@ int main(void) {
    struct pipe_fence_handle *out = NULL;
    ps5_flush(&pipe_ctx, &out, 0);
    assert(out);
+   ps5_test_fence_counts(&created, &destroyed);
+   assert(created == destroyed + 1 && created == allocated);
    fail = true;
    ps5_flush(&pipe_ctx, &out, 0);
    assert(!out && drained == 1 && allocated == freed);
@@ -82,6 +88,8 @@ int main(void) {
    assert(!out && drained == 2);
    ps5_flush(&pipe_ctx, NULL, 0);
    assert(drained == 2 && submitted == 100003);
+   ps5_test_fence_counts(&created, &destroyed);
+   assert(created == allocated && destroyed == freed && created == destroyed);
 }
 """
 with tempfile.TemporaryDirectory() as tmp:

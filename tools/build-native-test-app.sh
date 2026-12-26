@@ -47,6 +47,18 @@ esac
     exit 2
 }
 test_name=${gate_object%.o}
+gate_flags=()
+if [[ $test_name == egl_public_gl46_endurance ]]; then
+    [[ -n ${PS5_OPENGL_PREFIX:-} && -f "$PS5_OPENGL_PREFIX/include/ps5_opengl_display_modes.h" ]] || {
+        echo 'Endurance requires a dynamic SDK prefix built with PS5_FENCE_PROFILE=1' >&2; exit 2;
+    }
+    seconds=${PS5_SOAK_SECONDS:-0}
+    [[ $seconds =~ ^(0|[1-9][0-9]{0,4})$ && $seconds -le 10800 ]] || {
+        echo 'PS5_SOAK_SECONDS must be 0 (matrix) or 1..10800' >&2; exit 2;
+    }
+    gate_flags+=("-DPS5_SOAK_SECONDS=$seconds")
+    PS5_GPU_MEMORY_PROFILE=1
+fi
 case ${PS5_COMPUTE_API_TEST:-0} in 0|1) ;; *) echo 'Invalid compute API test mode' >&2; exit 2 ;; esac
 if [[ $test_name == egl_public_compute_api && ${PS5_COMPUTE_API_TEST:-0} == 1 ]]; then
     [[ -z ${PS5_OPENGL_PREFIX:-} ]] || {
@@ -98,8 +110,8 @@ if [[ $gate_object =~ ^egl_public_core33_(imgui(_tv|_lifecycle|_benchmark)?|nano
     if [[ $gate_object == egl_public_core33_imgui_tv.o ]]; then
         static_libraries+=("$sdk/target/lib/libScePad.so" "$sdk/target/lib/libSceUserService.so")
     fi
-elif [[ $gate_object =~ ^egl_public_gl46_(regressions|framebuffers)\.o$ && -n ${PS5_OPENGL_PREFIX:-} ]]; then
-    # These gates use only the installed SDK, including its public GL headers.
+elif [[ $gate_object =~ ^egl_public_gl46_(regressions|framebuffers|endurance)\.o$ && -n ${PS5_OPENGL_PREFIX:-} ]]; then
+    # Compile against installed headers. Endurance additionally links diagnostic counters.
     prefix=$(realpath -e -- "$PS5_OPENGL_PREFIX")
     (cd "$prefix" && sha256sum --check --strict manifest.sha256 >/dev/null)
     public_headers="$prefix/include"
@@ -107,7 +119,7 @@ elif [[ $gate_object =~ ^egl_public_gl46_(regressions|framebuffers)\.o$ && -n ${
     gate_object_path="$root/tests/ps5/$gate_object"
     PS5_PAYLOAD_SDK="$sdk" sh "$template/tooling/prospero-clang18" \
         -std=c11 -Os -Wall -Wextra -Werror -fPIC -ffunction-sections -fdata-sections \
-        -I"$public_headers" -c "${gate_object_path%.o}.c" -o "$gate_object_path"
+        -I"$public_headers" "${gate_flags[@]}" -c "${gate_object_path%.o}.c" -o "$gate_object_path"
 else
     PS5_PAYLOAD_SDK="$sdk" bash "$root/toolchain/build-opengnm-psbc-ps5.sh" --if-needed
     make -C "$root/tests/ps5" --no-print-directory -j8 \

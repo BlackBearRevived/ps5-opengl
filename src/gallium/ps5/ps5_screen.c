@@ -8623,6 +8623,18 @@ ps5_generate_mipmap(struct pipe_context *context,
    return true;
 }
 
+#ifdef PS5_FENCE_PROFILE
+/* Diagnostic builds only. A sample is taken after a client wait or teardown. */
+static uint64_t ps5_fences_created, ps5_fences_destroyed;
+
+void
+ps5_test_fence_counts(uint64_t *created, uint64_t *destroyed)
+{
+   *created = __atomic_load_n(&ps5_fences_created, __ATOMIC_RELAXED);
+   *destroyed = __atomic_load_n(&ps5_fences_destroyed, __ATOMIC_RELAXED);
+}
+#endif
+
 static void
 ps5_fence_reference(struct pipe_screen *screen,
                     struct pipe_fence_handle **destination,
@@ -8636,8 +8648,12 @@ ps5_fence_reference(struct pipe_screen *screen,
       return;
    if (next)
       p_atomic_inc(&next->references);
-   if (old && p_atomic_dec_zero(&old->references))
+   if (old && p_atomic_dec_zero(&old->references)) {
+#ifdef PS5_FENCE_PROFILE
+      __atomic_add_fetch(&ps5_fences_destroyed, 1, __ATOMIC_RELAXED);
+#endif
       free(old);
+   }
    *destination = source;
 }
 
@@ -9040,6 +9056,9 @@ ps5_flush(struct pipe_context *context, struct pipe_fence_handle **out_fence,
    fence->sequence = ps5_draw_batch_fence_submit();
 #else
    ps5_draw_batch_drain();
+#endif
+#ifdef PS5_FENCE_PROFILE
+   __atomic_add_fetch(&ps5_fences_created, 1, __ATOMIC_RELAXED);
 #endif
    fence->references = 1;
    context->screen->fence_reference(context->screen, out_fence,
