@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check a complete native egl_public_gl46_indirect log and export its timing rows."""
+"""Check a profiled, deferred egl_public_gl46_indirect run and export its timing rows."""
 import argparse
 import hashlib
 import json
@@ -37,6 +37,18 @@ def check(text):
                 not 0 < row["p50_ns"] <= row["p95_ns"] <= row["p99_ns"] <= row["max_ns"]):
             raise ValueError("missing or inconsistent timing data")
         results.append(row)
+    # Limit controls are 0, n/2 and n+1 (clamped to n), followed by full groups.
+    # Every eighth command at indices 3 and 5 draws zero vertices or instances.
+    def visible(count):
+        return sum(index % 8 not in (3, 5) for index in range(count))
+
+    eligible = sum(visible(row["n"] // 2) + (row["samples"] + 1) * visible(row["n"])
+                   for row in results)
+    expected_summary = (f"[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 "
+                        f"eligible={eligible} reject-input=0 reject-shader=0 reject-query=0 "
+                        "reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1")
+    if [line for line in lines if "[ps5-batch-summary]" in line] != [expected_summary]:
+        raise ValueError("missing or inconsistent profiled batch counters")
     return results
 
 

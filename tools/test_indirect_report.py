@@ -14,7 +14,11 @@ def example():
                 lines.append(f"[ps5-indirect] n={n} indexed={indexed} gpu={gpu} span={span} "
                              f"samples={samples} producer_ns=1 submit_ns=2 finish_ns=3 "
                              "p50_ns=5 p95_ns=7 p99_ns=8 max_ns=8")
-    lines.extend(["[ps5-indirect] result=PASS", "[ps5-opengl-native] gate completed status=0"])
+    lines.extend(["[ps5-indirect] result=PASS",
+                  "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=160076 "
+                  "reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 "
+                  "reject-vertex=0 reject-texture=0 profile=1",
+                  "[ps5-opengl-native] gate completed status=0"])
     return "\n".join(lines)
 
 
@@ -28,6 +32,8 @@ class IndirectReportTest(unittest.TestCase):
     def test_missing_or_invalid(self):
         for old, new in (("span=52", "span=64"), ("samples=8", "samples=100"),
                          ("gpu=1", "gpu=0"), ("submit_ns=2", "submit_ns=-2"),
+                         ("[ps5-batch-summary]", "[other]"), ("profile=1", "profile=0"),
+                         ("eligible=160076", "eligible=160075"), ("reject-input=0", "reject-input=1"),
                          ("p95_ns=7", "p95_ns=4"), ("status=0", "status=2"),
                          ("result=PASS", "result=FAIL"), ("n=64 ", "n=64 n=64 ")):
             with self.subTest(old=old), self.assertRaises(ValueError):
