@@ -93,6 +93,31 @@ class OfficialRunTest(unittest.TestCase):
         sums.write_text("\n".join(f"{digest}  {name}" if line.endswith(f"  {name}")
                                   else line for line in old) + "\n")
 
+    def test_resealed_release_case_substitution(self):
+        # The replacement is a unique Pass. All counts and checksums still agree.
+        import shutil
+        archive = TOOLS.parent / "validation/2026-10-01-gl46-conformance"
+        shutil.copytree(archive, self.evidence)
+        path = self.evidence / "cases.csv.gz"
+        with gzip.open(path, "rt") as stream:
+            header, first = next(stream), next(stream)
+            remaining = stream.read()
+        session, _, status = first.split(",")
+        self.assertEqual(status.strip(), "Pass")
+        with gzip.open(path, "wt") as stream:
+            stream.write(header + f"{session},KHR-GL46.substitute,{status}" + remaining)
+        self.reseal(path.name)
+        self.assertIn("must-pass inventory mismatch", self.verify().stderr)
+
+    def test_supplementary_crash_and_corrupt_rows(self):
+        self.assertEqual(self.export(window=True).returncode, 0)
+        cases = self.evidence / "window-surface-cases.csv"
+        cases.write_text(cases.read_text().replace(",Pass", ",Pass,extra"))
+        self.reseal(cases.name)
+        self.assertIn("bad supplementary row", self.verify().stderr)
+        (self.window / "crashes.txt").write_text("unexpected termination")
+        self.assertIn("recorded crashes", self.export(window=True).stderr)
+
     def test_reviewable_reasons_and_reclassification(self):
         self.write("config-b.qpa", {"KHR-GL46.b.one": (
             "CompatibilityWarning", " first  &amp; second  /home/private/test 192.0.2.1 ")})
@@ -185,7 +210,7 @@ class OfficialRunTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("5 results in 3 sessions, 2 Pass, 2 justified NotSupported, 1 warnings", result.stdout)
         readme = (self.evidence / "README.md").read_text()
-        self.assertIn("**5 results in 3 sessions: 2 Pass, 2 NotSupported, 1 warnings, 0 failures.**", readme)
+        self.assertIn("**5 results in 3 sessions with 2 Pass, 2 NotSupported, 1 warnings, 0 waivers, 0 failures.**", readme)
         self.assertNotIn("window", readme)
         # A changed result no longer matches the checksums.
         with gzip.open(self.evidence / "cases.csv.gz", "wt") as stream:

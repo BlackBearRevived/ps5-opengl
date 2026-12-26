@@ -16,6 +16,7 @@ import csv
 import gzip
 import hashlib
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -34,6 +35,12 @@ def require(condition: bool, message: str) -> None:
         sys.exit(f"official-run evidence: {message}")
 
 
+def check_logs(logs, expected):
+    require(set(logs) == expected, "release run contains resumed or missing QPA logs")
+    require(all(re.fullmatch(r"[0-9a-f]{64}", v) for v in logs.values()),
+            "malformed raw log hash")
+
+
 def verify(evidence: Path, require_release=False) -> dict:
     sums = {}
     for line in (evidence / "SHA256SUMS").read_text().splitlines():
@@ -47,6 +54,8 @@ def verify(evidence: Path, require_release=False) -> dict:
     require(run["schema"] in (1, 2), "unknown export schema")
     if require_release:
         require(run["cts_release"] == cts_inventory.RELEASE, "wrong or unpinned release")
+        require(re.fullmatch(r"[0-9a-f]{40}", run["source_commit"]), "invalid source commit")
+        require(re.fullmatch(r"[0-9a-f]{64}", run["eboot_sha256"]), "invalid test binary hash")
     if run["schema"] == 2 and run["cts_release"] == cts_inventory.RELEASE:
         require(run["cts_revision"] == cts_inventory.REVISION, "wrong release source")
     window = run.get("window_surface_run")
@@ -74,8 +83,7 @@ def verify(evidence: Path, require_release=False) -> dict:
     for index, session in enumerate(run["sessions"], 1):
         require(session["index"] == index, "session index mismatch")
         if require_release:
-            require(list(session["raw_logs_sha256"]) == [session["log"]],
-                    "release run contains resumed or missing QPA logs")
+            check_logs(session["raw_logs_sha256"], {session["log"]})
         counts = per_session[session["log"]]
         require(dict(sorted(counts.items())) == session["results"] and
                 sum(counts.values()) == session["cases"], f"{session['log']}: count mismatch")
@@ -123,11 +131,17 @@ def verify(evidence: Path, require_release=False) -> dict:
         skipped = {(row["session"], row["case"]) for row in rows
                    if row["status"] == "NotSupported" and row["case"].startswith(WINDOW_PREFIX)}
         with (evidence / WINDOW_FILE).open(newline="") as stream:
-            window_rows = list(csv.DictReader(stream))
+            reader = csv.DictReader(stream)
+            require(reader.fieldnames == cts_evidence.HEADERS[:3], "bad supplementary header")
+            window_rows = list(reader)
+            require(all(None not in row and None not in row.values() for row in window_rows),
+                    "bad supplementary row")
         require(window["environment"] == "PS5_CTS_OFFSCREEN_WINDOW=1", "wrong supplementary mode")
         require(all(row["status"] == "Pass" for row in window_rows), "window run has a result other than Pass")
         ran = {(row["session"], row["case"]) for row in window_rows}
         require(len(ran) == len(window_rows) == window["cases"], "window run count mismatch")
+        if require_release:
+            check_logs(window["raw_logs_sha256"], {name for name, _ in ran})
         require(ran == {key for key in seen if key[1].startswith(WINDOW_PREFIX)},
                 "supplementary inventory mismatch")
         require(skipped <= ran and len(skipped) == window["covers_not_supported"],

@@ -125,10 +125,10 @@ def readme(data: dict, notsupported: dict) -> str:
     lines = [
         f"# OpenGL 4.6 conformance test run — {data['date']}", "",
         f"The complete Khronos `cts-runner --type=gl46` run of {data['cts_release']} on one PlayStation 5,",
-        "with one driver build. This is the project's own test run, not a Khronos certification.", "",
-        f"**{totals['cases']:,} results in {len(data['sessions'])} sessions: "
+        "with one driver build. These are project results. Khronos certification is separate.", "",
+        f"**{totals['cases']:,} results in {len(data['sessions'])} sessions with "
         f"{totals.get('Pass', 0):,} Pass, {totals.get('NotSupported', 0):,} NotSupported, "
-        f"{totals['warnings']:,} warnings, 0 failures.**", "",
+        f"{totals['warnings']:,} warnings, {totals.get('Waiver', 0):,} waivers, 0 failures.**", "",
         "| # | Session log | Cases | Pass | NotSupported | Warnings |", "|---:|---|---:|---:|---:|---:|",
     ]
     for session in data["sessions"]:
@@ -137,7 +137,7 @@ def readme(data: dict, notsupported: dict) -> str:
         lines.append(f"| {session['index']} | `{session['log']}` | {session['cases']:,} | "
                      f"{results.get('Pass', 0):,} | {results.get('NotSupported', 0):,} | {warnings:,} |")
     lines += ["", "Every NotSupported result is justified by a rule in "
-              "[notsupported.md](notsupported.md):", "",
+              "[notsupported.md](notsupported.md).", "",
               "| Class | Results |", "|---|---:|"]
     lines += [f"| {name} | {count:,} |" for name, count in sorted(classes.items())]
     window = data.get("window_surface_run")
@@ -146,8 +146,7 @@ def readme(data: dict, notsupported: dict) -> str:
                   "context and insist on a window surface, while the conformant EGL config has pbuffers only. "
                   f"Run on the same binary with `{window['environment']}`, which gives them the offscreen "
                   f"surface as their window, all {window['cases']} cases of those sessions pass "
-                  f"([{WINDOW_FILE}]({WINDOW_FILE})). That run is supplementary; it is not part of the "
-                  "official run above."]
+                  f"([{WINDOW_FILE}]({WINDOW_FILE})). The official totals exclude this supplementary run."]
     lines += ["", "| File | Meaning |", "|---|---|",
               "| [cases.csv.gz](cases.csv.gz) | Session, case, status, configuration, reason and rule ID |",
               "| [cts-run-summary.xml](cts-run-summary.xml) | The runner's summary |",
@@ -204,7 +203,9 @@ def main() -> int:
     files = list(DATA_FILES)
     args.evidence.mkdir(parents=True, exist_ok=True)
     if args.window_run:
-        if RESULTS.plan(args.window_run) != RESULTS.plan(args.run) or RESULTS.crashes(args.window_run):
+        crashes = args.window_run / "crashes.txt"
+        if RESULTS.plan(args.window_run) != RESULTS.plan(args.run) or (crashes.exists() and
+                                                                     crashes.read_text().strip()):
             sys.exit("supplementary run has a different plan or recorded crashes")
         data["window_surface_run"], window_rows = collect_window(args.window_run, rows)
         with (args.evidence / WINDOW_FILE).open("w", newline="") as stream:
