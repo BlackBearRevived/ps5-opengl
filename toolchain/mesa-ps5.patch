@@ -990,3 +990,30 @@ diff --git a/src/util/u_thread.h b/src/util/u_thread.h
   */
  #define __THREAD_INITIAL_EXEC __thread
  #elif defined(__GLIBC__)
+diff --git a/src/gallium/auxiliary/util/u_draw.c b/src/gallium/auxiliary/util/u_draw.c
+--- a/src/gallium/auxiliary/util/u_draw.c
++++ b/src/gallium/auxiliary/util/u_draw.c
+@@ -229,4 +229,10 @@
+ 
+-   if (indirect->stride)
+-      num_params = MIN2(indirect->stride / 4, num_params);
++   /* Map through the final command, including any inter-command padding.
++    * The optional count buffer may have reduced the requested draw count. */
++   const unsigned command_size = num_params * sizeof(uint32_t);
++   const unsigned stride = indirect->stride ? indirect->stride : command_size;
++   const uint64_t span = (uint64_t)(draw_count - 1) * stride + command_size;
++   if (span > INT32_MAX || indirect->offset > indirect->buffer->width0 ||
++       span > indirect->buffer->width0 - indirect->offset)
++      return;
+    params = (uint32_t *)
+@@ -235,3 +241,3 @@
+                             indirect->offset,
+-                            (num_params * indirect->draw_count) * sizeof(uint32_t),
++                            (unsigned)span,
+                             PIPE_MAP_READ,
+@@ -254,3 +260,4 @@
+ 
+-      params += indirect->stride / 4;
++      if (i + 1 < draw_count)
++         params += stride / sizeof(uint32_t);
+    }
