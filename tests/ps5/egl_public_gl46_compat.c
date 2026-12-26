@@ -530,10 +530,13 @@ main(void)
 
       glDeleteTextures(1, &worker.texture);
       glDeleteProgram(worker.program);
-      sharing_passed &= !destroyed_current && destroy_error == EGL_BAD_ACCESS &&
+      sharing_passed &= destroyed_current && destroy_error == EGL_SUCCESS &&
+                        eglGetCurrentContext() == shared &&
                         glGetError() == GL_NO_ERROR &&
                         eglMakeCurrent(display, EGL_NO_SURFACE,
                                        EGL_NO_SURFACE, EGL_NO_CONTEXT);
+      if (destroyed_current)
+         shared = EGL_NO_CONTEXT;
    }
 
    made_current = eglMakeCurrent(display, surface, surface, context);

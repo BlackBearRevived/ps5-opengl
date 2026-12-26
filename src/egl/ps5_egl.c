@@ -506,7 +506,8 @@ eglInitialize(EGLDisplay display, EGLint *major, EGLint *minor)
       ps5_set_error(EGL_BAD_DISPLAY);
       return EGL_FALSE;
    }
-   if (!ps5_display.initialized) {
+   /* A terminated display can still back bindings on other threads. */
+   if (!ps5_display.screen) {
       ps5_display.screen = ps5_screen_create();
       if (!ps5_display.screen) {
          ps5_set_error(EGL_BAD_ALLOC);
@@ -553,8 +554,8 @@ eglInitialize(EGLDisplay display, EGLint *major, EGLint *minor)
          PIPE_FORMAT_Z32_FLOAT_S8X24_UINT;
       ps5_config.visual.accum_format = PIPE_FORMAT_NONE;
       ps5_config.visual.samples = 1;
-      ps5_display.initialized = true;
    }
+   ps5_display.initialized = true;
    if (major)
       *major = 1;
    if (minor)
@@ -562,33 +563,91 @@ eglInitialize(EGLDisplay display, EGLint *major, EGLint *minor)
    return EGL_TRUE;
 }
 
+/* Called under the EGL lock. A cleared magic invalidates a public handle
+ * immediately. The current flags retain storage across all thread bindings. */
+static bool
+ps5_collect_deleted(bool terminate)
+{
+   if (!ps5_display.screen)
+      return true;
+
+   /* Do not lose ownership of a scanout whose shutdown failed. Explicit
+    * destruction can be retried. After a successful binding change, leave
+    * the deleted window queued for the next collection instead. */
+   const bool close_window = ps5_window_surface ?
+      !ps5_window_surface->current && (terminate || !ps5_window_surface->magic) :
+      terminate;
+   if (close_window && ps5_agc_gate2_shutdown_present) {
+      ps5_screen_submit_lock(ps5_display.screen);
+      const int status = ps5_agc_gate2_shutdown_present();
+      ps5_screen_submit_unlock(ps5_display.screen);
+      if (status != 0)
+         return false;
+   }
+   if (terminate)
+      ps5_display.initialized = false;
+
+   struct ps5_egl_context **ctx = &ps5_contexts;
+   while (*ctx) {
+      struct ps5_egl_context *context = *ctx;
+      if (terminate)
+         context->magic = 0;
+      if (context->magic || context->current) {
+         ctx = &context->next;
+         continue;
+      }
+      *ctx = context->next;
+      if (context->hud)
+         hud_destroy(context->hud, context->st->cso_context);
+      st_destroy_context(context->st);
+      free(context);
+      ps5_display.contexts--;
+   }
+
+   struct ps5_egl_surface **link = &ps5_surfaces;
+   while (*link) {
+      struct ps5_egl_surface *surface = *link;
+      if (terminate)
+         surface->magic = 0;
+      if (surface->magic || surface->current) {
+         link = &surface->next;
+         continue;
+      }
+      *link = surface->next;
+      if (surface->used)
+         st_api_destroy_drawable(&surface->drawable);
+      pipe_resource_reference(&surface->depth_stencil, NULL);
+      pipe_resource_reference(&surface->targets[1], NULL);
+      pipe_resource_reference(&surface->targets[0], NULL);
+      if (ps5_window_surface == surface)
+         ps5_window_surface = NULL;
+      free(surface);
+      ps5_display.surfaces--;
+   }
+
+   if (!ps5_display.initialized && !ps5_contexts && !ps5_surfaces) {
+      pipe_resource_reference(&ps5_display.scanout[1], NULL);
+      pipe_resource_reference(&ps5_display.scanout[0], NULL);
+      st_screen_destroy(&ps5_display.frontend);
+      ps5_display.screen->destroy(ps5_display.screen);
+      memset(&ps5_display, 0, sizeof(ps5_display));
+   }
+   return true;
+}
+
 EGLAPI EGLBoolean EGLAPIENTRY
 eglTerminate(EGLDisplay display)
 {
    PS5_EGL_LOCK();
 
-   if (!ps5_valid_display(display, true)) {
+   if (!ps5_valid_display(display, false)) {
       ps5_set_error(EGL_BAD_DISPLAY);
       return EGL_FALSE;
    }
-   if (ps5_display.contexts || ps5_display.surfaces) {
+   if (!ps5_collect_deleted(true)) {
       ps5_set_error(EGL_BAD_ACCESS);
       return EGL_FALSE;
    }
-   if (ps5_agc_gate2_shutdown_present) {
-      ps5_screen_submit_lock(ps5_display.screen);
-      const int status = ps5_agc_gate2_shutdown_present();
-      ps5_screen_submit_unlock(ps5_display.screen);
-      if (status != 0) {
-         ps5_set_error(EGL_BAD_ACCESS);
-         return EGL_FALSE;
-      }
-   }
-   pipe_resource_reference(&ps5_display.scanout[1], NULL);
-   pipe_resource_reference(&ps5_display.scanout[0], NULL);
-   st_screen_destroy(&ps5_display.frontend);
-   ps5_display.screen->destroy(ps5_display.screen);
-   memset(&ps5_display, 0, sizeof(ps5_display));
    return EGL_TRUE;
 }
 
@@ -792,6 +851,8 @@ eglCreateWindowSurface(EGLDisplay display, EGLConfig config,
       ps5_set_error(EGL_BAD_ATTRIBUTE);
       return EGL_NO_SURFACE;
    }
+   if (ps5_window_surface && !ps5_window_surface->magic)
+      ps5_collect_deleted(false);
    if (ps5_window_surface) {
       ps5_set_error(EGL_BAD_ALLOC);
       return EGL_NO_SURFACE;
@@ -1045,12 +1106,12 @@ eglMakeCurrent(EGLDisplay display, EGLSurface draw_handle,
    read = ps5_surface(read_handle);
    context = ps5_context(context_handle);
 
-   if (!ps5_valid_display(display, true)) {
+   const bool detach = context_handle == EGL_NO_CONTEXT && no_draw && no_read;
+   if (!ps5_valid_display(display, !detach)) {
       ps5_set_error(EGL_BAD_DISPLAY);
       return EGL_FALSE;
    }
-   if (context_handle == EGL_NO_CONTEXT && draw_handle == EGL_NO_SURFACE &&
-       read_handle == EGL_NO_SURFACE) {
+   if (detach) {
       if (ps5_current_context)
          _mesa_glthread_finish(ps5_current_context->st->ctx);
       if (!st_api_make_current(NULL, NULL, NULL)) {
@@ -1058,6 +1119,7 @@ eglMakeCurrent(EGLDisplay display, EGLSurface draw_handle,
          return EGL_FALSE;
       }
       ps5_clear_current();
+      ps5_collect_deleted(false);
       return EGL_TRUE;
    }
    if (!context) {
@@ -1088,6 +1150,7 @@ eglMakeCurrent(EGLDisplay display, EGLSurface draw_handle,
       ps5_clear_current();
       ps5_current_context = context;
       context->current = true;
+      ps5_collect_deleted(false);
       return EGL_TRUE;
    }
    if (!draw || !read) {
@@ -1119,6 +1182,7 @@ eglMakeCurrent(EGLDisplay display, EGLSurface draw_handle,
    context->current = true;
    draw->current = true;
    read->current = true;
+   ps5_collect_deleted(false);
    return EGL_TRUE;
 }
 
@@ -1232,22 +1296,12 @@ eglDestroyContext(EGLDisplay display, EGLContext context_handle)
       ps5_set_error(EGL_BAD_CONTEXT);
       return EGL_FALSE;
    }
-   if (context->current) {
+   context->magic = 0;
+   if (!context->current && !ps5_collect_deleted(false)) {
+      context->magic = PS5_EGL_CONTEXT_MAGIC;
       ps5_set_error(EGL_BAD_ACCESS);
       return EGL_FALSE;
    }
-   context->magic = 0;
-   if (context->hud) {
-      hud_destroy(context->hud, context->st->cso_context);
-   }
-   st_destroy_context(context->st);
-   struct ps5_egl_context **link = &ps5_contexts;
-
-   while (*link != context)
-      link = &(*link)->next;
-   *link = context->next;
-   free(context);
-   ps5_display.contexts--;
    return EGL_TRUE;
 }
 
@@ -1267,34 +1321,12 @@ eglDestroySurface(EGLDisplay display, EGLSurface surface_handle)
       ps5_set_error(EGL_BAD_SURFACE);
       return EGL_FALSE;
    }
-   if (surface->current) {
+   surface->magic = 0;
+   if (!surface->current && !ps5_collect_deleted(false)) {
+      surface->magic = PS5_EGL_SURFACE_MAGIC;
       ps5_set_error(EGL_BAD_ACCESS);
       return EGL_FALSE;
    }
-   if (surface->window && ps5_agc_gate2_shutdown_present) {
-      ps5_screen_submit_lock(ps5_display.screen);
-      const int status = ps5_agc_gate2_shutdown_present();
-      ps5_screen_submit_unlock(ps5_display.screen);
-      if (status != 0) {
-         ps5_set_error(EGL_BAD_ACCESS);
-         return EGL_FALSE;
-      }
-   }
-   surface->magic = 0;
-   if (surface->used)
-      st_api_destroy_drawable(&surface->drawable);
-   pipe_resource_reference(&surface->depth_stencil, NULL);
-   pipe_resource_reference(&surface->targets[1], NULL);
-   pipe_resource_reference(&surface->targets[0], NULL);
-   struct ps5_egl_surface **link = &ps5_surfaces;
-
-   while (*link != surface)
-      link = &(*link)->next;
-   *link = surface->next;
-   if (ps5_window_surface == surface)
-      ps5_window_surface = NULL;
-   free(surface);
-   ps5_display.surfaces--;
    return EGL_TRUE;
 }
 
@@ -1400,9 +1432,15 @@ eglReleaseThread(void)
 {
    PS5_EGL_LOCK();
 
-   if (ps5_current_context)
-      st_api_make_current(NULL, NULL, NULL);
+   if (ps5_current_context) {
+      _mesa_glthread_finish(ps5_current_context->st->ctx);
+      if (!st_api_make_current(NULL, NULL, NULL)) {
+         ps5_set_error(EGL_BAD_ACCESS);
+         return EGL_FALSE;
+      }
+   }
    ps5_clear_current();
+   ps5_collect_deleted(false);
    ps5_bound_api = EGL_OPENGL_ES_API;
    ps5_last_error = EGL_SUCCESS;
    return EGL_TRUE;

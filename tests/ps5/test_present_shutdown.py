@@ -23,9 +23,15 @@ video_api = runtime[runtime.index("typedef struct video_api {"):
                     runtime.index("} video_api_t;") + len("} video_api_t;")]
 hfr = runtime[runtime.index("#if PS5_SCANOUT_FPS > 60\n#ifndef PS5_NATIVE_TITLE_RUNTIME"):
               runtime.index("int ps5_agc_gate2_shutdown_present(void)")]
-terminate = egl[egl.index("EGLAPI EGLBoolean EGLAPIENTRY\neglTerminate("):
+terminate = egl[egl.index("static bool\nps5_collect_deleted("):
                 egl.index("EGLAPI EGLint EGLAPIENTRY\neglGetError(")]
-destroy = egl[egl.index("EGLAPI EGLBoolean EGLAPIENTRY\neglDestroySurface("):
+binding = egl[egl.index("static struct ps5_egl_surface *\nps5_surface("):
+              egl.index("static int\nps5_frontend_get_param(")]
+binding += egl[egl.index("EGLAPI EGLBoolean EGLAPIENTRY\neglMakeCurrent("):
+               egl.index("static void\nps5_before_swap_flush(")]
+binding += egl[egl.index("EGLAPI EGLBoolean EGLAPIENTRY\neglReleaseThread("):
+               egl.index("EGLAPI EGLBoolean EGLAPIENTRY\neglWaitClient(")]
+destroy = egl[egl.index("EGLAPI EGLBoolean EGLAPIENTRY\neglDestroyContext("):
               egl.index("EGLAPI EGLDisplay EGLAPIENTRY\neglGetCurrentDisplay(")]
 code = r'''
 #include <assert.h>
@@ -128,6 +134,16 @@ static int runtime_video_wait_idle(void);
 ''' + hfr + shutdown + acquire_wait + r'''
 #define EGLAPI
 #define EGLAPIENTRY
+#define EGL_SUCCESS 0x3000
+#define EGL_BAD_CONTEXT 0x3006
+#define EGL_BAD_MATCH 0x3009
+#define EGL_OPENGL_ES_API 0x30a0
+#define EGL_NO_CONTEXT NULL
+#define EGL_NO_SURFACE NULL
+#define PS5_EGL_SURFACE_MAGIC 1
+#define PS5_EGL_CONTEXT_MAGIC 2
+#define PS5_ENABLE_CORE_CONTEXT_CANDIDATE 1
+typedef void *EGLContext;
 #define EGL_TRUE 1
 #define EGL_FALSE 0
 #define EGL_BAD_DISPLAY 0x3008
@@ -158,8 +174,20 @@ static void ps5_set_error(int value) { egl_error = value; }
 static int ps5_valid_display(EGLDisplay d, bool initialized) {
     return d == &ps5_display && (!initialized || ps5_display.initialized);
 }
-static struct ps5_egl_surface *ps5_surface(EGLSurface s) {
-    return s == ps5_surfaces && surface.magic == 1 ? &surface : NULL;
+struct st_context { int ctx, cso_context; };
+struct ps5_egl_context {
+    int magic, hud; bool current; struct st_context *st;
+    struct ps5_egl_context *next;
+};
+static struct ps5_egl_context context, *ps5_contexts, *ps5_current_context;
+static struct ps5_egl_surface *ps5_current_draw, *ps5_current_read;
+static int ps5_bound_api, ps5_last_error, bind_failure, contexts_freed;
+static void hud_destroy(int h, int c) { (void)h; (void)c; }
+static void st_destroy_context(struct st_context *st) { assert(st); ++contexts_freed; }
+static void _mesa_glthread_finish(int ctx) { (void)ctx; }
+static bool st_api_make_current(struct st_context *st, int *draw, int *read) {
+    (void)st; (void)draw; (void)read;
+    return !bind_failure;
 }
 static void ps5_screen_submit_lock(struct pipe_screen *s) { assert(s && !locked); ++locked; }
 static void ps5_screen_submit_unlock(struct pipe_screen *s) { assert(s && locked == 1); --locked; }
@@ -169,9 +197,9 @@ static void pipe_resource_reference(struct pipe_resource **to, void *from) {
 static void st_api_destroy_drawable(int *drawable) { (void)drawable; ++releases; }
 static void st_screen_destroy(int *frontend) { (void)frontend; ++releases; }
 static void destroy_screen(struct pipe_screen *s) { assert(s); ++releases; }
-static void release_surface(void *s) { assert(s == &surface); ++releases; }
+static void release_surface(void *s) { assert(s == &surface || s == &context); ++releases; }
 #define free release_surface
-''' + terminate + destroy + r'''
+''' + terminate + binding + destroy + r'''
 #undef free
 static void setup(void) {
     static struct pipe_screen screen = {destroy_screen};
@@ -386,7 +414,9 @@ int main(void) {
 #endif
         assert(eglTerminate(&ps5_display) && !ps5_display.initialized && !locked);
 
-        setup(); ps5_display.surfaces = 0; inject(failure);
+        setup(); ps5_display.surfaces = 0;
+        ps5_surfaces = ps5_window_surface = NULL;
+        inject(failure);
         assert(!eglTerminate(&ps5_display));
         assert(egl_error == EGL_BAD_ACCESS && !releases && !locked);
         assert(ps5_display.initialized && ps5_display.scanout[0] == &resource && ps5_display.screen);
@@ -404,6 +434,44 @@ int main(void) {
         assert(runtime_gpu_present_buffer == -1 && !runtime_gpu_present_count && runtime_video_handle == -1);
 #endif
     }
+    static struct st_context st;
+    for (int terminate = 0; terminate < 2; ++terminate) {
+        setup();
+        inject(0);
+        contexts_freed = 0;
+        context = (struct ps5_egl_context){.magic=2, .st=&st};
+        ps5_contexts = &context;
+        ps5_display.contexts = 1;
+        assert(eglMakeCurrent(&ps5_display, &surface, &surface, &context));
+        if (terminate) {
+            assert(eglTerminate(&ps5_display) && !ps5_display.initialized);
+            assert(eglTerminate(&ps5_display));
+        } else {
+            assert(eglDestroyContext(&ps5_display, &context));
+            assert(eglDestroySurface(&ps5_display, &surface));
+            assert(!eglDestroyContext(&ps5_display, &context) && egl_error == EGL_BAD_CONTEXT);
+            assert(!eglDestroySurface(&ps5_display, &surface) && egl_error == EGL_BAD_SURFACE);
+        }
+        assert(!ps5_surface(&surface) && !ps5_context(&context));
+        assert(!releases && !contexts_freed && ps5_current_context == &context);
+        bind_failure = 1;
+        assert(!eglMakeCurrent(&ps5_display, NULL, NULL, NULL));
+        assert(!releases && surface.current && context.current);
+        bind_failure = 0;
+        if (terminate) {
+            assert(eglMakeCurrent(&ps5_display, NULL, NULL, NULL));
+        } else {
+            inject(1);
+            assert(eglReleaseThread() && !ps5_current_context);
+            assert(!releases && ps5_window_surface == &surface);
+            inject(0);
+            assert(eglReleaseThread() && releases == 6);
+        }
+        assert(eglTerminate(&ps5_display));
+        assert(!ps5_display.screen && !ps5_window_surface && !ps5_contexts);
+        assert(contexts_freed == 1 && releases == 10 && !locked);
+    }
+    puts("egl-lifetime: PASS deferred delete, failed detach, shutdown retry and termination");
     puts("present-shutdown: PASS close errors/batch guards retain runtime, surface and display ownership");
     puts("present-acquire/wait: PASS failed acquisition retains close ownership; errors stop; 120 waits bounded");
     puts("present-drain: PASS bounded drains precede close-only teardown; failures retain EGL resources");
