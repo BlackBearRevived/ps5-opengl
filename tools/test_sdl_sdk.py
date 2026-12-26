@@ -219,6 +219,14 @@ def negative_checks():
 def profile_checks():
     with TemporaryDirectory(prefix="sdl-profile-check-") as temporary:
         temporary = Path(temporary)
+        wrapper = temporary / "compiler-input"
+        wrapper.write_text("#!/bin/sh\nexit 0\n")
+        wrapper.chmod(0o444)
+        staged = BUILD.compiler_path(wrapper, temporary)
+        assert staged != wrapper and os.access(staged, os.X_OK)
+        assert staged.read_bytes() == wrapper.read_bytes()
+        assert not os.access(wrapper, os.X_OK)
+        assert BUILD.compiler_path(staged, temporary) == staged
         for index, profile in enumerate([None] + [(w, h, f) for w, h in
                 ((1920, 1080), (2560, 1440), (3840, 2160)) for f in (60, 120)]):
             root = temporary / str(index)
@@ -241,6 +249,8 @@ def profile_checks():
             if fps > 60:
                 baseline["attribute3"] = 0x80040
             assert param == baseline
+            assert FOLDER.folder_parameters(selected, dynamic=True) == dict(
+                baseline, attribute3=baseline["attribute3"] | 0x80040)
             code = '#include "ps5g19_display.h"\n' + "".join(
                 f'_Static_assert(PS5_OPENGL_NATIVE_{name.upper()} == {value}, "{name}");\n'
                 for name, value in selected.items())
