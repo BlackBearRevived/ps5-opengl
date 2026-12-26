@@ -87,11 +87,11 @@ def collect(run: Path, mustpass: Path) -> tuple[list[dict], list[tuple]]:
     return sessions, rows
 
 
-def collect_window(run: Path, rows: list[tuple]) -> tuple[dict, list[tuple[str, str, str]]]:
+def collect_window(run: Path, rows: list[tuple], release: bool) -> tuple[dict, list[tuple[str, str, str]]]:
     """Results of the supplementary window-surface run, checked against the official rows."""
     skipped = {(session, case) for session, case, status, *_ in rows
                if status == "NotSupported" and case.startswith(WINDOW_PREFIX)}
-    window_rows, logs = [], {}
+    window_rows, logs, statuses = [], {}, {}
     for name, _ in RESULTS.plan(run):
         results, unfinished = RESULTS.session_results(run, name)
         if not results:
@@ -103,7 +103,10 @@ def collect_window(run: Path, rows: list[tuple]) -> tuple[dict, list[tuple[str, 
             if results[case][0] != "Pass":
                 sys.exit(f"window run: {case} is {results[case][0]}")
             window_rows.append((name, case, "Pass"))
-        logs.update({part.name: sha256(part) for part in RESULTS.session_parts(run, name)})
+        parts = {part.name: sha256(part) for part in RESULTS.session_parts(run, name)}
+        if release:
+            statuses[name] = cts_evidence.read_status(run, name, {"Pass": len(results)}, parts)
+        logs.update(parts)
     ran = {(session, case) for session, case, _ in window_rows}
     expected = {(session, case) for session, case, *_ in rows if case.startswith(WINDOW_PREFIX)}
     if not ran <= expected:
@@ -113,8 +116,11 @@ def collect_window(run: Path, rows: list[tuple]) -> tuple[dict, list[tuple[str, 
         sys.exit(f"window run: {len(missing)} surface-type cases were not run (first: {missing[0][1]})")
     if ran != expected:
         sys.exit("incomplete supplementary context matrix")
-    return {"environment": "PS5_CTS_OFFSCREEN_WINDOW=1", "cases": len(window_rows),
-            "covers_not_supported": len(skipped), "raw_logs_sha256": logs}, window_rows
+    data = {"environment": "PS5_CTS_OFFSCREEN_WINDOW=1", "cases": len(window_rows),
+            "covers_not_supported": len(skipped), "raw_logs_sha256": logs}
+    if release:
+        data["runner_status"] = statuses
+    return data, window_rows
 
 
 def readme(data: dict, notsupported: dict) -> str:
@@ -178,7 +184,11 @@ def main() -> int:
     try:
         sessions, rows = collect(args.run, args.mustpass)
         cts_inventory.verify(args.cts, sessions, (row[:2] for row in rows))
-    except ValueError as exc:
+        if args.cts == cts_inventory.RELEASE:
+            for session in sessions:
+                session["runner_status"] = cts_evidence.read_status(
+                    args.run, session["log"], session["results"], session["raw_logs_sha256"])
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
     notsupported = NOTSUPPORTED.report(args.run)
     if notsupported["unclassified"]:
@@ -207,7 +217,11 @@ def main() -> int:
         if RESULTS.plan(args.window_run) != RESULTS.plan(args.run) or (crashes.exists() and
                                                                      crashes.read_text().strip()):
             sys.exit("supplementary run has a different plan or recorded crashes")
-        data["window_surface_run"], window_rows = collect_window(args.window_run, rows)
+        try:
+            data["window_surface_run"], window_rows = collect_window(
+                args.window_run, rows, args.cts == cts_inventory.RELEASE)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
         with (args.evidence / WINDOW_FILE).open("w", newline="") as stream:
             writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(["session", "case", "status"])

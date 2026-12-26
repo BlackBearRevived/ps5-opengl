@@ -158,6 +158,8 @@ idle console and the exact installed build. Keep its run directories unique.
 Check the available window before launch. Preserve any crash, timeout or
 early termination and stop. Resumed logs help diagnosis but a release check
 requires a continuous run. Keep the same executable for the supplementary run.
+The pinned export also checks each launch's final session status against its
+QPA totals and records the runner's elapsed seconds in `run.json`.
 
 Schema 2 adds the effective command-line configuration, a compact result
 reason and a rule ID to every official case. Rule `ns-N` references key `N`

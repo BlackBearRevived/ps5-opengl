@@ -93,6 +93,24 @@ class OfficialRunTest(unittest.TestCase):
         sums.write_text("\n".join(f"{digest}  {name}" if line.endswith(f"  {name}")
                                   else line for line in old) + "\n")
 
+    def test_release_requires_continuous_complete_status(self):
+        import cts_evidence
+        name = "config-a.qpa"
+        status = self.run / (name + ".status")
+        counts = {"Pass": 1, "CompatibilityWarning": 2, "QualityWarning": 1,
+                  "NotSupported": 1, "Waiver": 1}
+        text = ("complete=1 executed=6 passed=1 failed=0 not_supported=1 "
+                "warnings=3 waived=1 device_lost=0 seconds=0.7")
+        status.write_text(text + "\n")
+        self.assertEqual(cts_evidence.read_status(self.run, name, counts, {name}), text)
+        with self.assertRaisesRegex(ValueError, "continuous"):
+            cts_evidence.read_status(self.run, name, counts, {name, name + ".resume"})
+        for value in ("complete=1", "executed=6", "warnings=3", "device_lost=0", "seconds=0.7"):
+            with self.subTest(field=value):
+                status.write_text(text.replace(value, value.split("=")[0] + "=9"))
+                with self.assertRaisesRegex(ValueError, "status"):
+                    cts_evidence.read_status(self.run, name, counts, {name})
+
     def test_resealed_release_case_substitution(self):
         # The replacement is a unique Pass. All counts and checksums still agree.
         import shutil

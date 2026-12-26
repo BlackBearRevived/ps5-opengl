@@ -56,7 +56,8 @@ def verify(evidence: Path, require_release=False) -> dict:
         require(run["cts_release"] == cts_inventory.RELEASE, "wrong or unpinned release")
         require(re.fullmatch(r"[0-9a-f]{40}", run["source_commit"]), "invalid source commit")
         require(re.fullmatch(r"[0-9a-f]{64}", run["eboot_sha256"]), "invalid test binary hash")
-    if run["schema"] == 2 and run["cts_release"] == cts_inventory.RELEASE:
+    detailed_release = run["schema"] == 2 and run["cts_release"] == cts_inventory.RELEASE
+    if detailed_release:
         require(run["cts_revision"] == cts_inventory.REVISION, "wrong release source")
     window = run.get("window_surface_run")
     require(set(sums) == DATA_FILES | ({WINDOW_FILE} if window else set()),
@@ -82,9 +83,11 @@ def verify(evidence: Path, require_release=False) -> dict:
     totals = collections.Counter()
     for index, session in enumerate(run["sessions"], 1):
         require(session["index"] == index, "session index mismatch")
-        if require_release:
-            check_logs(session["raw_logs_sha256"], {session["log"]})
         counts = per_session[session["log"]]
+        if require_release or detailed_release:
+            check_logs(session["raw_logs_sha256"], {session["log"]})
+        if detailed_release:
+            cts_evidence.check_status(session["runner_status"], counts)
         require(dict(sorted(counts.items())) == session["results"] and
                 sum(counts.values()) == session["cases"], f"{session['log']}: count mismatch")
         totals.update(counts)
@@ -140,8 +143,13 @@ def verify(evidence: Path, require_release=False) -> dict:
         require(all(row["status"] == "Pass" for row in window_rows), "window run has a result other than Pass")
         ran = {(row["session"], row["case"]) for row in window_rows}
         require(len(ran) == len(window_rows) == window["cases"], "window run count mismatch")
-        if require_release:
-            check_logs(window["raw_logs_sha256"], {name for name, _ in ran})
+        sessions = collections.Counter(name for name, _ in ran)
+        if require_release or detailed_release:
+            check_logs(window["raw_logs_sha256"], set(sessions))
+        if detailed_release:
+            require(set(window["runner_status"]) == set(sessions), "supplementary status mismatch")
+            for name, count in sessions.items():
+                cts_evidence.check_status(window["runner_status"][name], {"Pass": count})
         require(ran == {key for key in seen if key[1].startswith(WINDOW_PREFIX)},
                 "supplementary inventory mismatch")
         require(skipped <= ran and len(skipped) == window["covers_not_supported"],

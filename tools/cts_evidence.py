@@ -14,6 +14,25 @@ HEADERS = ["session", "case", "status", "configuration", "reason", "rule_id"]
 WARNINGS = {"QualityWarning", "CompatibilityWarning"}
 
 
+def check_status(text, counts):
+    """Check the runner's independent, final status against the accepted QPA results."""
+    expected = dict(complete=1, executed=sum(counts.values()), passed=counts.get("Pass", 0),
+                    failed=0, not_supported=counts.get("NotSupported", 0),
+                    warnings=sum(counts.get(code, 0) for code in WARNINGS),
+                    waived=counts.get("Waiver", 0), device_lost=0)
+    fields = " ".join(f"{key}={value}" for key, value in expected.items())
+    if not re.fullmatch(re.escape(fields) + r" seconds=[0-9]+\.[0-9]", text):
+        raise ValueError("runner status missing, incomplete or inconsistent with QPA results")
+
+
+def read_status(run, name, counts, logs):
+    if set(logs) != {name}:
+        raise ValueError(f"{name}: release run requires one continuous log")
+    status = (run / (name + ".status")).read_text().strip()
+    check_status(status, counts)
+    return status
+
+
 def public_reason(case, code, detail):
     if code == "Pass":
         return "Pass"
