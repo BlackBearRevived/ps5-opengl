@@ -62,6 +62,7 @@ struct ps5_egl_surface {
    EGLint swap_interval;
    EGLint config_id;
    bool window;
+   bool largest_pbuffer;
    bool used;
    bool current;
    struct ps5_egl_surface *next;
@@ -78,6 +79,8 @@ struct ps5_egl_context {
    int major;
    int minor;
    EGLint profile_mask;
+   bool no_error;
+   bool lose_on_reset;
    bool current;
    struct ps5_egl_context *next;
 };
@@ -328,83 +331,91 @@ static bool
 ps5_match_config(const struct ps5_egl_config_desc *desc,
                  const EGLint *attributes, bool *bad_attribute)
 {
-   /* EGL defaults EGL_SURFACE_TYPE to EGL_WINDOW_BIT. */
+   /* Last occurrence wins. A specific ID takes precedence over all filters. */
+   EGLint id = EGL_DONT_CARE;
+   for (const EGLint *a = attributes; a && *a != EGL_NONE; a += 2)
+      if (a[0] == EGL_CONFIG_ID)
+         id = a[1];
+   if (id != EGL_DONT_CARE)
+      return id == desc->id;
+
    EGLint surface_type = EGL_WINDOW_BIT;
-
-   if (attributes) {
-      /* A specific EGL_CONFIG_ID ignores every other attribute. */
-      for (const EGLint *a = attributes; *a != EGL_NONE; a += 2)
-         if (a[0] == EGL_CONFIG_ID && a[1] != EGL_DONT_CARE)
-            return a[1] == desc->id;
-      for (const EGLint *a = attributes; *a != EGL_NONE; a += 2)
-         if (a[0] == EGL_SURFACE_TYPE)
-            surface_type = a[1];
-   }
-   if (surface_type != EGL_DONT_CARE &&
-       (surface_type & desc->surface_type) != surface_type)
-      return false;
-   if (!attributes)
-      return true;
-
-   while (*attributes != EGL_NONE) {
-      EGLint name = *attributes++;
-      EGLint value = *attributes++;
-
+   EGLint renderable = EGL_OPENGL_ES_BIT;
+   EGLint transparent = EGL_NONE;
+   bool matches = true;
+   for (const EGLint *a = attributes; a && *a != EGL_NONE; a += 2) {
+      const EGLint name = a[0], value = a[1];
+      const EGLint *later = a + 2;
+      while (*later != EGL_NONE && *later != name)
+         later += 2;
+      if (*later == name)
+         continue;
       switch (name) {
+      case EGL_CONFIG_ID:
+         break;
+      case EGL_SURFACE_TYPE: surface_type = value; break;
+      case EGL_RENDERABLE_TYPE: renderable = value; break;
+      case EGL_TRANSPARENT_TYPE: transparent = value; break;
+      case EGL_LEVEL:
+         /* Negative overlay levels are meaningful, including -1. */
+         matches &= value == 0;
+         break;
       case EGL_RED_SIZE:
       case EGL_GREEN_SIZE:
       case EGL_BLUE_SIZE:
       case EGL_ALPHA_SIZE:
-         if (value != EGL_DONT_CARE && value > 8)
-            return false;
+      case EGL_STENCIL_SIZE:
+         matches &= value <= 8;
          break;
       case EGL_BUFFER_SIZE:
-         if (value != EGL_DONT_CARE && value > 32)
-            return false;
-         break;
       case EGL_DEPTH_SIZE:
-         if (value != EGL_DONT_CARE && value > 32)
-            return false;
+         matches &= value <= 32;
          break;
-      case EGL_STENCIL_SIZE:
-         if (value != EGL_DONT_CARE && value > 8)
-            return false;
-         break;
+      case EGL_LUMINANCE_SIZE:
+      case EGL_ALPHA_MASK_SIZE:
       case EGL_SAMPLE_BUFFERS:
       case EGL_SAMPLES:
-      case EGL_LEVEL:
-         if (value != EGL_DONT_CARE && value > 0)
-            return false;
+         matches &= value <= 0;
          break;
-      case EGL_SURFACE_TYPE:
-      case EGL_CONFIG_ID:
-         break;
-      case EGL_RENDERABLE_TYPE:
-         if (value != EGL_DONT_CARE && (value & ~EGL_OPENGL_BIT))
-            return false;
+      case EGL_COLOR_BUFFER_TYPE:
+         matches &= value == EGL_DONT_CARE || value == EGL_RGB_BUFFER;
          break;
       case EGL_CONFORMANT:
-         if (value != EGL_DONT_CARE && (value & desc->conformant) != value)
-            return false;
+         matches &= value == EGL_DONT_CARE || (value & desc->conformant) == value;
          break;
       case EGL_CONFIG_CAVEAT:
-         if (value != EGL_DONT_CARE && value != desc->caveat)
-            return false;
+         matches &= value == EGL_DONT_CARE || value == desc->caveat;
          break;
       case EGL_NATIVE_RENDERABLE:
-         if (value != EGL_DONT_CARE && value != EGL_FALSE)
-            return false;
+      case EGL_BIND_TO_TEXTURE_RGB:
+      case EGL_BIND_TO_TEXTURE_RGBA:
+      case EGL_MIN_SWAP_INTERVAL:
+         matches &= value == EGL_DONT_CARE || value == 0;
          break;
-      case EGL_TRANSPARENT_TYPE:
-         if (value != EGL_DONT_CARE && value != EGL_NONE)
-            return false;
+      case EGL_MAX_SWAP_INTERVAL:
+         matches &= value == EGL_DONT_CARE || value == 1;
+         break;
+      case EGL_NATIVE_VISUAL_TYPE:
+         if (desc->surface_type & EGL_WINDOW_BIT)
+            matches &= value == EGL_DONT_CARE || value == 0;
+         break;
+      case EGL_TRANSPARENT_RED_VALUE:
+      case EGL_TRANSPARENT_GREEN_VALUE:
+      case EGL_TRANSPARENT_BLUE_VALUE:
+         /* Neither config supports transparency. */
+         break;
+      case EGL_MATCH_NATIVE_PIXMAP:
+         matches &= value == EGL_NONE;
          break;
       default:
          *bad_attribute = true;
          return false;
       }
    }
-   return true;
+   return matches && (transparent == EGL_DONT_CARE || transparent == EGL_NONE) &&
+          (surface_type == EGL_DONT_CARE ||
+           (surface_type & desc->surface_type) == surface_type) &&
+          (renderable == EGL_DONT_CARE || !(renderable & ~EGL_OPENGL_BIT));
 }
 
 EGLAPI EGLDisplay EGLAPIENTRY
@@ -788,7 +799,11 @@ eglCreateWindowSurface(EGLDisplay display, EGLConfig config,
       ps5_set_error(EGL_BAD_NATIVE_WINDOW);
       return EGL_NO_SURFACE;
    }
-   if (attributes && attributes[0] != EGL_NONE) {
+   for (const EGLint *a = attributes; a && *a != EGL_NONE; a += 2) {
+      /* EGL_RENDER_BUFFER is a preference. Scanout is always double buffered. */
+      if (a[0] == EGL_RENDER_BUFFER &&
+          (a[1] == EGL_BACK_BUFFER || a[1] == EGL_SINGLE_BUFFER))
+         continue;
       ps5_set_error(EGL_BAD_ATTRIBUTE);
       return EGL_NO_SURFACE;
    }
@@ -832,6 +847,7 @@ static EGLint
 ps5_context_attributes(const EGLint *attributes,
                        struct ps5_egl_context_request *request)
 {
+   bool has_profile = false;
    memset(request, 0, sizeof(*request));
    while (attributes && *attributes != EGL_NONE) {
       const EGLint name = *attributes++;
@@ -845,6 +861,7 @@ ps5_context_attributes(const EGLint *attributes,
          request->minor = value;
          break;
       case EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR:
+         has_profile = true;
          request->profile_mask = value;
          break;
       case EGL_CONTEXT_FLAGS_KHR:
@@ -882,12 +899,31 @@ ps5_context_attributes(const EGLint *attributes,
          return EGL_BAD_ATTRIBUTE;
       }
    }
+   /* KHR_create_context ignores profiles below 3.2. Above that threshold
+    * the default is Core, but an explicit empty mask is invalid. */
+   if (request->major < 3 || (request->major == 3 && request->minor < 2))
+      request->profile_mask = 0;
+   else if (!has_profile)
+      request->profile_mask = EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR;
+   else if (request->profile_mask != EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR &&
+            request->profile_mask != EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT_KHR)
+      return EGL_BAD_MATCH;
+
    /* A no-error context can be neither a debug nor a robust-access context. */
    if ((request->st_flags & ST_CONTEXT_FLAG_NO_ERROR) &&
        ((request->st_flags & ST_CONTEXT_FLAG_DEBUG) ||
         (request->pipe_flags & PIPE_CONTEXT_ROBUST_BUFFER_ACCESS)))
       return EGL_BAD_MATCH;
    return EGL_SUCCESS;
+}
+
+static bool
+ps5_share_compatible(const struct ps5_egl_context *shared,
+                     unsigned st_flags, unsigned pipe_flags)
+{
+   return !shared ||
+          (shared->no_error == !!(st_flags & ST_CONTEXT_FLAG_NO_ERROR) &&
+           shared->lose_on_reset == !!(pipe_flags & PIPE_CONTEXT_LOSE_CONTEXT_ON_RESET));
 }
 
 EGLAPI EGLContext EGLAPIENTRY
@@ -946,6 +982,10 @@ eglCreateContext(EGLDisplay display, EGLConfig config, EGLContext share,
       context_flags = request.st_flags;
       pipe_flags = request.pipe_flags;
    }
+   if (!ps5_share_compatible(shared, context_flags, pipe_flags)) {
+      ps5_set_error(EGL_BAD_MATCH);
+      return EGL_NO_CONTEXT;
+   }
    memset(&options, 0, sizeof(options));
    options.allow_compressed_fallback =
       PS5_ENABLE_COMPRESSED_FALLBACK_CANDIDATE;
@@ -958,9 +998,6 @@ eglCreateContext(EGLDisplay display, EGLConfig config, EGLContext share,
 #endif
    (void)es1;
    (void)es2;
-   /* EGL_KHR_create_context: the profile mask is ignored below OpenGL 3.2. */
-   if (requested_major && requested_major * 10 + requested_minor < 32)
-      profile_mask = 0;
    if (profile_mask == EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR) {
       if (core <= 0 || requested_major < 3 ||
           (requested_major == 3 && requested_minor < 2)) {
@@ -982,8 +1019,8 @@ eglCreateContext(EGLDisplay display, EGLConfig config, EGLContext share,
       return EGL_NO_CONTEXT;
    }
    if (requested_major < 0 || requested_minor < 0 ||
-       (requested_major && requested_major * 10 + requested_minor >
-                              major * 10 + minor)) {
+       requested_major > major ||
+       (requested_major == major && requested_minor > minor)) {
       ps5_set_error(EGL_BAD_MATCH);
       return EGL_NO_CONTEXT;
    }
@@ -1024,6 +1061,8 @@ eglCreateContext(EGLDisplay display, EGLConfig config, EGLContext share,
    context->major = major;
    context->minor = minor;
    context->profile_mask = profile_mask;
+   context->no_error = !!(context_flags & ST_CONTEXT_FLAG_NO_ERROR);
+   context->lose_on_reset = !!(pipe_flags & PIPE_CONTEXT_LOSE_CONTEXT_ON_RESET);
    context->next = ps5_contexts;
    ps5_contexts = context;
    ps5_display.contexts++;
@@ -1208,11 +1247,7 @@ eglSwapInterval(EGLDisplay display, EGLint interval)
       ps5_set_error(ps5_current_context ? EGL_BAD_SURFACE : EGL_BAD_CONTEXT);
       return EGL_FALSE;
    }
-   if (interval < 0 || interval > 1) {
-      ps5_set_error(EGL_BAD_PARAMETER);
-      return EGL_FALSE;
-   }
-   ps5_current_draw->swap_interval = interval;
+   ps5_current_draw->swap_interval = interval <= 0 ? 0 : 1;
    return EGL_TRUE;
 }
 
@@ -1384,7 +1419,10 @@ eglQuerySurface(EGLDisplay display, EGLSurface surface_handle,
    case EGL_CONFIG_ID: *value = surface->config_id; break;
    case EGL_RENDER_BUFFER: *value = EGL_BACK_BUFFER; break;
    case EGL_SWAP_BEHAVIOR: *value = EGL_BUFFER_DESTROYED; break;
-   case EGL_LARGEST_PBUFFER: *value = EGL_FALSE; break;
+   case EGL_LARGEST_PBUFFER:
+      if (!surface->window)
+         *value = surface->largest_pbuffer;
+      break;
    case EGL_TEXTURE_FORMAT:
    case EGL_TEXTURE_TARGET: *value = EGL_NO_TEXTURE; break;
    case EGL_MIPMAP_TEXTURE: *value = EGL_FALSE; break;
@@ -1462,6 +1500,7 @@ eglCreatePbufferSurface(EGLDisplay display, EGLConfig config,
    struct ps5_egl_surface *surface;
    EGLint width = 1;
    EGLint height = 1;
+   bool largest = false;
 
    PS5_EGL_LOCK();
 
@@ -1485,6 +1524,7 @@ eglCreatePbufferSurface(EGLDisplay display, EGLConfig config,
             ps5_set_error(EGL_BAD_ATTRIBUTE);
             return EGL_NO_SURFACE;
          }
+         largest = value == EGL_TRUE;
          break;
       case EGL_TEXTURE_FORMAT:
       case EGL_TEXTURE_TARGET:
@@ -1508,9 +1548,12 @@ eglCreatePbufferSurface(EGLDisplay display, EGLConfig config,
       ps5_set_error(EGL_BAD_PARAMETER);
       return EGL_NO_SURFACE;
    }
-   if (width > PS5_EGL_WIDTH || height > PS5_EGL_HEIGHT ||
-       (uint64_t)width * height >
-          (uint64_t)PS5_EGL_WIDTH * PS5_EGL_HEIGHT) {
+   if (largest) {
+      if (width > PS5_EGL_WIDTH)
+         width = PS5_EGL_WIDTH;
+      if (height > PS5_EGL_HEIGHT)
+         height = PS5_EGL_HEIGHT;
+   } else if (width > PS5_EGL_WIDTH || height > PS5_EGL_HEIGHT) {
       ps5_set_error(EGL_BAD_ALLOC);
       return EGL_NO_SURFACE;
    }
@@ -1524,28 +1567,38 @@ eglCreatePbufferSurface(EGLDisplay display, EGLConfig config,
    /* Pbuffers are never scanned out: use RGBA order, so the preferred
     * glReadPixels format is GL_RGBA/GL_UNSIGNED_BYTE as OpenGL ES expects. */
    resource.format = PIPE_FORMAT_R8G8B8A8_UNORM;
-   resource.width0 = width;
-   resource.height0 = height;
    resource.depth0 = 1;
    resource.array_size = 1;
    resource.nr_samples = 1;
    resource.nr_storage_samples = 1;
    resource.bind = PIPE_BIND_RENDER_TARGET;
-   surface->targets[0] = ps5_display.screen->resource_create(
-      ps5_display.screen, &resource);
-   if (!surface->targets[0]) {
-      free(surface);
-      ps5_set_error(EGL_BAD_ALLOC);
-      return EGL_NO_SURFACE;
-   }
-   surface->depth_stencil = ps5_create_depth_stencil(width, height);
-   if (!surface->depth_stencil) {
-      pipe_resource_reference(&surface->targets[0], NULL);
-      free(surface);
-      ps5_set_error(EGL_BAD_ALLOC);
-      return EGL_NO_SURFACE;
+   for (;;) {
+      resource.width0 = width;
+      resource.height0 = height;
+      surface->targets[0] = ps5_display.screen->resource_create(
+         ps5_display.screen, &resource);
+      if (surface->targets[0]) {
+         surface->depth_stencil = ps5_create_depth_stencil(width, height);
+         if (surface->depth_stencil)
+            break;
+         pipe_resource_reference(&surface->targets[0], NULL);
+      }
+      if (!largest || (width == 1 && height == 1)) {
+         free(surface);
+         ps5_set_error(EGL_BAD_ALLOC);
+         return EGL_NO_SURFACE;
+      }
+      /* Allocation pressure can be tighter than the advertised limits.
+       * Try progressively smaller sizes without retaining failed targets. */
+      width -= (width + 7) / 8;
+      height -= (height + 7) / 8;
+      if (!width)
+         width = 1;
+      if (!height)
+         height = 1;
    }
    ps5_init_surface(surface, width, height, false);
+   surface->largest_pbuffer = largest;
    surface->visual.color_format = PIPE_FORMAT_R8G8B8A8_UNORM;
    surface->config_id = ps5_config_desc(config)->id;
    return (EGLSurface)surface;
