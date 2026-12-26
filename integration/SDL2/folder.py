@@ -49,8 +49,14 @@ def main():
                           "rev-parse", "HEAD", capture_output=True, text=True).stdout.strip()
     out.mkdir(parents=True)
     # Copy every potentially written dependency. No symlinks into canonical caches.
-    for directory in ("runtime", "sce_sys", "tooling", "tools", ".deps/native"):
+    for directory in ("assets", "runtime", "sce_sys", "tooling", "tools", ".deps/native"):
         shutil.copytree(template / directory, out / directory)
+    # Match the main native builder when lld places .data.rel.ro before the GOT.
+    patch = ROOT / "native-app/boilerplate-relro.patch"
+    command = ["patch", "--batch", "--silent", "-p1", "-i", str(patch)]
+    if subprocess.run([*command, "--dry-run", "--forward", "-R"], cwd=out,
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        run(*command, "--forward", cwd=out)
     sdk = out / ".deps/native/ps5-payload-sdk"
     for directory in ("src", "vendor", "build/native-imports"):
         (out / directory).mkdir(parents=True)
