@@ -51,3 +51,41 @@ whole layered image. The first and third rows explain how the optional
 checks can warn even though the measured attachments are complete.
 Keep those warnings visible in the CTS totals. The checks give no reason
 to change Mesa's completeness rules or patch the suite.
+
+## Pbuffers under allocation pressure
+
+[EGL 1.4 §§3.5.3 and 3.5.6](https://registry.khronos.org/EGL/specs/eglspec.1.4.pdf#page=37)
+let callers request the largest available pbuffer and query its actual size.
+This port accepts non-texture pbuffers. It clamps each dimension to the
+advertised limit only when `EGL_LARGEST_PBUFFER` is true. An exact request
+that cannot fit still returns `EGL_NO_SURFACE` and `EGL_BAD_ALLOC`.
+
+On a failed allocation the old retry reduced both dimensions by one eighth.
+For single-sample RGBA8 and Z32, the driver allocates 128×128 tiles and rounds
+each plane to 2 MiB. The separate S8 plane uses 256×256 tiles. Many smaller
+sizes need exactly the same allocations. The new retry considers the largest
+rectangle in each tile cell, excluding allocation sizes already known to fail.
+It can retain the original width while reducing the height, or vice versa.
+The search assumes a stable allocation budget during the call. Concurrent
+changes in available memory can still affect the result.
+
+Host simulation using a total limit one 64 KiB block below the request gave
+these results. The limits apply to the three allocations together.
+
+| Requested | Limit in blocks | Previous size | New size |
+| --- | ---: | --- | --- |
+| 512×512 | 67 | 229×229 | 512×256 |
+| 1024×128 | 67 | 686×85 | 768×128 |
+| 1920×1080 | 359 | 1680×945 | 1920×1024 |
+| 2560×1440 | 571 | 2240×1260 | 2560×1408 |
+| 3840×2160 | 1158 | 3360×1890 | 3840×2048 |
+
+Run `python3 tests/ps5/test_egl_surface_attributes.py` to check the selected
+area against an independent enumeration across total and per-plane limits.
+For the native check, set `PS5_OPENGL_PREFIX` to a dynamic SDK installation
+and run `bash tools/build-native-test-app.sh egl_public_gl46_pbuffers`.
+Only this diagnostic app injects allocation denials. It exercises 11 cases,
+checks sizes and EGL errors, destroys successful surfaces, and compares
+live direct memory and mappings with the pre-call counts and bytes. A negative
+denial count indicates inconsistent accounting or a real allocator error.
+Expect `[ps5-pbuffer] result=PASS passed=11`.
