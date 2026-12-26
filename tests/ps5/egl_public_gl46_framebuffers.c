@@ -11,7 +11,8 @@
 extern int sceKernelDebugOutText(int, const char *);
 #endif
 
-static void log_case(const char *format, ...) {
+static void log_case(const char *format, ...)
+{
    char text[416], line[480];
    va_list args;
    va_start(args, format);
@@ -33,7 +34,8 @@ static void log_case(const char *format, ...) {
       }                                                                                          \
    } while (0)
 
-static int status(GLuint fbo, const char *label, GLenum expected) {
+static int status(GLuint fbo, const char *label, GLenum expected)
+{
    glBindFramebuffer(GL_FRAMEBUFFER, 0);
    GLenum named = glCheckNamedFramebufferStatus(fbo, GL_FRAMEBUFFER);
    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
@@ -43,7 +45,8 @@ static int status(GLuint fbo, const char *label, GLenum expected) {
    return named == expected && bound == expected && !error;
 }
 
-static int layers(GLuint fbo, GLenum attachment, int expected) {
+static int layers(GLuint fbo, GLenum attachment, int expected)
+{
    GLint layered = -1;
    glGetNamedFramebufferAttachmentParameteriv(fbo, attachment, GL_FRAMEBUFFER_ATTACHMENT_LAYERED,
                                               &layered);
@@ -51,7 +54,8 @@ static int layers(GLuint fbo, GLenum attachment, int expected) {
    return glGetError() == GL_NO_ERROR && layered == expected;
 }
 
-static int attachments(void) {
+static int attachments(void)
+{
    GLuint fbo, r[3], t[5];
    GLint samples[3], fixed[2];
    glCreateFramebuffers(1, &fbo);
@@ -124,7 +128,8 @@ static int attachments(void) {
    return 1;
 }
 
-static int pixel(GLenum source, int red, int green) {
+static int pixel(GLenum source, int red, int green)
+{
    GLubyte rgba[4] = {0};
    glReadBuffer(source);
    glReadPixels(1, 1, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
@@ -134,7 +139,8 @@ static int pixel(GLenum source, int red, int green) {
    return !error && rgba[0] == red && rgba[1] == green && !rgba[2] && rgba[3] == 255;
 }
 
-static int surface_case(EGLDisplay d, EGLConfig cfg, int window) {
+static int surface_case(EGLDisplay d, EGLConfig cfg, int window)
+{
    const EGLint dims[] = {EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE};
    const EGLint attrs[] = {EGL_CONTEXT_MAJOR_VERSION_KHR,
                            4,
@@ -166,13 +172,12 @@ static int surface_case(EGLDisplay d, EGLConfig cfg, int window) {
    if (window)
       REQUIRE(draw == read);
    else {
-      // Some surfaceless host drivers alias the initial BACK draw to FRONT.
+      // Mesa may alias BACK to the sole color buffer on a pbuffer.
       REQUIRE(draw == GL_FRONT || draw == GL_BACK);
       glDrawBuffer(GL_FRONT);
    }
-   if (!window) {
+   if (!window)
       REQUIRE(attachments());
-   }
    glClearColor(1, 0, 0, 1);
    glClear(GL_COLOR_BUFFER_BIT);
    REQUIRE(pixel(read, 255, 0));
@@ -186,8 +191,17 @@ static int surface_case(EGLDisplay d, EGLConfig cfg, int window) {
    if (dbl)
       REQUIRE(pixel(GL_FRONT, 255, 0));
    REQUIRE(eglSwapBuffers(d, s));
-   if (dbl)
+   if (dbl) {
       REQUIRE(pixel(GL_FRONT, 0, 255));
+      // An asynchronous flip must also invalidate both cached attachments.
+      REQUIRE(eglSwapInterval(d, 0));
+      glClearColor(1, 0, 0, 1);
+      glClear(GL_COLOR_BUFFER_BIT);
+      REQUIRE(pixel(GL_BACK, 255, 0));
+      REQUIRE(pixel(GL_FRONT, 0, 255));
+      REQUIRE(eglSwapBuffers(d, s));
+      REQUIRE(pixel(GL_FRONT, 255, 0));
+   }
    REQUIRE(!glGetError());
    REQUIRE(eglMakeCurrent(d, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT));
    REQUIRE(eglQueryContext(d, c, EGL_RENDER_BUFFER, &actual) && actual == EGL_NONE);
@@ -197,18 +211,20 @@ static int surface_case(EGLDisplay d, EGLConfig cfg, int window) {
    return 1;
 }
 
-static int run(void) {
+static int run(void)
+{
    EGLDisplay d = eglGetDisplay(EGL_DEFAULT_DISPLAY);
    EGLConfig cfg;
    EGLint count;
+#ifdef HOST_TEST
+   const EGLint type = EGL_PBUFFER_BIT;
+#else
+   const EGLint type = EGL_PBUFFER_BIT | EGL_WINDOW_BIT;
+#endif
    const EGLint config[] = {EGL_RENDERABLE_TYPE,
                             EGL_OPENGL_BIT,
                             EGL_SURFACE_TYPE,
-                            EGL_PBUFFER_BIT
-#ifndef HOST_TEST
-                                | EGL_WINDOW_BIT
-#endif
-                            ,
+                            type,
                             EGL_RED_SIZE,
                             8,
                             EGL_GREEN_SIZE,
@@ -228,7 +244,8 @@ static int run(void) {
    return 1;
 }
 
-int main(void) {
+int main(void)
+{
    log_case("begin");
    int ok = run();
    log_case("%s", ok ? "PASS" : "FAIL");
