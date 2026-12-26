@@ -311,9 +311,12 @@ static void *worker(void *data)
    return NULL;
 }
 
-static int lifetime(EGLDisplay d, EGLConfig cfg, int threaded)
+static int lifetime(EGLDisplay d, int threaded)
 {
-   CHECK(setenv("PS5_GLTHREAD", threaded ? "1" : "0", 1) == 0);
+   const EGLint id[] = {EGL_CONFIG_ID, 2, EGL_NONE};
+   EGLConfig cfg;
+   EGLint n;
+   CHECK(eglChooseConfig(d, id, &cfg, 1, &n) && n == 1);
    CHECK(eglBindAPI(EGL_OPENGL_API));
    struct task t = {.display = d};
    t.draw = eglCreatePbufferSurface(d, cfg, dims);
@@ -347,6 +350,7 @@ static int lifetime(EGLDisplay d, EGLConfig cfg, int threaded)
    CHECK(eglGetCurrentContext() == EGL_NO_CONTEXT && eglGetCurrentSurface(EGL_DRAW) == EGL_NO_SURFACE &&
          eglGetCurrentSurface(EGL_READ) == EGL_NO_SURFACE && eglQueryAPI() == EGL_OPENGL_ES_API);
    CHECK(eglBindAPI(EGL_OPENGL_API));
+   CHECK(eglChooseConfig(d, id, &cfg, 1, &n) && n == 1);
    EGLContext next = eglCreateContext(d, cfg, EGL_NO_CONTEXT, core);
    EGLSurface surface = eglCreatePbufferSurface(d, cfg, dims);
    CHECK(next && surface && eglMakeCurrent(d, surface, surface, next));
@@ -354,7 +358,7 @@ static int lifetime(EGLDisplay d, EGLConfig cfg, int threaded)
    glClear(GL_COLOR_BUFFER_BIT);
    CHECK(pixel(0, 255, 0));
    CHECK(eglDestroySurface(d, surface) && eglDestroyContext(d, next) && eglReleaseThread());
-   CHECK(eglTerminate(d) && eglTerminate(d) && eglInitialize(d, NULL, NULL));
+   CHECK(eglTerminate(d) && eglTerminate(d));
    report("lifetime=PASS glthread_request=%d separate_read_draw=1 reinitialize=1", threaded);
    return 1;
 }
@@ -364,9 +368,12 @@ int main(void)
    EGLDisplay d = eglGetDisplay(EGL_DEFAULT_DISPLAY);
    EGLConfig cfg;
    report("begin");
-   int ok = eglInitialize(d, NULL, NULL) && eglBindAPI(EGL_OPENGL_API) &&
+   // The screen samples the thread-safe mapping opt-in at initialization.
+   int ok = setenv("PS5_GLTHREAD", "0", 1) == 0 &&
+            eglInitialize(d, NULL, NULL) && eglBindAPI(EGL_OPENGL_API) &&
             configs(d, &cfg) && check_profiles(d, cfg) && sharing(d, cfg) &&
-            lifetime(d, cfg, 0) && lifetime(d, cfg, 1);
+            lifetime(d, 0) && setenv("PS5_GLTHREAD", "1", 1) == 0 &&
+            eglInitialize(d, NULL, NULL) && lifetime(d, 1);
    ok &= eglReleaseThread();
    ok &= eglTerminate(d);
    report("result=%s", ok ? "PASS" : "FAIL");
