@@ -27,7 +27,8 @@ ftp="ftp://$host:${FTP_PORT:-2121}"
 protocol=${PS5_PROTOCOL:-$HOME/ps5-lab/ps5-homebrew-dev-protocol}
 hang_seconds=${CTS_HANG_SECONDS:-900}
 curl_ftp=(curl --globoff --fail --silent --show-error --disable-epsv --connect-timeout 5 --max-time 600)
-remote_root=/data/homebrew/$title/cts-results
+install_root=${PS5_INSTALL_ROOT:-/data/homebrew}
+remote_root=${install_root%/}/$title/cts-results
 
 die() { printf '%s\n' "$*" >&2; exit 2; }
 
@@ -163,7 +164,7 @@ case ${1:-} in
     eboot)
         [[ -f ${2:-}/eboot.bin ]] || die "usage: $0 eboot <dist-dir>"
         preflight
-        put_verified "$2/eboot.bin" "/data/homebrew/$title/eboot.bin" SELF
+        put_verified "$2/eboot.bin" "${install_root%/}/$title/eboot.bin" SELF
         echo "eboot $(sha256sum "$2/eboot.bin" | cut -c1-16) installed"
         ;;
     launch) shift; launch "$@" ;;

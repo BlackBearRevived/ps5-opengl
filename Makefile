@@ -7,8 +7,9 @@ PS5_NATIVE_APP_TEMPLATE ?= $(abspath ../ps5-native-app-boilerplate)
 PS5_PAYLOAD_SDK ?= $(PS5_NATIVE_APP_TEMPLATE)/.deps/native/ps5-payload-sdk
 export PS5_NATIVE_APP_TEMPLATE PS5_PAYLOAD_SDK
 PS5_OPENGL_SDK_PREFIX ?= build/sdk/ps5-opengl-gl46
+CTS_RELEASE_ROOT ?= $(CURDIR)/third_party/VK-GL-CTS-4.6.8.1
 
-.PHONY: help source-fetch cts-fetch sdk sdk-gl46 imgui-demo nanovg sokol sokol-cube cubes gl46-demo showcase demo test test-imgui test-sokol-cube test-cubes test-glsl test-compiler test-multidraw test-layered-mip test-depth-targets test-staging test-regressions test-runtime-profiles
+.PHONY: help source-fetch cts-fetch cts-release-fetch cts-release-verify sdk sdk-gl46 imgui-demo nanovg sokol sokol-cube cubes gl46-demo showcase demo test test-imgui test-sokol-cube test-cubes test-glsl test-compiler test-multidraw test-layered-mip test-depth-targets test-staging test-regressions test-runtime-profiles
 help:
 	@printf '%s\n' 'source-fetch: pinned graphics/example sources' \
 	  'sdk / sdk-gl46: build the compiler, Mesa and installed OpenGL 4.6 SDK' \
@@ -22,12 +23,19 @@ help:
 	  'test-regressions: software Mesa timer, indirect draw and framebuffer checks' \
 	  'test-runtime-profiles: link deferred and synchronous gates after sdk-gl46' \
 	  'test-imgui: software-Mesa renderer and TV-demo input checks' \
-	  'cts-fetch: also fetch pinned optional CTS sources; see docs/testing.md'
+	  'cts-fetch: also fetch the development CTS' \
+	  'cts-release-fetch / cts-release-verify: separate GL 4.6.8.1 sources and inventory'
 
 source-fetch:
 	python3 tools/fetch-sources.py
 cts-fetch:
 	python3 tools/fetch-sources.py --cts
+cts-release-fetch:
+	python3 tools/fetch-sources.py --cts-release "$(CTS_RELEASE_ROOT)"
+	$(MAKE) cts-release-verify
+cts-release-verify:
+	python3 tools/fetch-sources.py --verify-cts-release "$(CTS_RELEASE_ROOT)"
+	python3 tools/cts_inventory.py "$(CTS_RELEASE_ROOT)/external/openglcts/data"
 sdk: sdk-gl46
 sdk-gl46:
 	bash toolchain/build-opengnm-psbc.sh

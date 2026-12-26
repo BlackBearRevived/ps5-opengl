@@ -148,9 +148,13 @@ def report(run: Path) -> dict:
         if (path.is_file() and ".qpa" in path.name and
                 not path.name.endswith((".status", ".caselist", ".orig"))):
             sessions[path.name.split(".qpa")[0]].append(path)
-    out = {"run": run.name, "sessions": {}, "rules": {}, "unclassified": []}
-    for session in sorted(sessions):
-        results = session_results(sessions[session])
+    return report_results(run.name, ((s, session_results(sessions[s])) for s in sorted(sessions)))
+
+
+def report_results(name, sessions):
+    """Consume the same ordered sessions from either QPA logs or public CSV."""
+    out = {"run": name, "sessions": {}, "rules": {}, "unclassified": []}
+    for session, results in sessions:
         counts = collections.Counter(status for status, _ in results.values())
         classes = collections.Counter()
         for name, (status, why) in sorted(results.items()):

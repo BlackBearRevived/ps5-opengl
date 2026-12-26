@@ -38,12 +38,13 @@ bash "$root/conformance/vk-gl-cts/verify-source.sh" "$cts"
 if [[ ! -f "$cts_build/build.ninja" ]]; then
     cmake -S "$cts" -B "$cts_build" -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
         -DDEQP_TARGET=ps5 \
         -DDEQP_TARGET_TOOLCHAIN=ps5-toolchain \
         -DSELECTED_BUILD_TARGETS=ps5-gl33-runner \
         -DDEQP_DISABLE_VK_VIDEO_TESTS=ON
 fi
-cmake --build "$cts_build" --target ps5-gl33-runner -j"$(nproc)"
+cmake --build "$cts_build" --target ps5-gl33-runner -j"${PS5_CTS_JOBS:-$(nproc)}"
 
 runner="$cts_build/external/openglcts/modules/libps5-gl33-runner.a"
 test -s "$runner"
@@ -87,6 +88,11 @@ for directory in assets runtime sce_sys tooling tools; do
     mkdir -p "$app/$directory"
     cp -a "$template/$directory/." "$app/$directory/"
 done
+# Keep the native template's RELRO handling consistent with the test apps.
+relro_patch="$root/native-app/boilerplate-relro.patch"
+if ! patch --batch --forward --dry-run -R --silent -d "$app" -p1 < "$relro_patch" >/dev/null 2>&1; then
+    patch --batch --forward -d "$app" -p1 < "$relro_patch"
+fi
 heap_source="$app/tooling/native/sce_module_writer.cpp"
 heap_default='write_u64(result.data, result.heap_size, std::numeric_limits<std::uint64_t>::max());'
 test "$(grep -Fc "$heap_default" "$heap_source")" = 1

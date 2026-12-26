@@ -20,6 +20,9 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import cts_evidence
+import cts_inventory
+
 ACCEPTED = {"Pass", "NotSupported", "QualityWarning", "CompatibilityWarning", "Waiver"}
 DATA_FILES = {"cases.csv.gz", "cts-run-summary.xml", "notsupported.json", "notsupported.md", "run.json"}
 WINDOW_FILE = "window-surface-cases.csv"
@@ -31,7 +34,7 @@ def require(condition: bool, message: str) -> None:
         sys.exit(f"official-run evidence: {message}")
 
 
-def verify(evidence: Path) -> dict:
+def verify(evidence: Path, require_release=False) -> dict:
     sums = {}
     for line in (evidence / "SHA256SUMS").read_text().splitlines():
         digest, name = line.split("  ", 1)
@@ -41,11 +44,22 @@ def verify(evidence: Path) -> dict:
                 f"checksum mismatch: {name}")
         sums[name] = digest
     run = json.loads((evidence / "run.json").read_text())
+    require(run["schema"] in (1, 2), "unknown export schema")
+    if require_release:
+        require(run["cts_release"] == cts_inventory.RELEASE, "wrong or unpinned release")
+    if run["schema"] == 2 and run["cts_release"] == cts_inventory.RELEASE:
+        require(run["cts_revision"] == cts_inventory.REVISION, "wrong release source")
     window = run.get("window_surface_run")
     require(set(sums) == DATA_FILES | ({WINDOW_FILE} if window else set()),
             "incomplete checksum inventory")
     with gzip.open(evidence / "cases.csv.gz", "rt", encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        columns = cts_evidence.HEADERS
+        require(reader.fieldnames == (columns if run["schema"] == 2 else columns[:3]), "bad CSV header")
+        rows = list(reader)
+    require(rows and all(None not in row and None not in row.values() for row in rows), "bad CSV row")
+    cts_inventory.verify(run["cts_release"], run["sessions"],
+                         ((row["session"], row["case"]) for row in rows))
     per_session = collections.defaultdict(collections.Counter)
     seen = set()
     for row in rows:
@@ -57,14 +71,19 @@ def verify(evidence: Path) -> dict:
     require([s["log"] for s in run["sessions"]] == list(dict.fromkeys(r["session"] for r in rows)),
             "session inventory or order mismatch")
     totals = collections.Counter()
-    for session in run["sessions"]:
+    for index, session in enumerate(run["sessions"], 1):
+        require(session["index"] == index, "session index mismatch")
+        if require_release:
+            require(list(session["raw_logs_sha256"]) == [session["log"]],
+                    "release run contains resumed or missing QPA logs")
         counts = per_session[session["log"]]
         require(dict(sorted(counts.items())) == session["results"] and
                 sum(counts.values()) == session["cases"], f"{session['log']}: count mismatch")
         totals.update(counts)
     require(sum(totals.values()) == run["totals"]["cases"] == len(rows), "total mismatch")
-    for status, count in totals.items():
-        require(run["totals"].get(status) == count, f"total {status} mismatch")
+    require(run["totals"] == dict(totals, cases=len(rows),
+                                  warnings=sum(totals[c] for c in cts_evidence.WARNINGS)),
+            "status or warning totals mismatch")
 
     summary = ET.parse(evidence / "cts-run-summary.xml").getroot()
     require(summary.get("Type") == "gl46" and summary.get("Conformant") == "True",
@@ -75,17 +94,27 @@ def verify(evidence: Path) -> dict:
     for element, session in zip(runs, run["sessions"]):
         result = element.find("TestResult")
         require(element.get("CmdLine") == session["command_line"], "command line mismatch")
-        require(int(result.get("Failed")) == 0 and
+        counts = session["results"]
+        require(result is not None and len(element.findall("TestResult")) == 1 and
+                int(result.get("Failed")) == 0 and int(result.get("DeviceLost")) == 0 and
+                int(result.get("Warnings")) == sum(counts.get(c, 0) for c in cts_evidence.WARNINGS) and
+                int(result.get("Waived")) == counts.get("Waiver", 0) and
                 int(result.get("Passed")) == session["results"].get("Pass", 0) and
                 int(result.get("NotSupported")) == session["results"].get("NotSupported", 0) and
                 int(result.get("Executed")) == session["cases"], f"{session['log']}: summary mismatch")
 
     notsupported = json.loads((evidence / "notsupported.json").read_text())
     require(notsupported["unclassified"] == [], "unjustified NotSupported results")
+    if run["schema"] == 2:
+        cts_evidence.validate(rows, run["sessions"], notsupported)
+        require(cts_evidence.RULES.markdown(notsupported) == (evidence / "notsupported.md").read_text(),
+                "classification markdown mismatch")
     require(sum(rule["cases"] for rule in notsupported["rules"].values()) ==
             totals.get("NotSupported", 0), "NotSupported justification count mismatch")
     for session in run["sessions"]:
         key = session["log"].removesuffix(".qpa")
+        require(notsupported["sessions"][key]["results"] == session["results"],
+                "classification session totals mismatch")
         require(sum(notsupported["sessions"][key]["not_supported"].values()) ==
                 session["results"].get("NotSupported", 0), f"{session['log']}: NotSupported mismatch")
 
@@ -95,9 +124,12 @@ def verify(evidence: Path) -> dict:
                    if row["status"] == "NotSupported" and row["case"].startswith(WINDOW_PREFIX)}
         with (evidence / WINDOW_FILE).open(newline="") as stream:
             window_rows = list(csv.DictReader(stream))
+        require(window["environment"] == "PS5_CTS_OFFSCREEN_WINDOW=1", "wrong supplementary mode")
         require(all(row["status"] == "Pass" for row in window_rows), "window run has a result other than Pass")
         ran = {(row["session"], row["case"]) for row in window_rows}
         require(len(ran) == len(window_rows) == window["cases"], "window run count mismatch")
+        require(ran == {key for key in seen if key[1].startswith(WINDOW_PREFIX)},
+                "supplementary inventory mismatch")
         require(skipped <= ran and len(skipped) == window["covers_not_supported"],
                 "window run does not cover the surface-type results")
         require(sum(rule["cases"] for rule in notsupported["rules"].values()
@@ -109,8 +141,28 @@ def verify(evidence: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--require-release", action="store_true",
+                        help="require the pinned release rather than a development fixture")
+    parser.add_argument("--baseline", type=Path, help="also verify and compare a previous export")
+    parser.add_argument("--diff", type=Path, help="write the exact case comparison as JSON")
     args = parser.parse_args()
-    run = verify(args.evidence)
+    if args.diff and not args.baseline:
+        parser.error("--diff requires --baseline")
+    try:
+        run = verify(args.evidence, args.require_release)
+        if args.baseline:
+            verify(args.baseline, args.require_release)
+            delta = cts_evidence.compare(args.baseline, args.evidence)
+            print("Comparison", " ".join(f"{k}={len(v)}" for k, v in delta.items()
+                                         if isinstance(v, list)))
+            encoded = json.dumps(delta, indent=2) + "\n"
+            if args.diff:
+                args.diff.write_text(encoded)
+            else:
+                print(encoded, end="")
+            require(not (delta["added"] or delta["missing"]), "baseline case inventory changed")
+    except (ValueError, OSError, KeyError, TypeError, ET.ParseError) as exc:
+        parser.error(str(exc))
     totals = run["totals"]
     window = run.get("window_surface_run")
     print(f"PASS: {args.evidence.name}: {totals['cases']} results in {len(run['sessions'])} sessions, "
