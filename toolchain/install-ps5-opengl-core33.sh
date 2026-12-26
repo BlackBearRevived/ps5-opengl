@@ -83,6 +83,9 @@ if [[ ${PS5_DYNAMIC_SCANOUT:-0} == 1 ]]; then
     display_width=1920 display_height=1080 display_fps=60
     install -m 0644 "$root/src/egl/ps5_opengl_display_modes.h" \
         "$prefix/include/ps5_opengl_display_modes.h"
+else
+    # Packaging detects dynamic scanout by this SDK-owned header's presence.
+    rm -f -- "$prefix/include/ps5_opengl_display_modes.h"
 fi
 printf '%s\n' '// PS5 OpenGL - native render/presentation build profile, not HDMI status.' \
     '// Copyright (C) 2026 BlackBearReloaded' '// SPDX-License-Identifier: GPL-3.0-or-later' \
