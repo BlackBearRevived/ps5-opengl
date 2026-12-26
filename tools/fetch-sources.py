@@ -6,10 +6,16 @@
 """Fetch immutable public sources; never reset an existing working tree."""
 import argparse
 import hashlib
+from http.client import IncompleteRead
 import json
 from pathlib import Path
+import shutil
+import socket
 import subprocess
 import tarfile
+import tempfile
+import time
+import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +29,39 @@ def git(path, *args):
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def transient(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in (408, 429, 500, 502, 503, 504)
+    if isinstance(error, urllib.error.URLError):
+        error = error.reason
+    return (isinstance(error, (TimeoutError, ConnectionError, IncompleteRead))
+            or isinstance(error, socket.gaierror) and error.errno == socket.EAI_AGAIN)
+
+
+def download_mesa(pin, archive):
+    # Stage on the target filesystem. A retry always starts from byte zero.
+    with tempfile.TemporaryDirectory(dir=archive.parent, prefix=".mesa-") as temp:
+        partial = Path(temp) / archive.name
+        for attempt, delay in enumerate((2, 5, 0), 1):
+            try:
+                with urllib.request.urlopen(pin["url"], timeout=45) as source, partial.open("wb") as out:
+                    shutil.copyfileobj(source, out)
+                    size = source.headers.get("Content-Length")
+                    if size is not None and out.tell() != int(size):
+                        raise IncompleteRead(b"", int(size) - out.tell())
+                break
+            except (OSError, IncompleteRead) as exc:
+                if isinstance(exc, urllib.error.HTTPError):
+                    exc.close()
+                if not delay or not transient(exc):
+                    raise
+                print(f"Mesa download attempt {attempt} interrupted. Retrying in {delay}s.", flush=True)
+                time.sleep(delay)
+        if digest(partial) != pin["sha256"]:
+            raise ValueError("Mesa download checksum mismatch. Archive left unchanged.")
+        partial.replace(archive)
 
 
 def verify_psbc():
@@ -81,11 +120,7 @@ def main():
     mesa = PINS["mesa"]
     archive = sources / f"mesa-{mesa['version']}.tar.xz"
     if not archive.exists():
-        temporary = archive.with_suffix(".download")
-        urllib.request.urlretrieve(mesa["url"], temporary)
-        if digest(temporary) != mesa["sha256"]:
-            raise ValueError("Mesa download checksum mismatch; not promoted")
-        temporary.replace(archive)
+        download_mesa(mesa, archive)
     if digest(archive) != mesa["sha256"]:
         raise ValueError("existing Mesa archive checksum mismatch; file preserved")
     directory = sources / f"mesa-{mesa['version']}"
