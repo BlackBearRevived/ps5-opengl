@@ -48,3 +48,4 @@ jobs:
           unset LD_LIBRARY_PATH LD_PRELOAD LIBGL_DRIVERS_PATH
           unset MESA_LOADER_DRIVER_OVERRIDE __EGL_VENDOR_LIBRARY_FILENAMES __EGL_VENDOR_LIBRARY_DIRS
           make test-staging
+          make test-regressions

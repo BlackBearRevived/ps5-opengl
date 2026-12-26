@@ -10,6 +10,7 @@ synchronization changes require broader affected-family coverage.
 make test
 make test-imgui
 make test-staging
+make test-regressions
 make test-depth-targets
 make test-compiler
 ```
@@ -24,6 +25,14 @@ generation, transfers, clears, array/sample addressing and deliberate-fault
 rejection. Mocked queue/cache operations do not establish GPU execution or
 cache coherence. Uniform per-sample data does not establish independent MSAA
 sample isolation.
+
+`test-regressions` runs the public regression and framebuffer programs on a
+surfaceless llvmpipe pbuffer. The host uses OpenGL 4.5 with
+`GL_ARB_indirect_parameters` and removes inherited version overrides.
+A missing extension or a failed pixel or timer check fails the job.
+The native regression program uses OpenGL 4.6 count commands and adds
+window swaps. The [profile checks](performance.md#synchronous-control)
+build both apps for each runtime. Only a PS5 run exercises presentation.
 
 `test-depth-targets` retains a strict attachment-layer query oracle. Unpatched
 system Mesa can return layer zero for a 1D-array attachment selecting layer two;

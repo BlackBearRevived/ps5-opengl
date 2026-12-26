@@ -641,6 +641,7 @@ ps5_active_primitive_query(struct ps5_context *context, unsigned type,
    return NULL;
 }
 
+#ifdef PS5_MULTIDRAW_BATCH
 static bool
 ps5_any_primitive_query(const struct ps5_context *context)
 {
@@ -650,6 +651,7 @@ ps5_any_primitive_query(const struct ps5_context *context)
          return true;
    return false;
 }
+#endif
 
 static bool
 ps5_any_generated_query(const struct ps5_context *context)

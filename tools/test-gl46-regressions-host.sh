@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Run the public EGL regression programs against software Mesa.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+out="$root/build/gl46-regressions-host"
+mkdir -p "$out"
+unset MESA_GL_VERSION_OVERRIDE MESA_GLSL_VERSION_OVERRIDE MESA_EXTENSION_OVERRIDE
+export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+export LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true
+for gate in regressions framebuffers; do
+    "${CC:-cc}" -std=c11 -O2 -Wall -Wextra -Werror -DHOST_TEST \
+        "$root/tests/ps5/egl_public_gl46_$gate.c" -lEGL -lGL -o "$out/$gate"
+    "$out/$gate" | tee "$out/$gate.log"
+done
+grep -Fxq '[ps5-gl-regression] cleanup=1 result=PASS' "$out/regressions.log"
+grep -Fxq '[ps5-fbo] PASS' "$out/framebuffers.log"

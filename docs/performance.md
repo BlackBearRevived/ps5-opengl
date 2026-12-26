@@ -60,13 +60,36 @@ readbacks, explicit completion calls and full context recreation can dominate
 otherwise small rendering workloads. Profile before changing synchronization;
 removing a wait without preserving ownership is not a valid optimization.
 
-For a synchronous diagnostic control, rebuild a **separate** SDK with:
+## Synchronous control
+
+After installing the [prerequisites](building.md#prerequisites), build
+both profiles with the same display settings and pinned native template.
 
 ```sh
-PS5_DEFERRED_DRAW_BATCH=0 PS5_MULTIDRAW_BATCH=0 PS5_GPU_PRESENT_BATCH=0 make sdk
+make source-fetch
+export PS5_NATIVE_APP_TEMPLATE="$(bash tools/fetch-native-boilerplate.sh)"
+export PS5_PAYLOAD_SDK="$PS5_NATIVE_APP_TEMPLATE/.deps/native/ps5-payload-sdk"
+export PS5_DYNAMIC_SCANOUT=1 PS5_SCANOUT_HEIGHT=2160 PS5_SCANOUT_FPS=120
+make sdk-gl46
+make test-runtime-profiles
 ```
 
-Do not change or rebuild a frozen package during a hardware campaign.
+The second target checks the normal runtime against the installed SDK.
+It builds a separate control with `PS5_DEFERRED_DRAW_BATCH=0`,
+`PS5_MULTIDRAW_BATCH=0` and `PS5_GPU_PRESENT_BATCH=0`. It verifies the
+flags, manifests and both native links per profile, and compares app hashes.
+The control SDK, runtime flag records and hashes are under
+`build/regression-profiles/`. CI packages the normal showcase before
+building these test apps.
+
+To repeat the [native checks](testing.md#native-tests), set
+`PS5_OPENGL_PREFIX` to either `build/sdk/ps5-opengl-gl46` or
+`build/regression-profiles/synchronous-sdk` and build
+`egl_public_gl46_regressions` and `egl_public_gl46_framebuffers` in turn.
+Freeze each verified folder before building the next one. The first gate
+checks timestamp ordering, a nonzero elapsed result and the pixels from the
+draw between queries. The reported time currently uses a host clock and
+cannot establish isolated GPU execution time.
 
 ## Display resolution and refresh
 
