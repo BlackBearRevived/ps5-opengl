@@ -34,6 +34,19 @@ The native regression program uses OpenGL 4.6 count commands and adds
 window swaps. The [profile checks](performance.md#synchronous-control)
 build both apps for each runtime. Only a PS5 run exercises presentation.
 
+After fetching the pinned Mesa source, run
+`python3 tests/ps5/test_flush_completion.py` alone or through `make test`.
+It compiles the Mesa flush, finish and client wait paths with the EGL and
+Gallium functions from this checkout. A simulated queue holds an invisible
+write until retirement. The test checks zero, finite and infinite waits,
+an older fence with younger work ready, allocation failures and 100,000
+mixed-interval swaps. Failed preparation and flips must leave the buffer
+index unchanged and release all fence references. Separate processes inject
+a failed native retirement during finish, a waiting swap, a client wait,
+a sync wait and an allocation fallback. Each must terminate before releasing
+the affected resources. These are host simulations of the driver response
+to a timeout. They do not induce a real GPU stall.
+
 `test-depth-targets` retains a strict attachment-layer query oracle. Unpatched
 system Mesa can return layer zero for a 1D-array attachment selecting layer two;
 that known discrepancy exits with failure, not a waived pass. The PS5 Mesa
