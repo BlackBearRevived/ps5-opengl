@@ -2068,7 +2068,7 @@ require("struct ps5_egl_context *next" in EGL and
         "shared ? shared->st : NULL" in EGL and
         "context->next = ps5_contexts" in EGL and
         "EGL_MAX_SWAP_INTERVAL: *value = 1" in EGL and
-        "interval < 0 || interval > 1" in EGL and
+        "swap_interval = interval <= 0 ? 0 : 1" in EGL and
         "egl_public_core33_context_share.o:" in MAKEFILE and
         "eglCreateContext(display, config, contexts[0]" in CONTEXT_SHARE and
         "glIsTexture(texture) == GL_TRUE" in CONTEXT_SHARE and

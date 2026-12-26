@@ -15,6 +15,8 @@ parser = source[begin:source.index("EGLAPI EGLContext EGLAPIENTRY\neglCreateCont
 code = r"""
 #include <assert.h>
 #include <string.h>
+#include <stdbool.h>
+struct ps5_egl_context { bool no_error, lose_on_reset; };
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #define ST_CONTEXT_FLAG_DEBUG 1u
@@ -29,6 +31,26 @@ static EGLint parse(const EGLint *list, struct ps5_egl_context_request *request)
 int main(void) {
     struct ps5_egl_context_request r;
     assert(parse(NULL, &r) == EGL_SUCCESS && !r.major && !r.st_flags && !r.pipe_flags);
+    EGLint ver[] = {EGL_CONTEXT_MAJOR_VERSION_KHR, 4, EGL_CONTEXT_MINOR_VERSION_KHR, 6,
+                    EGL_NONE, 0, EGL_NONE};
+    assert(parse(ver, &r) == EGL_SUCCESS && r.profile_mask == EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR);
+    ver[4] = EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR;
+    assert(parse(ver, &r) == EGL_BAD_MATCH);
+    ver[5] = EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT_KHR;
+    assert(parse(ver, &r) == EGL_SUCCESS && r.profile_mask == ver[5]);
+    ver[5] |= EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR;
+    assert(parse(ver, &r) == EGL_BAD_MATCH);
+    ver[1] = 3;
+    ver[3] = 1;
+    assert(parse(ver, &r) == EGL_SUCCESS && !r.profile_mask);
+    ver[3] = 2;
+    assert(parse(ver, &r) == EGL_BAD_MATCH);
+    for (int a = 0; a < 4; ++a) {
+        struct ps5_egl_context shared = {a & 1, a & 2};
+        for (int b = 0; b < 4; ++b)
+            assert(ps5_share_compatible(&shared, (b & 1) ? ST_CONTEXT_FLAG_NO_ERROR : 0,
+                    (b & 2) ? PIPE_CONTEXT_LOSE_CONTEXT_ON_RESET : 0) == (a == b));
+    }
     const EGLint core46[] = {EGL_CONTEXT_MAJOR_VERSION_KHR, 4, EGL_CONTEXT_MINOR_VERSION_KHR, 6,
         EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR,
         EGL_CONTEXT_FLAGS_KHR, EGL_CONTEXT_OPENGL_DEBUG_BIT_KHR | EGL_CONTEXT_OPENGL_ROBUST_ACCESS_BIT_KHR,

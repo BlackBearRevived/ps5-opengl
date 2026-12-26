@@ -131,9 +131,11 @@ main(void)
    shared = glIsTexture(texture) == GL_TRUE;
    interval_one = eglSwapInterval(display, 1);
    interval_zero = eglSwapInterval(display, 0);
-   eglSwapInterval(display, -1);
+   if (!eglSwapInterval(display, -1))
+      goto cleanup;
    low_interval_error = eglGetError();
-   eglSwapInterval(display, 2);
+   if (!eglSwapInterval(display, 2))
+      goto cleanup;
    high_interval_error = eglGetError();
 
    if (!compile_shader(GL_VERTEX_SHADER, vertex_source, &shaders[0]) ||
@@ -167,8 +169,8 @@ main(void)
 
    passed = major == 1 && minor == 4 && min_swap == 0 && max_swap == 1 &&
             shared && interval_one && interval_zero &&
-            low_interval_error == EGL_BAD_PARAMETER &&
-            high_interval_error == EGL_BAD_PARAMETER &&
+            low_interval_error == EGL_SUCCESS &&
+            high_interval_error == EGL_SUCCESS &&
             eglGetCurrentContext() == contexts[1] &&
             pixel[0] == 0 && pixel[1] == 255 &&
             pixel[2] == 0 && pixel[3] == 255 &&
