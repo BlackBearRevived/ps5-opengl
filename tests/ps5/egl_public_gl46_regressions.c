@@ -80,15 +80,25 @@ int main(void)
    const EGLint dims[] = {EGL_WIDTH, 64, EGL_HEIGHT, 64, EGL_NONE};
    s = eglCreatePbufferSurface(d, cfg, dims);
 #else
-   s = eglCreateWindowSurface(d, cfg, 0, NULL);
+   const EGLint request[] = {EGL_RENDER_BUFFER, EGL_SINGLE_BUFFER, EGL_NONE};
+   s = eglCreateWindowSurface(d, cfg, 0, request);
 #endif
    CHECK(s);
+   EGLint buffer;
+   CHECK(eglQuerySurface(d, s, EGL_RENDER_BUFFER, &buffer));
+#ifdef HOST_TEST
+   CHECK(buffer == EGL_BACK_BUFFER);
+#else
+   CHECK(buffer == EGL_SINGLE_BUFFER);
+#endif
    a = eglCreateContext(d, cfg, EGL_NO_CONTEXT, attrs);
    CHECK(a);
+   CHECK(eglQueryContext(d, a, EGL_RENDER_BUFFER, &buffer) && buffer == EGL_NONE);
    CHECK(!eglCreateContext(d, cfg, a, mismatch));
    CHECK(eglGetError() == EGL_BAD_MATCH);
    b = eglCreateContext(d, cfg, a, attrs);
    CHECK(b && eglMakeCurrent(d, s, s, a));
+   CHECK(eglQueryContext(d, a, EGL_RENDER_BUFFER, &buffer) && buffer == EGL_BACK_BUFFER);
    GLint profile = 0;
    glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
    CHECK(profile & GL_CONTEXT_CORE_PROFILE_BIT);
@@ -100,6 +110,9 @@ int main(void)
    glFinish();
    CHECK(glGetError() == GL_NO_ERROR);
    CHECK(eglMakeCurrent(d, s, s, b));
+   CHECK(eglQueryContext(d, a, EGL_RENDER_BUFFER, &buffer) && buffer == EGL_NONE);
+   CHECK(eglQueryContext(d, b, EGL_RENDER_BUFFER, &buffer) && buffer == EGL_BACK_BUFFER);
+   report("render buffer PASS requested, bound and unbound");
    CHECK(glIsBuffer(buffers[0]));
    report("sharing PASS no-error mismatch rejected, shared VBO visible");
    const char *vs = "#version 330 core\nlayout(location=0) in vec2 p; void "

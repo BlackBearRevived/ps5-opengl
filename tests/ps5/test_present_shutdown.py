@@ -176,7 +176,7 @@ static int ps5_valid_display(EGLDisplay d, bool initialized) {
 }
 struct st_context { int ctx, cso_context; };
 struct ps5_egl_context {
-    int magic, hud; bool current; struct st_context *st;
+    int magic, hud; bool current, has_draw_surface; struct st_context *st;
     struct ps5_egl_context *next;
 };
 static struct ps5_egl_context context, *ps5_contexts, *ps5_current_context;
@@ -443,6 +443,14 @@ int main(void) {
         ps5_contexts = &context;
         ps5_display.contexts = 1;
         assert(eglMakeCurrent(&ps5_display, &surface, &surface, &context));
+        assert(context.has_draw_surface);
+        assert(eglMakeCurrent(&ps5_display, NULL, NULL, &context));
+        assert(context.current && !context.has_draw_surface);
+        assert(eglMakeCurrent(&ps5_display, &surface, &surface, &context));
+        assert(context.has_draw_surface);
+        assert(eglReleaseThread());
+        assert(!context.current && !context.has_draw_surface);
+        assert(eglMakeCurrent(&ps5_display, &surface, &surface, &context));
         if (terminate) {
             assert(eglTerminate(&ps5_display) && !ps5_display.initialized);
             assert(eglTerminate(&ps5_display));
@@ -456,7 +464,7 @@ int main(void) {
         assert(!releases && !contexts_freed && ps5_current_context == &context);
         bind_failure = 1;
         assert(!eglMakeCurrent(&ps5_display, NULL, NULL, NULL));
-        assert(!releases && surface.current && context.current);
+        assert(!releases && surface.current && context.current && context.has_draw_surface);
         bind_failure = 0;
         if (terminate) {
             assert(eglMakeCurrent(&ps5_display, NULL, NULL, NULL));

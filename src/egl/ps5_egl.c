@@ -63,6 +63,7 @@ struct ps5_egl_surface {
    EGLint config_id;
    bool window;
    bool largest_pbuffer;
+   bool single_buffer_requested;
    bool used;
    bool current;
    struct ps5_egl_surface *next;
@@ -82,6 +83,7 @@ struct ps5_egl_context {
    bool no_error;
    bool lose_on_reset;
    bool current;
+   bool has_draw_surface;
    struct ps5_egl_context *next;
 };
 
@@ -220,8 +222,10 @@ ps5_context(EGLContext context)
 static void
 ps5_clear_current(void)
 {
-   if (ps5_current_context)
+   if (ps5_current_context) {
       ps5_current_context->current = false;
+      ps5_current_context->has_draw_surface = false;
+   }
    if (ps5_current_draw)
       ps5_current_draw->current = false;
    if (ps5_current_read)
@@ -858,11 +862,15 @@ eglCreateWindowSurface(EGLDisplay display, EGLConfig config,
       ps5_set_error(EGL_BAD_NATIVE_WINDOW);
       return EGL_NO_SURFACE;
    }
+   /* The surface reports the requested buffer, even when the context
+    * renders to the back buffer (EGL 1.4 sections 3.5.6 and 3.7.4). */
+   bool single_buffer_requested = false;
    for (const EGLint *a = attributes; a && *a != EGL_NONE; a += 2) {
-      /* EGL_RENDER_BUFFER is a preference. Scanout is always double buffered. */
       if (a[0] == EGL_RENDER_BUFFER &&
-          (a[1] == EGL_BACK_BUFFER || a[1] == EGL_SINGLE_BUFFER))
+          (a[1] == EGL_BACK_BUFFER || a[1] == EGL_SINGLE_BUFFER)) {
+         single_buffer_requested = a[1] == EGL_SINGLE_BUFFER;
          continue;
+      }
       ps5_set_error(EGL_BAD_ATTRIBUTE);
       return EGL_NO_SURFACE;
    }
@@ -891,6 +899,7 @@ eglCreateWindowSurface(EGLDisplay display, EGLConfig config,
       return EGL_NO_SURFACE;
    }
    ps5_init_surface(surface, PS5_EGL_WIDTH, PS5_EGL_HEIGHT, true);
+   surface->single_buffer_requested = single_buffer_requested;
    ps5_window_surface = surface;
    return (EGLSurface)surface;
 }
@@ -1219,6 +1228,7 @@ eglMakeCurrent(EGLDisplay display, EGLSurface draw_handle,
    ps5_current_draw = draw;
    ps5_current_read = read;
    context->current = true;
+   context->has_draw_surface = true;
    draw->current = true;
    read->current = true;
    ps5_collect_deleted(false);
@@ -1420,7 +1430,10 @@ eglQueryContext(EGLDisplay display, EGLContext context_handle,
       *value = context->profile_mask;
       break;
 #endif
-   case EGL_RENDER_BUFFER: *value = EGL_BACK_BUFFER; break;
+   case EGL_RENDER_BUFFER:
+      /* The queried context may be current on another thread. */
+      *value = context->has_draw_surface ? EGL_BACK_BUFFER : EGL_NONE;
+      break;
    default:
       ps5_set_error(EGL_BAD_ATTRIBUTE);
       return EGL_FALSE;
@@ -1452,7 +1465,9 @@ eglQuerySurface(EGLDisplay display, EGLSurface surface_handle,
    case EGL_WIDTH: *value = surface->width; break;
    case EGL_HEIGHT: *value = surface->height; break;
    case EGL_CONFIG_ID: *value = surface->config_id; break;
-   case EGL_RENDER_BUFFER: *value = EGL_BACK_BUFFER; break;
+   case EGL_RENDER_BUFFER:
+      *value = surface->single_buffer_requested ? EGL_SINGLE_BUFFER : EGL_BACK_BUFFER;
+      break;
    case EGL_SWAP_BEHAVIOR: *value = EGL_BUFFER_DESTROYED; break;
    case EGL_LARGEST_PBUFFER:
       if (!surface->window)
