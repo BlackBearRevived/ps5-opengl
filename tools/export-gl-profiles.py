@@ -33,8 +33,12 @@ def parse(text):
             "missing sharing checks")
     require(events[6:8] == [f"lifetime=PASS glthread_request={i} separate_read_draw=1 reinitialize=1"
                            for i in (0, 1)], "missing lifetime checks")
-    require([s for s in lines if s.startswith("[ps5-egl] glthread=")] ==
-            ["[ps5-egl] glthread=1"] * 2, "GLThread was not enabled for both contexts")
+    scope = [s for s in lines if s.startswith(("[ps5-contract] lifetime=", "[ps5-egl] glthread="))]
+    require(scope == ["[ps5-contract] " + events[6], "[ps5-egl] glthread=1",
+                      "[ps5-egl] glthread=1", "[ps5-contract] " + events[7]],
+            "missing GLThread activation in the requested lifetime")
+    require(all(s.startswith(("[ps5-profile] core ", "[ps5-profile] compatibility "))
+                for s in lines if s.startswith("[ps5-profile]")), "unknown profile")
     profiles = {}
     for name, mask, index in (("core", 1, 4), ("compatibility", 2, 2)):
         prefix = f"[ps5-profile] {name} "
@@ -55,8 +59,8 @@ def parse(text):
                         "unexpected or duplicate profile information")
                 require(value.isprintable() and "/" not in value and "\\" not in value, "unsafe field")
                 record[key] = int(value) if key == "count" else value
-        require(record["renderer"] and record["version"].startswith("4.6") and
-                record["shading"].startswith("4.60"), "version mismatch")
+        require(record["renderer"] and re.match(r"4\.6(\s|$)", record["version"]) and
+                re.match(r"4\.60(\s|$)", record["shading"]), "version mismatch")
         require(set(record["limits"]) == LIMITS, "missing or unexpected limits")
         count = record["count"]
         require(count > 0 and len(record["extensions"]) == len(set(record["extensions"])) == count,
@@ -66,7 +70,7 @@ def parse(text):
         record["extensions"].sort()
         profiles[name] = record
     a, b = profiles["core"], profiles["compatibility"]
-    return dict(profiles=profiles, checks=events,
+    return dict(profiles=profiles, checks=events, glthread_enabled_contexts=2,
                 core_only=sorted(set(a["extensions"]) - set(b["extensions"])),
                 compatibility_only=sorted(set(b["extensions"]) - set(a["extensions"])),
                 differing_limits=sorted(k for k in LIMITS if a["limits"][k] != b["limits"][k]))

@@ -2,7 +2,8 @@
 
 The public boundary is OpenGL 4.6 Core / GLSL 4.60 plus the native EGL facade.
 Version and extension reporting are derived from Mesa capabilities, not version
-string overrides.
+string overrides. See the [native Core and Compatibility inventory](gl46-profiles.md)
+for extension differences, limits and independent pixel checks.
 
 | Layer | Location | Responsibility |
 | --- | --- | --- |

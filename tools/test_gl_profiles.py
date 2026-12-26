@@ -27,10 +27,16 @@ def receipt():
 class ProfileEvidenceTest(unittest.TestCase):
     def test_comparison(self):
         out = export.parse(receipt())
+        self.assertEqual(out["glthread_enabled_contexts"], 2)
         self.assertEqual(out["core_only"], ["GL_core"])
         self.assertEqual(out["compatibility_only"], ["GL_compatibility"])
         self.assertIn("GL_MAX_SHADER_STORAGE_BLOCK_SIZE", out["differing_limits"])
         self.assertEqual(len(out["differing_limits"]), 46)
+
+    def test_activation_out_of_scope(self):
+        marker = "[ps5-egl] glthread=1\n"
+        with self.assertRaisesRegex(ValueError, "activation"):
+            export.parse(marker + receipt().replace(marker, "", 1))
 
     def test_incomplete_receipts(self):
         for tag, value in (("GL_compatibility", "GL_common"), ("glthread=1", "glthread=0"),
