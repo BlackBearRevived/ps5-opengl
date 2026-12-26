@@ -23,9 +23,22 @@ def summarize(text, host=False, submit_profile=False, deferred_batches=False, pr
     require(60 <= soak_seconds <= 1800 and soak_seconds % 30 == 0, "invalid soak duration")
     require(soak_target in (60, 120), "invalid soak cadence target")
 
+    dynamic = window_target is not None and not host and "[ps5-imgui-mode]" in text
     if window_target is not None and not host:
-        present_profile = clear_batches = True
-        if window_target > 60:
+        present_profile = True
+        # Dynamic SDKs omit per-batch diagnostics by default. Keep historical
+        # receipts and explicit diagnostic requests on the detailed path.
+        if not dynamic or "[ps5-deferred-batch]" in text or "[ps5-multidraw-batch]" in text:
+            clear_batches = True
+        if dynamic:
+            prepare_profile = True
+            hz = 120 if window_target > 60 else 60
+            expected = (f"width={window_height * 16 // 9} height={window_height} "
+                        f"requested_hz={hz} accepted_hz={hz}")
+            require(text.count("[ps5-imgui-mode]") == 1 and
+                    re.findall(r"^\[ps5-imgui-mode\] (.+)$", text, re.M) == [expected],
+                    "missing, duplicate or mismatched dynamic display mode")
+        if dynamic or window_target > 60:
             output_status = True
     require(not re.search(r"^\[ps5-gallium\] (?:draw-rejected|reject-|clear-gpu-color status=(?!0\b))",
                           text, re.M), "driver reported a failed operation")
@@ -232,10 +245,22 @@ def summarize(text, host=False, submit_profile=False, deferred_batches=False, pr
             require(re.findall(r"\[ps5-imgui-tv\] finished frames=\d+ changes=(\d+) status=0", text) == ["0"],
                     "window benchmark contaminated by control changes")
             require(report.get("gpu_present_frames") == frames + warmup - 2 and
-                    "batch_per_call" in report and
-                    report["deferred_batches"]["clear_two_draw_chunks"] == frames + warmup and
-                    report["deferred_batches"]["chunks"] == frames + warmup,
-                    "window GPU flip/clear/draw coverage missing")
+                    "batch_per_call" in report, "window GPU presentation coverage missing")
+            if dynamic:
+                expected = (f"config gpu-present=1 multidraw=1 deferred=1 eligible={3 * (frames + warmup)} "
+                            "reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 "
+                            "reject-depth=0 reject-vertex=0 reject-texture=0 profile=1")
+                require(text.count("[ps5-batch-summary]") == 1 and
+                        re.findall(r"^\[ps5-batch-summary\] (.+)$", text, re.M) == [expected] and
+                        report["batch_per_call"]["calls"] == frames and
+                        report["preparation_per_call"]["calls"] == 3 * frames,
+                        "dynamic window submission counts or rejections")
+                report["dynamic_display"] = dict(requested_hz=hz, accepted_hz=hz,
+                    measured_batch_calls=frames, measured_preparations=3 * frames)
+            if clear_batches:
+                require(report["deferred_batches"]["clear_two_draw_chunks"] == frames + warmup and
+                        report["deferred_batches"]["chunks"] == frames + warmup,
+                        "window clear/draw group coverage missing")
             shutdown = re.findall(r"^\[ps5-agc\] present-shutdown (.+)$", text, re.M)
             require(len(shutdown) == text.count("[ps5-agc] present-shutdown") == 1 and
                     shutdown in [[f"{method} close=00000000 frames={frames + warmup}"]
@@ -247,7 +272,8 @@ def summarize(text, host=False, submit_profile=False, deferred_batches=False, pr
             output_mode_verified=False, **timing, **misses)
     if output_status:
         require(not host and window_target is not None, "output status requires a native window benchmark")
-        buffer_bytes = {1080: 0xa00000, 1440: 0x1000000, 2160: 0x2000000}[window_height]
+        # The dynamic presenter reserves its maximum 4K capacity at every size.
+        buffer_bytes = {1080: 0xa00000, 1440: 0x1000000, 2160: 0x2000000}[2160 if dynamic else window_height]
         registration = re.findall(r"^\[ps5-output-register\] (.+)$", text, re.M)
         require(registration == [f"width={window_width} height={window_height} offset={buffer_bytes} result=00000000"],
                 "display registration/double-buffer offset mismatch")
@@ -282,6 +308,9 @@ def summarize(text, host=False, submit_profile=False, deferred_batches=False, pr
         refresh = {3: 59.94, 13: 119.88, 35: 89.91}.get(last["refresh_id"]) if stable else None
         report["videoout_status"] = dict(snapshots=snapshots, stable_known_status=refresh is not None,
             reported_refresh_hz=refresh, physical_output_independently_verified=False)
+        if dynamic:
+            require(refresh == (119.88 if hz == 120 else 59.94),
+                    "dynamic display status disagrees with the accepted refresh")
         if window_target > 60:
             modes = re.findall(r"^\[ps5-output-mode\] target=(\d+) support=([0-9a-f]{8}) "
                                r"preset=([0-9a-f]{8}) vrr=([0-9a-f]{8}) result=([0-9a-f]{8})$", text, re.M)
