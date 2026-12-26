@@ -53,10 +53,10 @@ def download_mesa(pin, archive):
                         raise IncompleteRead(b"", int(size) - out.tell())
                 break
             except (OSError, IncompleteRead) as exc:
-                if not delay or not transient(exc):
-                    raise
                 if isinstance(exc, urllib.error.HTTPError):
                     exc.close()
+                if not delay or not transient(exc):
+                    raise
                 print(f"Mesa download attempt {attempt} interrupted. Retrying in {delay}s.", flush=True)
                 time.sleep(delay)
         if digest(partial) != pin["sha256"]:
