@@ -105,6 +105,12 @@ jobs:
           "$SDK_DIR/bin/prospero-clang" --version
           echo "PS5_PAYLOAD_SDK=$SDK_DIR" >> "$GITHUB_ENV"
           echo "PS5_PAYLOAD_SDK_ARCHIVE=$RUNNER_TEMP/payload-sdk.zip" >> "$GITHUB_ENV"
+      # Cache only the raw archive. The fetch below still verifies the pinned SHA-256.
+      - name: Reuse the Mesa source archive
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: third_party/mesa-*.tar.xz
+          key: mesa-archive-v1-${{ hashFiles('dependencies.json') }}
       - name: Fetch pinned graphics and example sources
         run: python3 tools/fetch-sources.py --sokol-samples
       - name: Host regressions and published evidence integrity

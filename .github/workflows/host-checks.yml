@@ -13,6 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # Source-level tests read the pinned Mesa tree.
+      # Cache only the raw archive. The fetch below still verifies the pinned SHA-256.
+      - name: Reuse the Mesa source archive
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: third_party/mesa-*.tar.xz
+          key: mesa-archive-v1-${{ hashFiles('dependencies.json') }}
       - name: Fetch pinned graphics sources
         run: python3 tools/fetch-sources.py
       - name: Unit tests and published evidence integrity (no console)
@@ -30,6 +36,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y build-essential clang-18 libasan8 libubsan1 libegl-dev libgl-dev libegl-mesa0 libgl1-mesa-dri libglx-mesa0
+      # Cache only the raw archive. The fetch below still verifies the pinned SHA-256.
+      - name: Reuse the Mesa source archive
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: third_party/mesa-*.tar.xz
+          key: mesa-archive-v1-${{ hashFiles('dependencies.json') }}
       - name: Fetch pinned graphics sources
         run: python3 tools/fetch-sources.py
       - name: CPU and software-OpenGL staging regressions (no console)
