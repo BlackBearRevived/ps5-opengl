@@ -142,7 +142,7 @@ static bool ps5_draw_batch_compute_only(void);
 #define ps5_draw_batch_drain_buffer(resource) \
    ps5_invalidate_gpu_writes((struct ps5_resource *)(resource))
 #define ps5_draw_batch_drain_query(query) ((void)(query))
-#define ps5_draw_batch_query_ready(query, wait) true
+#define ps5_draw_batch_query_ready(query, wait) ((void)(wait), true)
 #endif
 static int ps5_storage_image_view_descriptor(const struct pipe_image_view *view,
                                              uint32_t descriptor[8]);
@@ -466,7 +466,7 @@ struct ps5_context {
    unsigned min_samples; /* pipe_context::set_min_samples */
    void *fbfetch_sampler; /* nearest sampler for the framebuffer-fetch unit */
    bool queries_enabled;
-   bool render_condition_inverted;
+   bool render_condition_skip;
    struct ps5_compute_shader *cs;
    struct pipe_resource *compute_descriptors;
    struct pipe_sampler_view *compute_views[PS5_COMPUTE_TEXTURE_SLOTS];
@@ -8957,27 +8957,28 @@ ps5_render_condition(struct pipe_context *base, struct pipe_query *pipe_query,
    struct ps5_context *context = (struct ps5_context *)base;
    struct ps5_query *query = (struct ps5_query *)pipe_query;
 
-   if (query)
-      ps5_draw_batch_drain_query(query);
    if (query && query->type != PIPE_QUERY_OCCLUSION_COUNTER &&
        query->type != PIPE_QUERY_OCCLUSION_PREDICATE &&
        query->type != PIPE_QUERY_OCCLUSION_PREDICATE_CONSERVATIVE &&
        query->type != PIPE_QUERY_SO_OVERFLOW_PREDICATE &&
        query->type != PIPE_QUERY_SO_OVERFLOW_ANY_PREDICATE)
       return;
-   (void)mode;
+
+   /* Resolve once per scope, before accepting any conditional operation.
+    * An unavailable NO_WAIT predicate permits unconditional rendering even
+    * when inverted. Never read a partially accumulated occlusion result.
+    * WAIT retires through the last contributing sequence only. */
+   const bool wait = mode != PIPE_RENDER_COND_NO_WAIT &&
+                     mode != PIPE_RENDER_COND_BY_REGION_NO_WAIT;
+   const bool ready = query && query->ready && ps5_draw_batch_query_ready(query, wait);
    context->render_condition_query = query;
-   context->render_condition_inverted = condition;
+   context->render_condition_skip = ready && ((query->value != 0) == condition);
 }
 
 static bool
 ps5_render_condition_passes(const struct ps5_context *context)
 {
-   const struct ps5_query *query = context->render_condition_query;
-
-   if (!query || !query->ready)
-      return true;
-   return (query->value != 0) != context->render_condition_inverted;
+   return !context->render_condition_query || !context->render_condition_skip;
 }
 
 static bool
@@ -13601,8 +13602,6 @@ ps5_clear(struct pipe_context *base, unsigned buffers,
    struct ps5_context *context = (struct ps5_context *)base;
    struct ps5_resource *resource;
 
-   if (context && context->render_condition_query)
-      ps5_draw_batch_drain_query(context->render_condition_query);
    resource = context && context->framebuffer.zsbuf.texture
                  ? (struct ps5_resource *)context->framebuffer.zsbuf.texture
                  : NULL;
