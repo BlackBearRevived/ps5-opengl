@@ -18035,6 +18035,7 @@ ps5_screen_create(void)
       PS5_ENABLE_OCCLUSION_QUERY_CANDIDATE;
    caps->draw_indirect = PS5_ENABLE_DRAW_INDIRECT_CANDIDATE;
    caps->texture_query_lod = PS5_ENABLE_SHADER_TEXTURE_LOD_CANDIDATE;
+   caps->texture_shadow_lod = PS5_ENABLE_GLSL_460_CANDIDATE;
    caps->stream_output_pause_resume =
       PS5_ENABLE_TRANSFORM_FEEDBACK_CANDIDATE;
    caps->stream_output_interleave_buffers =
