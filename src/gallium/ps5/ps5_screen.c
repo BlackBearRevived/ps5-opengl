@@ -8657,10 +8657,9 @@ ps5_fence_finish(struct pipe_screen *screen, struct pipe_context *context,
 static uint64_t
 ps5_get_timestamp(struct pipe_screen *screen)
 {
-   (void)screen;
    /* GPU completion does not modify CPU texture storage. */
-   ps5_screen_submit_lock(NULL);
-   ps5_screen_submit_unlock(NULL);
+   ps5_screen_submit_lock(screen);
+   ps5_screen_submit_unlock(screen);
    return os_time_get_nano();
 }
 
@@ -8795,8 +8794,8 @@ ps5_begin_query(struct pipe_context *base, struct pipe_query *pipe_query)
    }
    if (query->type != PIPE_QUERY_TIME_ELAPSED)
       return false;
-   ps5_screen_submit_lock(NULL);
-   ps5_screen_submit_unlock(NULL);
+   ps5_screen_submit_lock(base->screen);
+   ps5_screen_submit_unlock(base->screen);
    query->start = os_time_get_nano();
    query->end = 0;
    query->active = true;
@@ -8850,8 +8849,8 @@ ps5_end_query(struct pipe_context *base, struct pipe_query *pipe_query)
    } else if (query->active) {
       return false;
    }
-   ps5_screen_submit_lock(NULL);
-   ps5_screen_submit_unlock(NULL);
+   ps5_screen_submit_lock(base->screen);
+   ps5_screen_submit_unlock(base->screen);
    query->end = os_time_get_nano();
    query->active = false;
    query->ready = true;
@@ -9029,8 +9028,10 @@ ps5_flush(struct pipe_context *context, struct pipe_fence_handle **out_fence,
    }
    fence = calloc(1, sizeof(*fence));
    if (!fence) {
-      /* Even allocation failure must submit preceding work. */
-      ps5_draw_batch_submit();
+      /* A null fence means completion to Mesa. On allocation failure
+       * retire the work synchronously before publishing that result. */
+      ps5_draw_batch_drain();
+      context->screen->fence_reference(context->screen, out_fence, NULL);
       return;
    }
 #ifdef PS5_DEFERRED_DRAW_BATCH
@@ -11777,8 +11778,10 @@ ps5_draw_batch_fence_finish(uint64_t sequence, uint64_t timeout)
    const uint64_t start = timeout ? os_time_get_nano() : 0;
    for (;;) {
       simple_mtx_lock(&ps5_deferred_mutex);
+      /* Infinite Mesa waits must use the backend's bounded retirement
+       * policy. Finite waits and probes retain the caller's deadline. */
       while (ps5_completed_sequence < sequence && ps5_inflight_count &&
-             ps5_draw_batch_retire_one_locked(false)) {}
+             ps5_draw_batch_retire_one_locked(timeout == UINT64_MAX)) {}
       bool complete = ps5_completed_sequence >= sequence;
       simple_mtx_unlock(&ps5_deferred_mutex);
       if (complete)

@@ -1159,11 +1159,14 @@ eglSwapBuffers(EGLDisplay display, EGLSurface surface_handle)
       hud_run(ps5_current_context->hud, NULL,
               surface->targets[surface->buffer_index]);
    }
+   /* Mesa consumes the output fence only with ST_FLUSH_WAIT. An async
+    * window swap submits without transferring a fence to the caller. */
+   const bool wait = !surface->window || surface->swap_interval;
    st_context_flush(ps5_current_context->st,
                     ST_FLUSH_FRONT | ST_FLUSH_END_OF_FRAME |
-                       ((!surface->window || surface->swap_interval) ?
-                           ST_FLUSH_WAIT : 0),
-                    &fence, surface->window ? ps5_before_swap_flush : NULL, surface);
+                       (wait ? ST_FLUSH_WAIT : 0),
+                    wait ? &fence : NULL,
+                    surface->window ? ps5_before_swap_flush : NULL, surface);
    if (!surface->window)
       return EGL_TRUE;
    if (ps5_agc_gate2_present) {
