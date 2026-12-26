@@ -4,6 +4,8 @@
 
 """Native titles declare high frame rate when their SDK can present at 120 Hz."""
 import importlib
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -24,6 +26,26 @@ def profile(prefix, fps, modes=False):
 
 
 class DisplayMetadataTest(unittest.TestCase):
+    @unittest.skipUnless(os.name == "posix", "SDK installer requires Bash")
+    def test_reinstall_profile_in_same_prefix(self):
+        root = Path(__file__).resolve().parents[1]
+        installer = (root / "toolchain/install-ps5-opengl-core33.sh").read_text()
+        begin = installer.index("display_height=${PS5_SCANOUT_HEIGHT")
+        end = installer.index("for library in", begin)
+        with tempfile.TemporaryDirectory() as temp:
+            prefix = Path(temp) / "sdk with spaces"
+            include = prefix / "include"
+            include.mkdir(parents=True)
+            other = include / "keep.h"
+            other.touch()
+            for dynamic in (1, 0, 0, 1):
+                env = dict(os.environ, root=str(root), prefix=str(prefix),
+                           PS5_DYNAMIC_SCANOUT=str(dynamic), PS5_SCANOUT_HEIGHT="1080",
+                           PS5_SCANOUT_FPS="60")
+                subprocess.run(["bash", "-eu", "-c", installer[begin:end]], env=env, check=True)
+                self.assertEqual(METADATA.sdk_presentation_rate(prefix), 120 if dynamic else 60)
+                self.assertTrue(other.exists())
+
     def test_runtime_mode_sdks_declare_high_frame_rate(self):
         with tempfile.TemporaryDirectory() as temp:
             fixed, runtime = Path(temp) / "fixed", Path(temp) / "runtime"
