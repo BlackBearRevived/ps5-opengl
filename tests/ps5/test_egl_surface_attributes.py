@@ -36,7 +36,7 @@ struct pipe_resource {
 };
 struct ps5_egl_surface {
     int width, height, config_id, swap_interval, magic;
-    bool window, largest_pbuffer;
+    bool window, largest_pbuffer, single_buffer_requested;
     struct { int color_format; } visual;
     struct pipe_resource *targets[2], *depth_stencil;
 };
@@ -59,6 +59,8 @@ static void pipe_resource_reference(struct pipe_resource **dst, struct pipe_reso
 }
 static struct ps5_egl_surface *ps5_window_surface, *ps5_current_draw;
 static bool ps5_current_context = true;
+struct ps5_egl_context { int config_id, major; bool has_draw_surface; };
+static struct ps5_egl_context *ps5_context(EGLContext c) { return c; }
 static bool ps5_valid_display(EGLDisplay d, bool init) { return d && init; }
 static bool ps5_valid_config(EGLConfig c) { return c != NULL; }
 static const struct ps5_egl_config_desc *ps5_config_desc(EGLConfig c) { return c; }
@@ -73,7 +75,7 @@ static void ps5_init_surface(struct ps5_egl_surface *s, int w, int h, bool windo
     section("EGLAPI " + ret + " EGLAPIENTRY\negl" + name + "(")
     for ret, name in [("EGLBoolean", "ChooseConfig"), ("EGLBoolean", "SwapInterval"),
                       ("EGLSurface", "CreateWindowSurface"), ("EGLSurface", "CreatePbufferSurface"),
-                      ("EGLBoolean", "QuerySurface")]
+                      ("EGLBoolean", "QuerySurface"), ("EGLBoolean", "QueryContext")]
 ) + r"""
 int main(void) {
     EGLDisplay d = &ps5_display;
@@ -91,18 +93,34 @@ int main(void) {
     a[0] = EGL_CONFIG_ID;
     a[1] = 2;
     assert(eglChooseConfig(d, a, NULL, 0, &n) && n == 1);
+    struct ps5_egl_context ctx = {0};
+    assert(eglQueryContext(d, &ctx, EGL_RENDER_BUFFER, &v) && v == EGL_NONE);
+    EGLint single[] = {EGL_RENDER_BUFFER, EGL_SINGLE_BUFFER, EGL_NONE};
+    EGLint last[] = {EGL_RENDER_BUFFER, EGL_SINGLE_BUFFER, EGL_RENDER_BUFFER, EGL_BACK_BUFFER, EGL_NONE};
+    const EGLint *prefs[] = {NULL, single, last};
+    for (int i = 0; i < 3; ++i) {
+        EGLSurface w = eglCreateWindowSurface(d, c, 0, prefs[i]);
+        assert(w && eglQuerySurface(d, w, EGL_RENDER_BUFFER, &v));
+        assert(v == (i == 1 ? EGL_SINGLE_BUFFER : EGL_BACK_BUFFER));
+        ctx.has_draw_surface = true;
+        assert(eglQueryContext(d, &ctx, EGL_RENDER_BUFFER, &v) && v == EGL_BACK_BUFFER);
+        free(w);
+        ps5_window_surface = NULL;
+    }
     EGLint win[] = {EGL_RENDER_BUFFER, EGL_BACK_BUFFER, EGL_NONE};
     ps5_current_draw = eglCreateWindowSurface(d, c, 0, win);
     assert(ps5_current_draw);
     assert(eglSwapInterval(d, -1) && ps5_current_draw->swap_interval == 0);
     assert(eglSwapInterval(d, 2) && ps5_current_draw->swap_interval == 1);
     free(ps5_current_draw);
+    ps5_window_surface = ps5_current_draw = NULL;
     EGLint p[] = {EGL_WIDTH, 65, EGL_HEIGHT, 40, EGL_LARGEST_PBUFFER, EGL_FALSE, EGL_NONE};
     assert(!eglCreatePbufferSurface(d, c, p) && error == EGL_BAD_ALLOC);
     p[5] = EGL_TRUE;
     struct ps5_egl_surface *s = eglCreatePbufferSurface(d, c, p);
     assert(s && s->width == 64 && s->height == 32);
     assert(eglQuerySurface(d, s, EGL_LARGEST_PBUFFER, &v) && v == EGL_TRUE);
+    assert(eglQuerySurface(d, s, EGL_RENDER_BUFFER, &v) && v == EGL_BACK_BUFFER);
     free(s);
     p[1] = p[3] = 8;
     limit = 49;
