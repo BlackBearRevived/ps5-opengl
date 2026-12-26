@@ -8,7 +8,10 @@ for name in ['ps5_get_timestamp','ps5_begin_query','ps5_end_query',
              'ps5_destroy_query','ps5_render_condition']:
  i=s.index('\n'+name+'(');f=s[i:s.index('\n}\n',i)]
  assert 'ps5_draw_batch_drain();' not in f, name
- if name in ['ps5_destroy_query','ps5_render_condition']:
+ if name == 'ps5_render_condition':
+  assert 'ps5_draw_batch_drain_query' not in f
+  assert 'ps5_draw_batch_query_ready(query, wait)' in f
+ elif name == 'ps5_destroy_query':
   assert 'ps5_draw_batch_drain_query(query);' in f
  else:
   screen = 'screen' if name == 'ps5_get_timestamp' else 'base->screen'
@@ -18,13 +21,26 @@ for name in ['ps5_get_query_result','ps5_get_query_result_resource']:
  i=s.index('\n'+name+'(');f=s[i:s.index('\n}\n',i)]
  assert 'ps5_draw_batch_drain();' not in f
  assert 'ps5_draw_batch_query_ready(query,' in f
+start=s.index('static void\nps5_render_condition(')
+end=s.index('static bool\nps5_prepare_occlusion_query(', start)
+clear=s.index('\nps5_clear(')
+assert 'ps5_draw_batch_drain_query' not in s[clear:s.index('\n}\n',clear)]
 code=r"""
 #include <assert.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
 #define PS5_INFLIGHT_BATCH_CAPACITY 3
-struct ps5_query { unsigned value; };
+enum pipe_render_cond_flag { PIPE_RENDER_COND_WAIT, PIPE_RENDER_COND_NO_WAIT,
+                             PIPE_RENDER_COND_BY_REGION_WAIT, PIPE_RENDER_COND_BY_REGION_NO_WAIT };
+enum { PIPE_QUERY_OCCLUSION_COUNTER, PIPE_QUERY_OCCLUSION_PREDICATE,
+       PIPE_QUERY_OCCLUSION_PREDICATE_CONSERVATIVE, PIPE_QUERY_SO_OVERFLOW_PREDICATE,
+       PIPE_QUERY_SO_OVERFLOW_ANY_PREDICATE };
+struct pipe_context { int unused; };
+struct pipe_query;
+struct ps5_query { unsigned value, type; bool ready; };
+struct ps5_context { struct pipe_context base; struct ps5_query *render_condition_query;
+                     bool render_condition_skip; };
 struct ps5_deferred_batch { uint64_t sequence; unsigned count; struct { struct ps5_query *occlusion_query; } slots[4]; };
 static struct ps5_deferred_batch ps5_deferred,ps5_inflight[3];
 static unsigned ps5_inflight_head,ps5_inflight_count,waits,polls,submits,locked;
@@ -47,7 +63,7 @@ static void ps5_draw_batch_flush_locked(void){
  memset(&ps5_deferred,0,sizeof(ps5_deferred));submits++;
 }
 static void enqueue(struct ps5_query *q){ps5_deferred.count=1;ps5_deferred.slots[0].occlusion_query=q;simple_mtx_lock(&ps5_deferred_mutex);ps5_draw_batch_flush_locked();simple_mtx_unlock(&ps5_deferred_mutex);}
-"""+s[a:b]+r"""
+"""+s[a:b]+s[start:end]+r"""
 int main(void){
  struct ps5_query q={0},other={0},empty={0};
  enqueue(&q);enqueue(&other);
@@ -64,6 +80,38 @@ int main(void){
  available=false;enqueue(&q);enqueue(&other);
  ps5_deferred.count=1;ps5_deferred.slots[0].occlusion_query=&other;enqueue(&q);
  assert(ps5_draw_batch_query_ready(&q,true)&&q.value==4&&ps5_inflight_count==0);
+ struct ps5_context c={0};
+ for(int mode=0;mode<4;mode++)for(unsigned invert=0;invert<2;invert++) {
+  struct ps5_query target={.ready=true};
+  unsigned before=waits;
+  enqueue(&target);enqueue(&other);
+  ps5_render_condition(&c.base,(struct pipe_query*)&target,invert,mode);
+  if(mode==PIPE_RENDER_COND_NO_WAIT||mode==PIPE_RENDER_COND_BY_REGION_NO_WAIT) {
+   assert(waits==before&&ps5_inflight_count==2);
+   assert(ps5_render_condition_passes(&c));
+   assert(ps5_draw_batch_query_ready(&target,true));
+   assert(ps5_render_condition_passes(&c)); /* same decision across the scope */
+  } else {
+   assert(ps5_render_condition_passes(&c)==!invert);
+  }
+  assert(waits==before+1&&ps5_inflight_count==1&&target.value==1);
+  for(unsigned v=0;v<=1;v++) {
+   target.value=v;
+   ps5_render_condition(&c.base,(struct pipe_query*)&target,invert,mode);
+   assert(ps5_render_condition_passes(&c)==(v!=invert));
+   assert(waits==before+1&&ps5_inflight_count==1);
+  }
+  ps5_render_condition(&c.base,NULL,false,mode);
+  assert(ps5_render_condition_passes(&c));
+  assert(ps5_draw_batch_query_ready(&other,true));
+ }
+ /* A full queue and deferred target must not force a wait or submission. */
+ for(int i=0;i<3;i++)enqueue(&other);
+ q.ready=true;
+ ps5_deferred.count=1;ps5_deferred.slots[0].occlusion_query=&q;
+ unsigned before=waits;n=submits;
+ ps5_render_condition(&c.base,(struct pipe_query*)&q,true,PIPE_RENDER_COND_NO_WAIT);
+ assert(ps5_render_condition_passes(&c)&&waits==before&&n==submits&&ps5_deferred.count==1);
  assert(!locked);return 0;
 }
 """

@@ -4,6 +4,9 @@ Performance results are tied to particular SDK binaries and workloads.
 A supported OpenGL operation is not necessarily GPU-native, and an application's
 completed-frame rate is not automatically the HDMI refresh rate.
 
+The [conditional rendering measurements](conditional-rendering.md) cover
+predicate setup, frame time through completion and readiness checks.
+
 ## SDK 0.2.0 benchmarks
 
 Measured on one firmware-6.02 console with a direct Hisense 55U78N HDMI4
