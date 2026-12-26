@@ -32,14 +32,26 @@ Built with `PS5_CTS_RUNNER=1`, the application runs the sessions of
 Prepare a separate release checkout and build stage, preserving historical data:
 
 ```sh
-git clone --depth 1 --branch opengl-cts-4.6.8.1 \
-  https://github.com/KhronosGroup/VK-GL-CTS.git third_party/VK-GL-CTS-4.6.8.1
+make cts-release-fetch
 python3 third_party/VK-GL-CTS-4.6.8.1/external/fetch_sources.py
+bash conformance/vk-gl-cts/prepare.sh third_party/VK-GL-CTS-4.6.8.1
+make cts-release-verify
 VK_GL_CTS_ROOT="$PWD/third_party/VK-GL-CTS-4.6.8.1" \
 PS5_CTS_APP_STAGE="$PWD/build/cts-release-4.6.8.1" \
-PS5_OPENGL_PREFIX="$PWD/build/sdk/ps5-opengl-core33" \
+PS5_CTS_RUNNER=1 PS5_OPENGL_PREFIX="$PWD/build/sdk/ps5-opengl-gl46" \
 bash tools/build-native-cts-app.sh
 ```
+
+The release target uses a separate checkout at 067e883 and leaves the
+development pin cf7edb2 alone. Pass `CTS_RELEASE_ROOT=/path/to/checkout`
+to either make target to audit an existing tree. The offline check accepts
+a clean release or the verified release overlay. It regenerates the 11
+session descriptions from the four upstream must-pass XML files, the PS5
+EGL configuration selection and the ordered lists in those directories.
+Each case digest covers UTF-8 names in file order with one LF per name.
+Inspect a proposed update using `python3 tools/cts_inventory.py DATA --print`.
+A pin change needs independent review against upstream. The export under
+test never supplies its own expected inventory.
 
 Set `PS5_NATIVE_APP_TEMPLATE` to the prepared native boilerplate directory.
 Use `--mustpass` with both `prepare-cts-shard.py` and `verify-cts-candidate.py`

@@ -75,8 +75,11 @@ def verify_psbc():
     print("PSBC: exact pinned source tree verified", flush=True)
 
 
-def fetch_repo(name, pin):
-    path = ROOT / "third_party" / name
+RELEASE = "VK-GL-CTS-4.6.8.1"
+
+
+def fetch_repo(name, pin, path=None):
+    path = path or ROOT / "third_party" / name
     if not path.exists():
         path.mkdir()
         git(path, "init", "--quiet")
@@ -89,6 +92,13 @@ def fetch_repo(name, pin):
         allowed.add(PINS["psbc_patch"]["research_commit"])
     if revision not in allowed:
         raise ValueError(f"{name}: unexpected checkout; refusing to replace it")
+    if name == RELEASE and (git(path, "status", "--porcelain", "--untracked-files=no") or
+                            (path / "targets/ps5").exists()):
+        # A repeat fetch accepts only the reviewed release overlay. Never reset edits.
+        subprocess.run(["bash", str(ROOT / "conformance/vk-gl-cts/verify-source.sh"),
+                        str(path)], check=True)
+        print(f"{name}: verified prepared revision {revision}", flush=True)
+        return
     git(path, "diff", "--exit-code", "--quiet")
     if name == "opengnm-psbc":
         patch = PINS["psbc_patch"]
@@ -108,7 +118,21 @@ def main():
     parser.add_argument("--cts", action="store_true", help="also fetch the optional CTS source")
     parser.add_argument("--sokol-samples", action="store_true", help="also fetch the optional upstream cube sample")
     parser.add_argument("--verify-psbc", action="store_true", help="offline compiler-source check only")
+    release = parser.add_mutually_exclusive_group()
+    release.add_argument("--cts-release", type=Path, metavar="DIR", help="only fetch the release CTS")
+    release.add_argument("--verify-cts-release", type=Path, metavar="DIR", help="offline release audit")
     args = parser.parse_args()
+    path = args.cts_release or args.verify_cts_release
+    if path:
+        path = path.resolve()
+        if path.exists() and not (path / ".git").exists():
+            parser.error("the release directory exists but is not a checkout")
+        if args.verify_cts_release and not path.is_dir():
+            parser.error("missing release checkout")
+        if args.cts_release:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        fetch_repo(RELEASE, PINS["repositories"][RELEASE], path)
+        return
     if args.verify_psbc:
         verify_psbc()
         return

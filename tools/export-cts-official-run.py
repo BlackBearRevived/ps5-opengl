@@ -32,6 +32,9 @@ import json
 import sys
 from pathlib import Path
 
+import cts_evidence
+import cts_inventory
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -54,7 +57,7 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def collect(run: Path, mustpass: Path) -> tuple[list[dict], list[tuple[str, str, str]]]:
+def collect(run: Path, mustpass: Path) -> tuple[list[dict], list[tuple]]:
     sessions, rows = [], []
     for index, (name, args) in enumerate(RESULTS.plan(run), 1):
         results, unfinished = RESULTS.session_results(run, name)
@@ -80,31 +83,44 @@ def collect(run: Path, mustpass: Path) -> tuple[list[dict], list[tuple[str, str,
             "results": dict(sorted(counts.items())),
             "raw_logs_sha256": {part.name: sha256(part) for part in RESULTS.session_parts(run, name)},
         })
-        rows += [(name, case, results[case][0]) for case in expected]
+        rows.extend(cts_evidence.detailed(name, args, expected, results))
     return sessions, rows
 
 
-def collect_window(run: Path, rows: list[tuple[str, str, str]]) -> tuple[dict, list[tuple[str, str, str]]]:
+def collect_window(run: Path, rows: list[tuple], release: bool) -> tuple[dict, list[tuple[str, str, str]]]:
     """Results of the supplementary window-surface run, checked against the official rows."""
-    skipped = {(session, case) for session, case, status in rows
+    skipped = {(session, case) for session, case, status, *_ in rows
                if status == "NotSupported" and case.startswith(WINDOW_PREFIX)}
-    window_rows, logs = [], {}
+    window_rows, logs, statuses = [], {}, {}
     for name, _ in RESULTS.plan(run):
         results, unfinished = RESULTS.session_results(run, name)
         if not results:
             continue
-        if unfinished is not None:
+        if unfinished is not None or not any(
+                (run / (name + suffix)).is_file() for suffix in (".status", ".resume.status")):
             sys.exit(f"window run: {name} is not complete")
         for case in sorted(results):
             if results[case][0] != "Pass":
                 sys.exit(f"window run: {case} is {results[case][0]}")
             window_rows.append((name, case, "Pass"))
-        logs.update({part.name: sha256(part) for part in RESULTS.session_parts(run, name)})
+        parts = {part.name: sha256(part) for part in RESULTS.session_parts(run, name)}
+        if release:
+            statuses[name] = cts_evidence.read_status(run, name, {"Pass": len(results)}, parts)
+        logs.update(parts)
+    ran = {(session, case) for session, case, _ in window_rows}
+    expected = {(session, case) for session, case, *_ in rows if case.startswith(WINDOW_PREFIX)}
+    if not ran <= expected:
+        sys.exit("unexpected supplementary context case")
     missing = sorted(skipped - {(session, case) for session, case, _ in window_rows})
     if missing:
         sys.exit(f"window run: {len(missing)} surface-type cases were not run (first: {missing[0][1]})")
-    return {"environment": "PS5_CTS_OFFSCREEN_WINDOW=1", "cases": len(window_rows),
-            "covers_not_supported": len(skipped), "raw_logs_sha256": logs}, window_rows
+    if ran != expected:
+        sys.exit("incomplete supplementary context matrix")
+    data = {"environment": "PS5_CTS_OFFSCREEN_WINDOW=1", "cases": len(window_rows),
+            "covers_not_supported": len(skipped), "raw_logs_sha256": logs}
+    if release:
+        data["runner_status"] = statuses
+    return data, window_rows
 
 
 def readme(data: dict, notsupported: dict) -> str:
@@ -115,10 +131,10 @@ def readme(data: dict, notsupported: dict) -> str:
     lines = [
         f"# OpenGL 4.6 conformance test run — {data['date']}", "",
         f"The complete Khronos `cts-runner --type=gl46` run of {data['cts_release']} on one PlayStation 5,",
-        "with one driver build. This is the project's own test run, not a Khronos certification.", "",
-        f"**{totals['cases']:,} results in {len(data['sessions'])} sessions: "
+        "with one driver build. These are project results. Khronos certification is separate.", "",
+        f"**{totals['cases']:,} results in {len(data['sessions'])} sessions with "
         f"{totals.get('Pass', 0):,} Pass, {totals.get('NotSupported', 0):,} NotSupported, "
-        f"{totals['warnings']:,} warnings, 0 failures.**", "",
+        f"{totals['warnings']:,} warnings, {totals.get('Waiver', 0):,} waivers, 0 failures.**", "",
         "| # | Session log | Cases | Pass | NotSupported | Warnings |", "|---:|---|---:|---:|---:|---:|",
     ]
     for session in data["sessions"]:
@@ -127,7 +143,7 @@ def readme(data: dict, notsupported: dict) -> str:
         lines.append(f"| {session['index']} | `{session['log']}` | {session['cases']:,} | "
                      f"{results.get('Pass', 0):,} | {results.get('NotSupported', 0):,} | {warnings:,} |")
     lines += ["", "Every NotSupported result is justified by a rule in "
-              "[notsupported.md](notsupported.md):", "",
+              "[notsupported.md](notsupported.md).", "",
               "| Class | Results |", "|---|---:|"]
     lines += [f"| {name} | {count:,} |" for name, count in sorted(classes.items())]
     window = data.get("window_surface_run")
@@ -136,10 +152,9 @@ def readme(data: dict, notsupported: dict) -> str:
                   "context and insist on a window surface, while the conformant EGL config has pbuffers only. "
                   f"Run on the same binary with `{window['environment']}`, which gives them the offscreen "
                   f"surface as their window, all {window['cases']} cases of those sessions pass "
-                  f"([{WINDOW_FILE}]({WINDOW_FILE})). That run is supplementary; it is not part of the "
-                  "official run above."]
+                  f"([{WINDOW_FILE}]({WINDOW_FILE})). The official totals exclude this supplementary run."]
     lines += ["", "| File | Meaning |", "|---|---|",
-              "| [cases.csv.gz](cases.csv.gz) | Every session, case and result |",
+              "| [cases.csv.gz](cases.csv.gz) | Session, case, status, configuration, reason and rule ID |",
               "| [cts-run-summary.xml](cts-run-summary.xml) | The runner's summary |",
               "| [notsupported.md](notsupported.md), [notsupported.json](notsupported.json) | "
               "Justification of the NotSupported results |",
@@ -166,7 +181,15 @@ def main() -> int:
     parser.add_argument("--window-run", type=Path)
     args = parser.parse_args()
 
-    sessions, rows = collect(args.run, args.mustpass)
+    try:
+        sessions, rows = collect(args.run, args.mustpass)
+        cts_inventory.verify(args.cts, sessions, (row[:2] for row in rows))
+        if args.cts == cts_inventory.RELEASE:
+            for session in sessions:
+                session["runner_status"] = cts_evidence.read_status(
+                    args.run, session["log"], session["results"], session["raw_logs_sha256"])
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     notsupported = NOTSUPPORTED.report(args.run)
     if notsupported["unclassified"]:
         sys.exit(f"{len(notsupported['unclassified'])} NotSupported results are not justified")
@@ -180,15 +203,25 @@ def main() -> int:
     totals_out["cases"] = len(rows)
     totals_out["warnings"] = totals.get("QualityWarning", 0) + totals.get("CompatibilityWarning", 0)
     data = {
-        "schema": 1, "date": args.date, "directory": args.evidence.name,
+        "schema": 2, "date": args.date, "directory": args.evidence.name,
         "cts_release": args.cts, "runner": "the sessions of cts-runner --type=gl46",
         "source_commit": args.commit, "eboot_sha256": sha256(args.eboot),
         "sessions": sessions, "totals": totals_out,
     }
+    if args.cts == cts_inventory.RELEASE:
+        data["cts_revision"] = cts_inventory.REVISION
     files = list(DATA_FILES)
     args.evidence.mkdir(parents=True, exist_ok=True)
     if args.window_run:
-        data["window_surface_run"], window_rows = collect_window(args.window_run, rows)
+        crashes = args.window_run / "crashes.txt"
+        if RESULTS.plan(args.window_run) != RESULTS.plan(args.run) or (crashes.exists() and
+                                                                     crashes.read_text().strip()):
+            sys.exit("supplementary run has a different plan or recorded crashes")
+        try:
+            data["window_surface_run"], window_rows = collect_window(
+                args.window_run, rows, args.cts == cts_inventory.RELEASE)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
         with (args.evidence / WINDOW_FILE).open("w", newline="") as stream:
             writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(["session", "case", "status"])
@@ -196,7 +229,7 @@ def main() -> int:
         files.append(WINDOW_FILE)
     text = io.StringIO()
     writer = csv.writer(text, lineterminator="\n")
-    writer.writerow(["session", "case", "status"])
+    writer.writerow(cts_evidence.HEADERS)
     writer.writerows(rows)
     with (args.evidence / "cases.csv.gz").open("wb") as raw:
         # mtime=0 keeps the archive reproducible.

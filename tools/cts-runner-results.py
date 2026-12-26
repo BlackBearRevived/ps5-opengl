@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import html
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -30,7 +31,7 @@ from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 BEGIN = "#beginTestCaseResult "
-STATUS = re.compile(r'<Result\s+StatusCode="([^"]+)"[^>]*>([^<]*)</Result>')
+STATUS = re.compile(r'<Result\s+StatusCode="([^"]+)"[^>]*>(.*?)</Result>', re.DOTALL)
 # Statuses the upstream TestRunner does not count as failures.
 ACCEPTED = {"Pass", "NotSupported", "QualityWarning", "CompatibilityWarning", "Waiver"}
 
@@ -43,11 +44,19 @@ def parse_qpa(path: Path) -> tuple[dict[str, tuple[str, str]], str | None]:
     with path.open("r", errors="replace") as stream:
         for line in stream:
             if line.startswith(BEGIN):
-                current = line[len(BEGIN):].strip()
+                name = line[len(BEGIN):].strip()
+                if current or not name or name in results:
+                    raise ValueError(f"{path.name}: overlapping, empty or duplicate result {name}")
+                current = name
                 body = []
             elif line.startswith("#endTestCaseResult") and current:
-                match = STATUS.search("".join(body))
-                results[current] = (match.group(1), match.group(2).strip()) if match else ("Missing", "")
+                matches = STATUS.findall("".join(body))
+                if len(matches) != 1:
+                    results[current] = ("Missing", "")
+                else:
+                    code, raw = matches[0]
+                    reason = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", raw)).split())
+                    results[current] = (code, reason)
                 current = None
             elif line.startswith("#terminateTestCaseResult") and current:
                 results[current] = ("Terminated", line.split(None, 1)[1].strip() if " " in line else "")
@@ -59,13 +68,20 @@ def parse_qpa(path: Path) -> tuple[dict[str, tuple[str, str]], str | None]:
 
 def plan(run: Path) -> list[tuple[str, list[str]]]:
     root = ET.parse(run / "plan" / "cts-run-summary.xml").getroot()
-    return [(e.get("FileName"), e.get("CmdLine").split()) for e in root.iter("TestRun")]
+    sessions = [(e.get("FileName"), e.get("CmdLine").split()) for e in root.iter("TestRun")]
+    names = [s[0] for s in sessions]
+    if not names or len(names) != len(set(names)) or any(
+            not re.fullmatch(r"[A-Za-z0-9_.-]+\.qpa", name) for name in names):
+        raise ValueError("empty plan, invalid or duplicated session")
+    return sessions
 
 
 def case_list(args: list[str], mustpass: Path | None) -> list[str] | None:
     for arg in args:
         if arg.startswith(("--deqp-caselist-resource=", "--deqp-caselist-file=")) and mustpass:
-            path = mustpass / arg.split("=", 1)[1]
+            path = (mustpass / arg.split("=", 1)[1]).resolve()
+            if not path.is_relative_to(mustpass.resolve()):
+                raise ValueError("must-pass list outside the CTS data directory")
             return [line.strip() for line in path.read_text().splitlines() if line.strip()]
     return None
 

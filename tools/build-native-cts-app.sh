@@ -32,18 +32,18 @@ done
 
 sdk="$template/.deps/native/ps5-payload-sdk"
 export PS5_PAYLOAD_SDK="$sdk"
-bash "$root/toolchain/build-opengnm-psbc-ps5.sh" --if-needed
 "$root/conformance/vk-gl-cts/prepare.sh" "$cts"
 bash "$root/conformance/vk-gl-cts/verify-source.sh" "$cts"
-if [[ ! -f "$cts_build/build.ninja" ]]; then
-    cmake -S "$cts" -B "$cts_build" -G Ninja \
-        -DCMAKE_BUILD_TYPE=Release \
-        -DDEQP_TARGET=ps5 \
-        -DDEQP_TARGET_TOOLCHAIN=ps5-toolchain \
-        -DSELECTED_BUILD_TARGETS=ps5-gl33-runner \
-        -DDEQP_DISABLE_VK_VIDEO_TESTS=ON
-fi
-cmake --build "$cts_build" --target ps5-gl33-runner -j"$(nproc)"
+# Reconfigure even with a cached Ninja graph. CMake rejects a build directory
+# that points to the other CTS checkout before any of its objects can be linked.
+cmake -S "$cts" -B "$cts_build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+    -DDEQP_TARGET=ps5 \
+    -DDEQP_TARGET_TOOLCHAIN=ps5-toolchain \
+    -DSELECTED_BUILD_TARGETS=ps5-gl33-runner \
+    -DDEQP_DISABLE_VK_VIDEO_TESTS=ON
+cmake --build "$cts_build" --target ps5-gl33-runner -j"${PS5_CTS_JOBS:-$(nproc)}"
 
 runner="$cts_build/external/openglcts/modules/libps5-gl33-runner.a"
 test -s "$runner"
@@ -54,6 +54,7 @@ if [[ -n ${PS5_OPENGL_PREFIX:-} ]]; then
     (cd "$prefix" && sha256sum --check --strict manifest.sha256 >/dev/null)
     opengl_libraries=("$prefix/lib/libPS5OpenGLCore33.a")
 else
+    bash "$root/toolchain/build-opengnm-psbc-ps5.sh" --if-needed
     make -C "$root/tests/ps5" --no-print-directory -f native-app.mk -j"$(nproc)" \
         PS5_PAYLOAD_SDK="$sdk" runtime
     mapfile -t opengl_libraries < <(
@@ -87,6 +88,11 @@ for directory in assets runtime sce_sys tooling tools; do
     mkdir -p "$app/$directory"
     cp -a "$template/$directory/." "$app/$directory/"
 done
+# Keep the native template's RELRO handling consistent with the test apps.
+relro_patch="$root/native-app/boilerplate-relro.patch"
+if ! patch --batch --forward --dry-run -R --silent -d "$app" -p1 < "$relro_patch" >/dev/null 2>&1; then
+    patch --batch --forward -d "$app" -p1 < "$relro_patch"
+fi
 heap_source="$app/tooling/native/sce_module_writer.cpp"
 heap_default='write_u64(result.data, result.heap_size, std::numeric_limits<std::uint64_t>::max());'
 test "$(grep -Fc "$heap_default" "$heap_source")" = 1
@@ -172,6 +178,9 @@ if [[ ${PS5_CTS_RUNNER:-0} == 1 ]]; then
     done
     cp -a "$cts/external/graphicsfuzz/data/gles3/." "$dist/gles3/"
     printf 'cts-runner\n' > "$dist/cts-runner.txt"
+    if [[ $(git -C "$cts" rev-parse HEAD) == 067e8832315e79817ede1c4863804e440f5d1c80 ]]; then
+        python3 "$root/tools/cts_inventory.py" "$dist"
+    fi
 fi
 
 printf 'Native CTS app: %s\n' "$dist"

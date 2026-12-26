@@ -135,7 +135,7 @@ The [conformance test run](gl46-conformance-run.md) executes the sessions of
 `cts-runner --type=gl46` in the CTS application built with `PS5_CTS_RUNNER=1`:
 
 ```sh
-CTS_LOG_FLUSH=0 bash tools/cts-campaign-loop.sh <run> <app-dist-dir>
+CTS_LOG_FLUSH=0 bash tools/cts-console-run.sh launch <run> sessions 1 11
 python3 tools/cts-runner-results.py status build/cts-runs/<run> --mustpass <app-dist-dir>
 python3 tools/cts-runner-results.py summary build/cts-runs/<run> \
     --output build/cts-runs/<run>/cts-run-summary.xml
@@ -146,7 +146,30 @@ python3 tools/export-cts-official-run.py build/cts-runs/<run> \
     validation/<date>-gl46-conformance --mustpass <app-dist-dir> --commit <sha> \
     --eboot <eboot.bin> --cts opengl-cts-4.6.8.1 --date <date> \
     --window-run build/cts-runs/<run>-window
+python3 tools/verify-cts-official-run.py validation/<date>-gl46-conformance \
+    --require-release --baseline validation/2026-10-01-gl46-conformance \
+    --diff build/cts-runs/<run>/diff.json
 ```
+
+First prepare and [verify the release source](../conformance/vk-gl-cts/README.md).
+Use the managed hardware procedure for both launches. The example controller
+assumes an exclusive lock held by the caller, the registered storage root, an
+idle console and the exact installed build. Keep its run directories unique.
+Check the available window before launch. Preserve any crash, timeout or
+early termination and stop. Resumed logs help diagnosis but a release check
+requires a continuous run. Keep the same executable for the supplementary run.
+The pinned export also checks each launch's final session status against its
+QPA totals and records the runner's elapsed seconds in `run.json`.
+
+Schema 2 adds the effective command-line configuration, a compact result
+reason and a rule ID to every official case. Rule `ns-N` references key `N`
+in `notsupported.json`. Other rows use `status-` and the recorded status.
+The verifier recomputes the rules and report from the exported rows and
+checks all summary counts, including warnings and waivers. Check the final
+reasons for publication before sharing. The schema 1 archive remains readable
+without inventing the reasons it lacks. The baseline comparison reports each
+changed, added or missing result by session and name. It also lists warnings
+and waivers even when unchanged. Review every difference before acceptance.
 
 The export refuses an incomplete session, a missing or unexpected case, any
 failure, a recorded crash and a NotSupported result without a rule. A changed
