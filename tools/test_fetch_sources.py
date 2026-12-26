@@ -29,6 +29,26 @@ class MesaFetchTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.archive = Path(tmp.name) / "mesa.tar.xz"
 
+    @patch("sys.argv", ["fetch-sources.py"])
+    @patch.object(FETCH, "download_mesa")
+    def test_cached_archive_is_always_verified(self, download):
+        root = self.archive.parent
+        sources = root / "third_party"
+        version = "1.2.3"
+        directory = sources / f"mesa-{version}"
+        directory.mkdir(parents=True)
+        (directory / "VERSION").write_text(version)
+        cache = sources / f"mesa-{version}.tar.xz"
+        pins = {"repositories": {}, "mesa": dict(PIN, version=version)}
+        with patch.object(FETCH, "ROOT", root), patch.object(FETCH, "PINS", pins):
+            cache.write_bytes(b"valid")
+            FETCH.main()
+            cache.write_bytes(b"wrong")
+            with self.assertRaisesRegex(ValueError, "existing Mesa archive checksum mismatch"):
+                FETCH.main()
+        self.assertEqual(cache.read_bytes(), b"wrong")
+        download.assert_not_called()
+
     @patch("time.sleep")
     @patch("urllib.request.urlopen")
     def test_restarts_from_zero_and_checks_integrity(self, fetch, sleep):
