@@ -64,9 +64,55 @@ python3 tools/check-window-stability.py matrix.log > matrix.json
 python3 tools/check-window-stability.py soak.log --seconds 7200 > soak.json
 ```
 
-The checker expects one complete app log per run. The measurements cover the
+The checker expects one complete app log per run. It rejects drift in
+live blocks, bytes and direct mapping counts within a timed interval. It also
+requires zero GPU allocations after each close and the same remaining heap
+counts across restarts. The measurements cover the
 app allocator and wrapped direct allocations and mappings. They exclude
 other processes, system memory and unwrapped library allocations. Compare
 the warm, minute, end and closed snapshots within the same configuration.
 Account separately for process-lifetime pools and release at title exit.
 Keep hardware receipts separate from CTS results.
+
+## PS5 matrix on 26 December 2026
+
+The [machine-readable measurements](../validation/2026-12-26-window-matrix.json)
+cover one 43-second managed observation after launch. The controller verified
+the frozen folder, saved the app log before close, confirmed the closed title,
+found unchanged error records and checked the declared services. Both 120 Hz
+requests followed by another mode incurred the five-second guard. All six
+selected modes matched the requests. All pixel, EGL, GL and sync checks passed.
+
+| Requested and selected | Interval | p50 (ms) | p95 (ms) | p99 (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1920x1080 at 60 Hz | 0 | 16.7 | 16.8 | 16.8 | 16.788 |
+| 1920x1080 at 60 Hz | 1 | 16.8 | 18.0 | 18.1 | 18.060 |
+| 1920x1080 at 120 Hz | 0 | 7.9 | 9.0 | 9.0 | 8.989 |
+| 1920x1080 at 120 Hz | 1 | 8.0 | 9.1 | 9.2 | 9.172 |
+| 2560x1440 at 60 Hz | 0 | 16.7 | 16.8 | 16.8 | 16.784 |
+| 2560x1440 at 60 Hz | 1 | 16.8 | 17.0 | 18.1 | 18.050 |
+| 2560x1440 at 120 Hz | 0 | 7.9 | 9.0 | 9.0 | 8.981 |
+| 2560x1440 at 120 Hz | 1 | 8.0 | 9.1 | 9.1 | 9.033 |
+| 3840x2160 at 60 Hz | 0 | 16.7 | 16.8 | 16.8 | 16.796 |
+| 3840x2160 at 60 Hz | 1 | 16.8 | 18.0 | 18.1 | 18.088 |
+| 3840x2160 at 120 Hz | 0 | 7.9 | 9.0 | 9.0 | 8.984 |
+| 3840x2160 at 120 Hz | 1 | 8.0 | 9.2 | 9.2 | 9.183 |
+
+Across 1,080 timed frames the CPU late-frame count was zero. The measured
+rate is a short-window submission rate. Queuing and clock granularity can
+put that value above the selected refresh. All 780 allocated fences were
+freed. The app heap held 20,636 blocks and 10,057,901 live bytes from
+warm-up to the end of each interval. Nine live GPU mappings covered
+348,979,200 bytes at 1080p, 356,581,376 bytes at 1440p and 378,273,792
+bytes at 2160p. Each close returned all direct allocation and mapping
+counts and bytes to zero. After every EGL shutdown the same 31 heap blocks
+remained live (15,913 bytes). This is a repeatable per-process remainder.
+These snapshots cannot identify its owners or measure process RSS.
+
+Reproduction identifiers include source tree
+`8553ffb13b967c974f327c3668ce67ce947e2992` at candidate `0dac564`,
+template `7d3b975`, clang 18, payload SDK v0.42, SDK manifest SHA-256
+`ca456160e8c120525a761ce18b983d1a782d766703babb72bad70260b678ef84`
+and executable SHA-256
+`4a3663159df0967e2ebe89c45f20e006a4b23298a8a558b9116c4f005c49223c`.
+The machine-readable report excludes private paths and device logs.

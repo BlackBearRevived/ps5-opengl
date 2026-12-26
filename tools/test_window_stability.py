@@ -10,12 +10,16 @@ def receipt(seconds=0, hfr=False):
     lines = [f"{PREFIX}begin seconds={seconds} cache_dir=0"]
 
     def sample(phase, number):
+        active = phase not in ("start", "closed")
+        count = int(active)
+        size = 30000 * count
+        fences = 0 if phase == "start" else len(lines)
         label = f"phase={phase} sample={number}"
         lines.extend([
             f"[ps5-opengl-heap] {label} state=2 live_bytes=12000 blocks=10 failures=0 ambiguous_zero_reallocs=0",
-            f"[ps5-opengl-gpu-memory] {label} direct_bytes=30000 mapped_bytes=30000 "
-            "allocations=1 mappings=1 invalid=0 failures=0",
-            f"{PREFIX}{label} created=89 freed=89",
+            f"[ps5-opengl-gpu-memory] {label} direct_bytes={size} mapped_bytes={size} "
+            f"allocations={count} mappings={count} invalid=0 failures=0",
+            f"{PREFIX}{label} created={fences} freed={fences}",
         ])
 
     sample("start", 0)
@@ -66,8 +70,22 @@ class WindowReceiptTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             check(receipt(120), 7200)
 
+    def test_allocation_stability(self):
+        for phase, field, updated in (
+                ("end", "blocks=10", "blocks=11"), ("soak", "live_bytes=12000", "live_bytes=12001"),
+                ("closed", "allocations=0", "allocations=1"),
+                ("soak", "mapped_bytes=30000", "mapped_bytes=60000"),
+                ("end", "direct_bytes=30000", "direct_bytes=40000")):
+            lines = [line.replace(field, updated) if f"phase={phase} " in line else line
+                     for line in receipt(120).splitlines()]
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check("\n".join(lines), 120)
+        with self.assertRaises(ValueError):
+            check(receipt().replace("closed sample=5 state=2 live_bytes=12000",
+                                    "closed sample=5 state=2 live_bytes=12500"))
+
     def test_faults(self):
-        for old, new in (("freed=89", "freed=88"), ("failures=0", "failures=1"),
+        for old, new in (("freed=0", "freed=1"), ("failures=0", "failures=1"),
                          ("invalid=0", "invalid=1"), ("hz=60", "hz=120"),
                          ("interval=0", "interval=1"), ("sample=0", "sample=1"),
                          ("p99_us=17500", "p99_us=1"), ("ok=1", "ok=0"),

@@ -60,6 +60,9 @@ def check(text, seconds=0):
     heap = samples("[ps5-opengl-heap]")
     gpu = samples("[ps5-opengl-gpu-memory]")
     previous = 0
+    initial = fences[0]["created"]
+    warm = closed = None
+    require(initial == 0, "fence counters did not start at zero")
     for f, h, g in zip(fences, heap, gpu):
         require(f["created"] == f["freed"] >= previous, "unbalanced or regressing fence counters")
         previous = f["created"]
@@ -67,7 +70,22 @@ def check(text, seconds=0):
         require(g["failures"] == g["invalid"] == 0, "direct memory accounting failure")
         if f["phase"] not in {"start", "closed"}:
             require(h["state"] == 2 and h["blocks"] > 0 and h["live_bytes"] > 0, "inactive heap")
-            require(g["allocations"] > 0 and g["mappings"] > 0, "inactive GPU counters")
+            require(g["allocations"] > 0 and g["mappings"] > 0 and
+                    g["direct_bytes"] > 0 and g["mapped_bytes"] > 0, "inactive GPU counters")
+        cpu = (h["blocks"], h["live_bytes"])
+        direct = (g["allocations"], g["direct_bytes"], g["mappings"], g["mapped_bytes"])
+        if f["phase"] in {"start", "closed"}:
+            require(not any(direct), "live GPU allocations or mappings outside a session")
+            if f["phase"] == "closed":
+                require(closed in (None, cpu), "post-teardown heap changed across sessions")
+                closed = cpu
+        elif f["phase"] == "warm":
+            warm = (cpu, direct)
+            at_warm = previous
+        else:
+            require(warm == (cpu, direct), "live allocations changed after warm-up")
+            if f["phase"] == "end":
+                require(previous > at_warm, "missing fence activity")
     require(previous > 0, "no fence activity measured")
     opens = get("[ps5-stability] open ")
     ready = get("[ps5-stability] ready ")
@@ -106,7 +124,8 @@ def check(text, seconds=0):
         require(0 < row["timed_us"] <= row["wall_us"] and
                 0 <= row["late"] <= row["frames"], "invalid timing")
         require(0 <= row["p50_us"] <= row["p95_us"] <= row["p99_us"] <= 100000
-                and row["max_us"] > 0, "invalid percentiles")
+                and row["max_us"] > 0 and row["p99_us"] < row["max_us"] + 100,
+                "invalid percentiles")
         require(row["frames"] > 0 if seconds else row["frames"] == 90, "invalid frame count")
         require(row["wall_us"] >= seconds * 1000000, "run ended early")
         row["fps"] = round(row["frames"] * 1000000 / row["timed_us"], 2)
