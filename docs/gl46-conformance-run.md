@@ -39,9 +39,10 @@ NotSupported result are in
 | 11 | OpenGL 4.6, framebuffer object 16384x64 | 19,714 | 15,335 | 4,378 | 1 |
 | | **Total** | **122,799** | **98,590** | **24,205** | **4** |
 
-The warning is `KHR-GL46.direct_state_access.framebuffers_check_status`, once per
-OpenGL 4.6 session: the test accepts a framebuffer with mixed sample counts or
-mixed layered attachments as complete and reports that as a compatibility warning.
+The case `KHR-GL46.direct_state_access.framebuffers_check_status` warned once
+in each of sessions 8–11. The archive records a combined result. A later
+[attachment probe](framebuffer-checks.md) distinguishes rounded sample counts
+and single-layer attachments from actual mismatches.
 
 ## NotSupported results
 

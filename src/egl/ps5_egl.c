@@ -100,7 +100,7 @@ int ps5_agc_gate2_display_idle(void) __attribute__((weak));
 static struct ps5_egl_display ps5_display;
 static struct ps5_egl_config ps5_config;
 
-/* Both configs share one visual. Config 1 also renders to the TV, whose window
+/* Both configs share a base visual. Config 1 also renders to the TV, whose window
  * surface is the fixed-size display, so it stays non-conformant. Config 2 is
  * the same buffers for pbuffers only and is the conformant OpenGL config. */
 struct ps5_egl_config_desc {
@@ -270,7 +270,12 @@ ps5_validate_drawable(struct st_context *st,
    for (unsigned i = 0; i < count; ++i) {
       struct pipe_resource *resource;
 
+      /* The next flip consumes buffer_index. After a successful flip the
+       * stamp invalidates both attachments and the old back becomes front.
+       * Pbuffers have one target and never flip. */
       if (attachments[i] == ST_ATTACHMENT_FRONT_LEFT)
+         resource = surface->targets[surface->window ? surface->buffer_index ^ 1u : 0];
+      else if (attachments[i] == ST_ATTACHMENT_BACK_LEFT && surface->window)
          resource = surface->targets[surface->buffer_index];
       else if (attachments[i] == ST_ATTACHMENT_DEPTH_STENCIL)
          resource = surface->depth_stencil;
@@ -301,6 +306,8 @@ ps5_init_surface(struct ps5_egl_surface *surface, EGLint width,
    surface->window = window;
    surface->config_id = 1;
    surface->visual = ps5_config.visual;
+   if (window)
+      surface->visual.buffer_mask |= ST_ATTACHMENT_BACK_LEFT_MASK;
    surface->drawable.stamp = 1;
    surface->drawable.ID = ps5_display.next_drawable_id++;
    surface->drawable.fscreen = &ps5_display.frontend;
@@ -1107,6 +1114,11 @@ eglCreateContext(EGLDisplay display, EGLConfig config, EGLContext share,
    attribs.flags = context_flags;
    attribs.context_flags = pipe_flags;
    attribs.visual = ps5_config.visual;
+   /* Mesa initializes the context's draw selection from this visual.
+    * GL_BACK maps to the sole color target on a pbuffer. */
+   if (config == EGL_NO_CONFIG_KHR ||
+       (ps5_config_desc(config)->surface_type & EGL_WINDOW_BIT))
+      attribs.visual.buffer_mask |= ST_ATTACHMENT_BACK_LEFT_MASK;
    attribs.options = options;
    context->st = st_api_create_context(&ps5_display.frontend, &attribs,
                                        &context_error,

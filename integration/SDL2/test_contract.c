@@ -103,7 +103,16 @@ EGLBoolean eglSwapBuffers(EGLDisplay d, EGLSurface s)
 { assert(d == DISPLAY && s == SURFACE && current); if (fail("swap")) return EGL_FALSE; ++swaps; if (g42_frame) g42_frame(); return EGL_TRUE; }
 
 static void APIENTRY mock_integer(GLenum name, GLint *v)
-{ assert(current); *v = name == GL_MAJOR_VERSION ? 3 : name == GL_MINOR_VERSION ? 3 : 0; }
+{
+    assert(current);
+    switch (name) {
+    case GL_MAJOR_VERSION: case GL_MINOR_VERSION: *v = 3; break;
+    case GL_DOUBLEBUFFER: *v = !fail("single"); break;
+    case GL_DRAW_BUFFER: *v = fail("draw") ? GL_FRONT : GL_BACK; break;
+    case GL_READ_BUFFER: *v = fail("read") ? GL_FRONT : GL_BACK; break;
+    default: *v = 0; break;
+    }
+}
 static const GLubyte *APIENTRY mock_string(GLenum name)
 {
     (void)name; assert(current);
@@ -273,6 +282,9 @@ int main(void)
     failure = "height"; assert(g19_example_main(0, NULL) == 1); clean();
     assert(g19_example_main(0, NULL) == 0); clean(); assert(swaps == 181 && reads == 2);
     assert(context_version == 33 && context_profile == EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR);
+    failure = "single"; assert(g19_example_main(0, NULL) == 1); clean();
+    failure = "draw"; assert(g19_example_main(0, NULL) == 1); clean();
+    failure = "read"; assert(g19_example_main(0, NULL) == 1); clean();
     failure = "proc"; assert(g19_example_main(0, NULL) == 1); clean();
     failure = "swap"; assert(g19_example_main(0, NULL) == 1); clean();
     failure = "pixel0"; assert(g19_example_main(0, NULL) == 1); clean();
