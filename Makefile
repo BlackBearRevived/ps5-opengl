@@ -9,10 +9,12 @@ export PS5_NATIVE_APP_TEMPLATE PS5_PAYLOAD_SDK
 PS5_OPENGL_SDK_PREFIX ?= build/sdk/ps5-opengl-gl46
 CTS_RELEASE_ROOT ?= $(CURDIR)/third_party/VK-GL-CTS-4.6.8.1
 
-.PHONY: help source-fetch cts-fetch cts-release-fetch cts-release-verify sdk sdk-gl46 imgui-demo nanovg sokol sokol-cube cubes gl46-demo showcase demo test test-imgui test-sokol-cube test-cubes test-glsl test-compiler test-multidraw test-layered-mip test-depth-targets test-staging test-regressions test-runtime-profiles
+.PHONY: help sdk-dynamic sdk-1080p60 test-sdk-reinstall source-fetch cts-fetch cts-release-fetch cts-release-verify sdk sdk-gl46 imgui-demo nanovg sokol sokol-cube cubes gl46-demo showcase demo test test-imgui test-sokol-cube test-cubes test-glsl test-compiler test-multidraw test-layered-mip test-depth-targets test-staging test-regressions test-runtime-profiles
 help:
 	@printf '%s\n' 'source-fetch: pinned graphics/example sources' \
 	  'sdk / sdk-gl46: build the compiler, Mesa and installed OpenGL 4.6 SDK' \
+	  'sdk-dynamic / sdk-1080p60: stage a fresh versioned SDK with release flags' \
+	  'test-sdk-reinstall: verify both installed profiles after sdk-gl46' \
 	  'imgui-demo / nanovg / sokol: package one example using the installed SDK' \
 	  'sokol-cube: package the upstream 3D sample; see examples/core33-sokol-cube' \
 	  'cubes: package the 3D frame benchmark using the current source runtime' \
@@ -36,6 +38,10 @@ cts-release-fetch:
 cts-release-verify:
 	python3 tools/fetch-sources.py --verify-cts-release "$(CTS_RELEASE_ROOT)"
 	python3 tools/cts_inventory.py "$(CTS_RELEASE_ROOT)/external/openglcts/data"
+sdk-dynamic sdk-1080p60:
+	python3 tools/sdk-profiles.py $(@:sdk-%=%)
+test-sdk-reinstall:
+	python3 tools/sdk-profiles.py check-reinstall
 sdk: sdk-gl46
 sdk-gl46:
 	bash toolchain/build-opengnm-psbc.sh

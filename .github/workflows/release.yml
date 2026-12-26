@@ -227,6 +227,9 @@ jobs:
         run: |
           make test-runtime-profiles PS5_NATIVE_APP_TEMPLATE="$PWD/build/native-app-boilerplate" \
             PS5_OPENGL_PREFIX="$RUNNER_TEMP/relocated-sdk"
+      - name: Verify clean and reinstalled display profiles
+        if: env.SDK_PROFILE == 'dynamic'
+        run: make test-sdk-reinstall PS5_NATIVE_APP_TEMPLATE="$PWD/build/native-app-boilerplate"
       # Signed provenance: these files were built by this workflow from this commit. Anyone can check
       # a downloaded copy with `gh attestation verify <file> -R <owner>/<repo>`. Not for pull requests
       # (a fork's run cannot sign), and not in a private repository (the plan does not include it).

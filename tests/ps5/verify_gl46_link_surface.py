@@ -5,6 +5,7 @@
 
 """Verify that PS5 static libraries export every OpenGL 4.6 Core command."""
 
+import os
 import re
 import subprocess
 import xml.etree.ElementTree as ET
@@ -14,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "third_party/mesa-26.2.0/src/mesa/glapi/glapi/registry/gl.xml"
 LIBRARIES = (
-    ROOT / "build/core33-native-runtime/libps5_opengl_core33.a",
+    Path(os.environ.get("PS5_NATIVE_RUNTIME_DIR") or ROOT / "build/core33-native-runtime") / "libps5_opengl_core33.a",
     ROOT / "build/mesa-ps5-probe/src/mesa/glapi/glapi/libglapi_bridge.a",
     ROOT / "build/mesa-ps5-probe/src/mesa/glapi/shared-glapi/libglapi.a",
 )
