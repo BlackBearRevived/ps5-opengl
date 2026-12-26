@@ -20,13 +20,15 @@ def replace_once(path, old, new):
     path.write_text(text.replace(old, new))
 
 
-def folder_parameters(profile):
+def folder_parameters(profile, *, dynamic=False):
     """Called only after verifying the matching SDL build and SDK manifest."""
     param = json.loads((ROOT / "native-app/param.json").read_text())
     language = param["localizedParameters"]["defaultLanguage"]
     param["localizedParameters"][language]["titleName"] = "SDL2 public SDK local candidate"
-    if profile["fps"] > 60:
-        param["attribute3"] = 0x80040
+    # A dynamic SDK starts at 60 Hz and may select 120 Hz before initialization.
+    flags = 0x80040
+    param["attribute3"] = (param["attribute3"] & ~flags) | (
+        flags if dynamic or profile["fps"] > 60 else 0)
     return param
 
 
@@ -49,8 +51,14 @@ def main():
                           "rev-parse", "HEAD", capture_output=True, text=True).stdout.strip()
     out.mkdir(parents=True)
     # Copy every potentially written dependency. No symlinks into canonical caches.
-    for directory in ("runtime", "sce_sys", "tooling", "tools", ".deps/native"):
+    for directory in ("assets", "runtime", "sce_sys", "tooling", "tools", ".deps/native"):
         shutil.copytree(template / directory, out / directory)
+    # Match the main native builder when lld places .data.rel.ro before the GOT.
+    patch = ROOT / "native-app/boilerplate-relro.patch"
+    command = ["patch", "--batch", "--silent", "-p1", "-i", str(patch)]
+    if subprocess.run([*command, "--dry-run", "--forward", "-R"], cwd=out,
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        run(*command, "--forward", cwd=out)
     sdk = out / ".deps/native/ps5-payload-sdk"
     for directory in ("src", "vendor", "build/native-imports"):
         (out / directory).mkdir(parents=True)
@@ -59,7 +67,8 @@ def main():
     shutil.copy2(out / "tooling/native/ps5-pie.ld", out / "tooling/native/ps5-pie-base.ld")
     for name in ("ps5-pie.ld", "app-symbols.map"):
         shutil.copy2(ROOT / "native-app" / name, out / "tooling/native" / name)
-    param = folder_parameters(profile)
+    param = folder_parameters(
+        profile, dynamic=(prefix / "include/ps5_opengl_display_modes.h").is_file())
     (out / "sce_sys/param.json").write_text(json.dumps(param, indent=2) + "\n")
     replace_once(out / "tooling/native/sce_module_writer.cpp",
                  "write_u64(result.data, result.heap_size, std::numeric_limits<std::uint64_t>::max());",

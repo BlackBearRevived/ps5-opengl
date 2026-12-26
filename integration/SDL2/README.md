@@ -54,6 +54,9 @@ Run from the repository root; choose a **new** output directory for each build:
 sdl=/path/to/cached/SDL
 sdk=/path/to/verified/ps5-opengl-gl46
 template=/path/to/ps5-native-app-boilerplate
+# Prepare the pinned dependency cache and the verified clean-room runtime once.
+bash "$template/tools/setup-native-dependencies.sh"
+make -C "$template" runtime/libc.prx
 python3 integration/SDL2/build.py host \
   --sdl-source "$sdl" --sdk-prefix "$sdk" --out build/host-build
 
@@ -75,7 +78,9 @@ python3 tools/test_sdl_sdk.py --sdl-source "$sdl" \
   --host-sdk-prefix "$sdk" --host-out build/host-mode-matrix
 ```
 
-No fetch, system install or supplied SDK rebuild is performed. `--g19-prefix`
+Once the template is prepared, the SDL commands use local inputs.
+If the pinned compiler wrapper lacks the execute bit, the builder gives
+a private copy execute permission inside the new output directory. `--g19-prefix`
 remains an alias for `--sdk-prefix`; neither spelling pins private G19 bytes.
 The existing `tools/check-sdk-consumers.py` verifier checks the complete supplied
 GL manifest, canonical relative paths, symlinks and archive format; the SDL
@@ -107,8 +112,10 @@ hold for parent-controlled teardown; it is never installed or launched here.
 The assembler writes stage-root `selected-test.txt` as `egl_public_core33_sdl2.o`
 and runs the existing `tools/verify-native-test-app.sh`. Unchanged runtime shims
 supply `ps5-opengl.log` and the gate-return marker for the shared native runner.
-The verified SDK profile sets `attribute3=0x80040` for nominal refresh above
-60 Hz; 60 Hz retains the ordinary template metadata. `candidate.json` records
+The folder builder stages the template's assets and applies the same RELRO
+layout fix as the public native tests. It sets the high-refresh bits in
+`attribute3` for both dynamic SDKs and fixed 120 Hz SDKs. The SDL drawable
+still uses the SDK startup mode. `candidate.json` records
 `display_profile` with `width`, `height` and `fps` from that same verified SDK.
 
 ## Installed payload and receipts (schema version 1)

@@ -50,6 +50,19 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def compiler_path(wrapper, out):
+    """Use an executable copy of the pinned shell wrapper when git stored mode 0644."""
+    wrapper = wrapper.resolve()
+    if os.access(wrapper, os.X_OK):
+        return wrapper
+    if not wrapper.is_file() or not wrapper.read_bytes().startswith(b"#!/bin/sh\n"):
+        raise ValueError("expected an executable compiler or a POSIX shell wrapper")
+    staged = out / "prospero-clang18"
+    shutil.copyfile(wrapper, staged)
+    staged.chmod(0o700)
+    return staged
+
+
 def verify_sdk(prefix):
     """Reuse the public verifier: complete file set, confined paths, no symlinks."""
     for path in prefix.rglob("*"):
@@ -281,10 +294,11 @@ def main():
         configure += ["-DG19_HOST_TEST=ON"]
     else:
         env["PS5_PAYLOAD_SDK"] = str(args.payload_sdk.resolve())
+        compiler = compiler_path(args.compiler_wrapper, out)
         configure += ["-DCMAKE_SYSTEM_NAME=Generic", "-DCMAKE_SYSTEM_PROCESSOR=x86_64",
                       "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY",
-                      f"-DCMAKE_C_COMPILER={args.compiler_wrapper.resolve()}",
-                      f"-DCMAKE_CXX_COMPILER={args.compiler_wrapper.resolve()}",
+                      f"-DCMAKE_C_COMPILER={compiler}",
+                      f"-DCMAKE_CXX_COMPILER={compiler}",
                       f"-DCMAKE_INSTALL_PREFIX={out / 'sdk'}", "-DCMAKE_INSTALL_LIBDIR=lib",
                       "-DCMAKE_C_FLAGS=-D__PROSPERO__ -fPIC -ffunction-sections -fdata-sections "
                       f"-ffile-prefix-map={out}=."]
