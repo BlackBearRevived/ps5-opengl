@@ -47,6 +47,20 @@ int main(int argc, char **argv)
     if (major < 3 || (major == 3 && minor < 3) || !get_string(GL_VERSION)) {
         SDL_SetError("OpenGL 3.3 is required"); goto done;
     }
+    int sdl_double = -1;
+    GLint gl_double = -1, draw = 0, read = 0;
+    if (SDL_GL_GetAttribute(SDL_GL_DOUBLEBUFFER, &sdl_double) < 0) goto done;
+    get_integer(GL_DOUBLEBUFFER, &gl_double);
+    get_integer(GL_DRAW_BUFFER, &draw);
+    get_integer(GL_READ_BUFFER, &read);
+    GLenum error = get_error();
+    printf("[sdl2-g19] double requested=1 SDL=%d GL=%d draw=%x read=%x error=%x\n",
+           sdl_double, gl_double, draw, read, error);
+    if (error != GL_NO_ERROR || sdl_double != 1 || gl_double != 1 ||
+        draw != GL_BACK || read != GL_BACK) {
+        SDL_SetError("Expected a double-buffered GL window with back draw and read buffers");
+        goto done;
+    }
     SDL_GL_GetDrawableSize(window, &width, &height);
     if (width != mode.w || height != mode.h) {
         SDL_SetError("Drawable does not match desktop display mode"); goto done;
