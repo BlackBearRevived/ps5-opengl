@@ -340,7 +340,7 @@ When detailed batch records are present the auditor also checks individual
 groups. Use `--clear-batches` to require those records. A 120 Hz request
 also requires evidence of normal output restoration.
 
-#### High-refresh window benchmark with a fixed SDK (opt-in)
+#### High-refresh window benchmark (opt-in)
 
 After the [normal dependency and SDK build](building.md), build a
 separate runtime and native app; do not overwrite a frozen validation SDK:
