@@ -26,8 +26,12 @@ with tempfile.TemporaryDirectory() as temp:
     source = (work / path).read_text()
     draw = source[source.index("void\nutil_draw_indirect("):source.index("void\nutil_draw_multi(")]
 
+driver = (root / "src/gallium/ps5/ps5_screen.c").read_text()
+start = driver.index("static bool\nps5_empty_draw(")
+empty = driver[start:driver.index("\n}\n", start) + 3]
 code = r"""
 #include <assert.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 #define PIPE_MAP_READ 1
@@ -44,9 +48,10 @@ struct pipe_context {
     void (*draw_vbo)(struct pipe_context *, struct pipe_draw_info *, unsigned,
                      void *, struct pipe_draw_start_count_bias *, unsigned);
 };
+""" + empty + r"""
 static struct pipe_transfer token;
 static struct pipe_resource commands, counter;
-static unsigned calls, mapped, active;
+static unsigned calls, mapped, active, with_empty, issued;
 static uint32_t *pipe_buffer_map_range(struct pipe_context *p, struct pipe_resource *r,
                                       unsigned off, unsigned size, int flags,
                                       struct pipe_transfer **t) {
@@ -63,6 +68,16 @@ static void pipe_buffer_unmap(struct pipe_context *p, struct pipe_transfer *t) {
 static void record(struct pipe_context *p, struct pipe_draw_info *info, unsigned id,
                    void *indirect, struct pipe_draw_start_count_bias *d, unsigned n) {
     assert(p && active && id == calls + 7 && !indirect && n == 1);
+    if (with_empty) {
+        assert(ps5_empty_draw(info, indirect, d, n) == (calls < 2));
+        if (!ps5_empty_draw(info, indirect, d, n)) {
+            assert(id == 9 && d->count == 5 && info->start_instance == 8);
+            ++issued;
+        }
+        ++calls;
+        return;
+    }
+    assert(!ps5_empty_draw(info, indirect, d, n));
     assert(d->count == 3 + calls && info->instance_count == 4 && d->start == 5);
     assert(d->index_bias == (info->index_size ? -2 : 0) && info->start_instance == 6 + calls);
     ++calls;
@@ -74,8 +89,8 @@ int main(void) {
     for (unsigned indexed = 0; indexed <= 1; ++indexed) {
         struct pipe_draw_info info = {.index_size = indexed ? 4 : 0};
         unsigned size = indexed ? 20 : 16;
-        for (unsigned padded = 0; padded <= 1; ++padded) {
-            unsigned stride = padded ? 64 : size;
+        for (unsigned padded = 0; padded <= 2; ++padded) {
+            unsigned stride = padded ? 32 * padded : size;
             struct pipe_draw_indirect_info args = {.buffer=&commands, .draw_count=3,
                 .stride=padded ? stride : 0, .offset=8, .indirect_draw_count=&counter,
                 .indirect_draw_count_offset=4};
@@ -93,6 +108,17 @@ int main(void) {
                 assert(!active && mapped == span && calls == actual);
             }
             args.indirect_draw_count = NULL;
+            // Unresolved parameters must reach the decoder, even if its inputs are zero.
+            struct pipe_draw_start_count_bias first = {0};
+            assert(!ps5_empty_draw(&info, &args, &first, 1));
+            assert(!ps5_empty_draw(&info, NULL, &first, 2));
+            commands.words[2] = 0;
+            commands.words[2 + stride / 4 + 1] = 0;
+            calls = mapped = issued = 0;
+            with_empty = 1;
+            util_draw_indirect(&pipe, &info, 7, &args);
+            assert(!active && calls == 3 && issued == 1 && mapped == 2 * stride + size);
+            with_empty = 0;
             commands.width0--;
             calls = mapped = 0;
             util_draw_indirect(&pipe, &info, 7, &args);
@@ -110,4 +136,4 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-x", "c",
                     "-o", str(exe), "-"], input=code, text=True, check=True)
     subprocess.run([str(exe)], check=True)
-print("PASS: indirect command spans, count limits, padding, offsets and draw IDs")
+print("PASS: indirect command spans, count limits, padding, offsets and draw IDs across empty commands")
