@@ -2,6 +2,7 @@
 // Pixel checks for shared buffers, strided commands and deferred EGL deletion.
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #define GL_GLEXT_PROTOTYPES 1
@@ -31,6 +32,23 @@ static void report(const char *msg)
       }                                                                                       \
    } while (0)
 
+#ifdef HOST_TEST
+// llvmpipe exposes the count variants through ARB_indirect_parameters on GL 4.5.
+static int has_indirect_count(void)
+{
+   GLint count = 0;
+   glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+   for (GLint i = 0; i < count; ++i) {
+      const GLubyte *name = glGetStringi(GL_EXTENSIONS, i);
+      if (name && !strcmp((const char *)name, "GL_ARB_indirect_parameters"))
+         return 1;
+   }
+   return 0;
+}
+#define glMultiDrawElementsIndirectCount glMultiDrawElementsIndirectCountARB
+#define glMultiDrawArraysIndirectCount glMultiDrawArraysIndirectCountARB
+#endif
+
 static int green(int x, int expected)
 {
    GLubyte p[4] = {1, 1, 1, 1};
@@ -47,9 +65,9 @@ int main(void)
    EGLint n;
    int ok = 0;
 #ifdef HOST_TEST
-   const EGLint type = EGL_PBUFFER_BIT;
+   const EGLint type = EGL_PBUFFER_BIT, minor = 5;
 #else
-   const EGLint type = EGL_WINDOW_BIT;
+   const EGLint type = EGL_WINDOW_BIT, minor = 6;
 #endif
    const EGLint config[] = {EGL_RENDERABLE_TYPE,
                             EGL_OPENGL_BIT,
@@ -64,12 +82,12 @@ int main(void)
                             EGL_ALPHA_SIZE,
                             8,
                             EGL_NONE};
-   const EGLint attrs[] = {EGL_CONTEXT_MAJOR_VERSION_KHR, 4, EGL_CONTEXT_MINOR_VERSION_KHR, 6,
+   const EGLint attrs[] = {EGL_CONTEXT_MAJOR_VERSION_KHR, 4, EGL_CONTEXT_MINOR_VERSION_KHR, minor,
                            EGL_NONE};
    const EGLint mismatch[] = {EGL_CONTEXT_MAJOR_VERSION_KHR,
                               4,
                               EGL_CONTEXT_MINOR_VERSION_KHR,
-                              6,
+                              minor,
                               EGL_CONTEXT_OPENGL_NO_ERROR_KHR,
                               EGL_TRUE,
                               EGL_NONE};
@@ -102,6 +120,9 @@ int main(void)
    GLint profile = 0;
    glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
    CHECK(profile & GL_CONTEXT_CORE_PROFILE_BIT);
+#ifdef HOST_TEST
+   CHECK(has_indirect_count());
+#endif
    const GLfloat xy[] = {-1, -1, 0, -1, -.5, 1, 0, -1, 1, -1, .5, 1};
    GLuint buffers[4], vao;
    glGenBuffers(4, buffers);
@@ -146,6 +167,28 @@ int main(void)
    glBindBuffer(GL_DRAW_INDIRECT_BUFFER, buffers[2]);
    glBindBuffer(GL_PARAMETER_BUFFER, buffers[3]);
    glClearColor(0, 0, 0, 1);
+   // Exercise both timer paths across a real draw. Test ordering, availability
+   // and pixel completion without imposing an absolute performance threshold.
+   GLuint timers[3];
+   GLuint64 values[3] = {0};
+   glGenQueries(3, timers);
+   glQueryCounter(timers[0], GL_TIMESTAMP);
+   glBeginQuery(GL_TIME_ELAPSED, timers[1]);
+   glClear(GL_COLOR_BUFFER_BIT);
+   glDrawArrays(GL_TRIANGLES, 0, 6);
+   glEndQuery(GL_TIME_ELAPSED);
+   glQueryCounter(timers[2], GL_TIMESTAMP);
+   for (int i = 0; i < 3; ++i) {
+      GLint available = 0;
+      glGetQueryObjectui64v(timers[i], GL_QUERY_RESULT, &values[i]);
+      glGetQueryObjectiv(timers[i], GL_QUERY_RESULT_AVAILABLE, &available);
+      CHECK(available && glGetError() == GL_NO_ERROR);
+   }
+   glDeleteQueries(3, timers);
+   CHECK(values[2] >= values[0] && values[2] && values[1]);
+   CHECK(green(16, 255) && green(48, 255) && glGetError() == GL_NO_ERROR);
+   report("timers PASS timestamp ordering, elapsed and pixels");
+
    for (int indexed = 0; indexed <= 1; ++indexed) {
       // Two 32-byte slots at byte offset 8. End the buffer at the last command.
       const GLuint commands[] = {0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 3, 1, 3, 0, 0};

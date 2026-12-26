@@ -8,7 +8,7 @@ PS5_PAYLOAD_SDK ?= $(PS5_NATIVE_APP_TEMPLATE)/.deps/native/ps5-payload-sdk
 export PS5_NATIVE_APP_TEMPLATE PS5_PAYLOAD_SDK
 PS5_OPENGL_SDK_PREFIX ?= build/sdk/ps5-opengl-gl46
 
-.PHONY: help source-fetch cts-fetch sdk sdk-gl46 imgui-demo nanovg sokol sokol-cube cubes gl46-demo showcase demo test test-imgui test-sokol-cube test-cubes test-glsl test-compiler test-multidraw test-layered-mip test-depth-targets test-staging
+.PHONY: help source-fetch cts-fetch sdk sdk-gl46 imgui-demo nanovg sokol sokol-cube cubes gl46-demo showcase demo test test-imgui test-sokol-cube test-cubes test-glsl test-compiler test-multidraw test-layered-mip test-depth-targets test-staging test-regressions test-runtime-profiles
 help:
 	@printf '%s\n' 'source-fetch: pinned graphics/example sources' \
 	  'sdk / sdk-gl46: build the compiler, Mesa and installed OpenGL 4.6 SDK' \
@@ -19,6 +19,8 @@ help:
 	  'showcase: package the OpenGL 4.6 showcase (4K, compute, indirect count, bloom)' \
 	  'demo: build the SDK if needed, then the showcase demo app and its release ZIP and PKG' \
 	  'test: dependency-free host tests and published validation audit' \
+	  'test-regressions: software Mesa timer, indirect draw and framebuffer checks' \
+	  'test-runtime-profiles: link deferred and synchronous gates after sdk-gl46' \
 	  'test-imgui: software-Mesa renderer and TV-demo input checks' \
 	  'cts-fetch: also fetch pinned optional CTS sources; see docs/testing.md'
 
@@ -78,6 +80,10 @@ test-layered-mip:
 test-depth-targets:
 	python3 tests/ps5/test_framebuffer_layer_query.py
 	bash tools/test-depth-targets-host.sh
+test-regressions:
+	bash tools/test-gl46-regressions-host.sh
+test-runtime-profiles:
+	bash tools/test-runtime-profiles.sh
 test-staging:
 	python3 tests/ps5/test_depth_clear_fill.py
 	python3 tests/ps5/test_depth_layer_layout.py

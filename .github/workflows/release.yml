@@ -125,6 +125,7 @@ jobs:
           unset LD_LIBRARY_PATH LD_PRELOAD LIBGL_DRIVERS_PATH
           unset MESA_LOADER_DRIVER_OVERRIDE __EGL_VENDOR_LIBRARY_FILENAMES __EGL_VENDOR_LIBRARY_DIRS
           make test-staging
+          make test-regressions
       - name: Select fresh build profile
         env:
           SDK_PROFILE: ${{ inputs.profile || 'dynamic' }}
@@ -216,6 +217,10 @@ jobs:
               assert not wrong, f"entries not stored as 0777: {wrong[:3]}"
               print(f"{sys.argv[1]}: {len(names)} entries, all 0777")
           PY
+      - name: Link deferred and synchronous native regression apps
+        run: |
+          make test-runtime-profiles PS5_NATIVE_APP_TEMPLATE="$PWD/build/native-app-boilerplate" \
+            PS5_OPENGL_PREFIX="$RUNNER_TEMP/relocated-sdk"
       # Signed provenance: these files were built by this workflow from this commit. Anyone can check
       # a downloaded copy with `gh attestation verify <file> -R <owner>/<repo>`. Not for pull requests
       # (a fork's run cannot sign), and not in a private repository (the plan does not include it).

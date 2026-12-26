@@ -20,10 +20,11 @@ sdk=${PS5_PAYLOAD_SDK:-"$template/.deps/native/ps5-payload-sdk"}
 
 # Compiler sources are a separate build graph; never install a stale archive.
 PS5_PAYLOAD_SDK="$sdk" bash "$root/toolchain/build-opengnm-psbc-ps5.sh" --if-needed
+# A control build must not replace the runtime behind the normal SDK.
+runtime=${PS5_NATIVE_RUNTIME_DIR:-"$root/build/core33-native-runtime"}
 make -C "$root/tests/ps5" --no-print-directory -f native-app.mk -j8 \
-    PS5_PAYLOAD_SDK="$sdk" runtime
+    PS5_OPENGL_BUILD="$runtime" PS5_PAYLOAD_SDK="$sdk" runtime
 
-runtime="$root/build/core33-native-runtime"
 mesa="$root/build/mesa-ps5-probe"
 psbc="$root/third_party/opengnm-psbc"
 libraries=(
