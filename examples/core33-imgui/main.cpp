@@ -250,7 +250,11 @@ int main()
     EGLConfig config = nullptr;
     EGLint count = 0;
     int result = 1;
-    if (check(display != EGL_NO_DISPLAY && eglInitialize(display, nullptr, nullptr) &&
+    if (check(display != EGL_NO_DISPLAY &&
+#if defined(PS5_IMGUI_WINDOW_BENCHMARK) && defined(PS5_OPENGL_DYNAMIC_DISPLAY)
+              configure_benchmark(display) &&
+#endif
+              eglInitialize(display, nullptr, nullptr) &&
               eglBindAPI(EGL_OPENGL_API) && eglChooseConfig(display, config_attributes, &config, 1, &count) &&
               count == 1, "EGL initialization")) {
 #ifdef PS5_IMGUI_HOST_REFERENCE

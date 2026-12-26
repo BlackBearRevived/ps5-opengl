@@ -21,6 +21,35 @@
 static_assert(PS5_IMGUI_WINDOW_TARGET == 30 || PS5_IMGUI_WINDOW_TARGET == 60 ||
               PS5_IMGUI_WINDOW_TARGET == 90 || PS5_IMGUI_WINDOW_TARGET == 120,
               "unsupported window benchmark target");
+#if !defined(PS5_IMGUI_HOST_REFERENCE) && __has_include(<ps5_opengl_display_modes.h>)
+#include <ps5_opengl_display_modes.h>
+#ifndef PS5_IMGUI_WINDOW_HEIGHT
+#define PS5_IMGUI_WINDOW_HEIGHT 1080
+#endif
+static constexpr EGLint window_height = PS5_IMGUI_WINDOW_HEIGHT;
+static constexpr EGLint window_width = window_height * 16 / 9;
+static constexpr EGLint window_hz = PS5_IMGUI_WINDOW_TARGET > 60 ? 120 : 60;
+static_assert(window_height == 1080 || window_height == 1440 || window_height == 2160,
+              "unsupported window benchmark resolution");
+
+// A dynamic SDK starts in 1080p60. Set both parameters before EGL initialization.
+static bool configure_benchmark(EGLDisplay display)
+{
+    return eglSetDisplayModePS5(display, window_width, window_height) &&
+           eglSetDisplayRefreshPS5(display, window_hz);
+}
+
+// The presenter can fall back to 60 Hz. Query the accepted mode after the first swap.
+static bool verify_benchmark_mode(EGLDisplay display)
+{
+    EGLint width = 0, height = 0, hz = 0;
+    if (!eglGetDisplayModePS5(display, &width, &height, &hz))
+        return false;
+    printf("[ps5-imgui-mode] width=%d height=%d requested_hz=%d accepted_hz=%d\n",
+           width, height, window_hz, hz);
+    return width == window_width && height == window_height && hz == window_hz;
+}
+#endif
 #endif
 
 #ifndef PS5_IMGUI_HOST_REFERENCE
@@ -334,6 +363,12 @@ static bool render_frames(EGLDisplay display, EGLSurface surface)
         stages[4] = demo_seconds();
 #endif
         if (!ok || !check(eglSwapBuffers(display, surface), "TV swap")) { ok = false; break; }
+#if defined(PS5_IMGUI_WINDOW_BENCHMARK) && defined(PS5_OPENGL_DYNAMIC_DISPLAY)
+        if (frame == 0 && !check(verify_benchmark_mode(display), "benchmark display mode")) {
+            ok = false;
+            break;
+        }
+#endif
 #ifdef PS5_IMGUI_PROFILE
         stages[5] = demo_seconds();
         for (unsigned i = 0; i < 5; ++i) {
