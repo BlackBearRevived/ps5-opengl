@@ -2,8 +2,9 @@
 // Copyright (C) 2026 BlackBearReloaded
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/* Optional native-test telemetry. Preserve allocator results. Module-internal
- * allocations and CPU mmap are not covered. Diagnostic calls are serialized so
+/* Native-test telemetry. Outside the explicit pbuffer test, preserve allocator
+ * results. Module-internal allocations and CPU mmap are not covered.
+ * Diagnostic calls are serialized so
  * another thread cannot reuse an address before its release is recorded. */
 #include <stdbool.h>
 #include <stdatomic.h>
@@ -30,6 +31,39 @@ static void lock(void) {
 static void unlock(void) {
     atomic_flag_clear_explicit(&guard, memory_order_release);
 }
+#ifdef PS5_PBUFFER_PRESSURE_TEST
+/* Only the single-threaded pbuffer gate arms this wrapper. The SDK and the
+ * other diagnostic apps keep the real allocator, even for a zero budget. */
+static struct {
+    bool active;
+    size_t limit, direct, allocations, mapped, mappings;
+    int denied;
+} budget;
+
+void ps5_pbuffer_budget_begin(size_t bytes) {
+    lock();
+    budget.active = true;
+    budget.limit = bytes;
+    budget.direct = totals[DIRECT].bytes;
+    budget.allocations = totals[DIRECT].count;
+    budget.mapped = totals[MAPPING].bytes;
+    budget.mappings = totals[MAPPING].count;
+    budget.denied = 0;
+    unlock();
+}
+
+int ps5_pbuffer_budget_end(void) {
+    lock();
+    bool balanced = budget.active && !invalid && !failures &&
+        totals[DIRECT].bytes == budget.direct && totals[DIRECT].count == budget.allocations &&
+        totals[MAPPING].bytes == budget.mapped && totals[MAPPING].count == budget.mappings;
+    budget.active = false;
+    int result = balanced ? budget.denied : -1;
+    unlock();
+    return result;
+}
+#endif
+
 static bool overlaps(uint64_t a, size_t an, uint64_t b, size_t bn) {
     return a <= b ? b - a < an : a - b < bn;
 }
@@ -73,6 +107,17 @@ static void record(unsigned kind, uint64_t key, size_t bytes, bool add, int stat
 int32_t __wrap_sceKernelAllocateDirectMemory(int64_t first, int64_t last,
     size_t bytes, size_t alignment, int type, int64_t *physical) {
     lock();
+#ifdef PS5_PBUFFER_PRESSURE_TEST
+    if (budget.active) {
+        const size_t live = totals[DIRECT].bytes;
+        if (live < budget.direct || live - budget.direct > budget.limit ||
+            bytes > budget.limit - (live - budget.direct)) {
+            ++budget.denied;
+            unlock();
+            return -1;
+        }
+    }
+#endif
     int32_t result = __real_sceKernelAllocateDirectMemory(
         first, last, bytes, alignment, type, physical);
     record(DIRECT, result == 0 && physical ? (uint64_t)*physical : UINT64_MAX,
