@@ -82,6 +82,30 @@ A changed compiler patch triggers a rebuild even when upstream Git HEAD is uncha
 `make nanovg` and `make sokol` replace the same reusable output. Archive frozen
 candidates before building another if their bytes are needed for validation.
 
+### Local release profiles
+
+After `make source-fetch`, choose `make sdk-dynamic` for the CI default or
+`make sdk-1080p60` for a fixed display. Each command runs the normal SDK
+build with draw profiling, multi-draw, deferred draw and GPU presentation
+batching enabled. The dynamic SDK reserves 2160p120 capacity and starts at
+1080p60. It includes the three runtime display-mode functions. The fixed
+1080p60 SDK omits those functions and their header.
+
+Each invocation uses a fresh directory under `build/sdk` named with the
+source revision and profile. The last line prints `PS5_OPENGL_PREFIX` for
+the application build. Keep the same prefix for every step that uses a
+specific SDK. The local targets produce installed SDKs and check their
+manifests and release configuration. Release packaging, signing and native
+validation remain separate steps.
+
+Run `make test-sdk-reinstall` after building either profile or `make sdk-gl46`.
+The test builds in a temporary directory and reuses a single runtime build
+directory across profile changes. It installs dynamic → 1080p60 → dynamic
+into the same prefix, checks both reinstalls against clean manifests and
+checks the runtime exports and high-refresh title flags. It links the three
+example consumers against each reinstalled SDK. The ordinary installation
+under `build/sdk/ps5-opengl-gl46` stays untouched.
+
 ## Install and run
 
 Use an owner-configured console that already supports native folder apps.

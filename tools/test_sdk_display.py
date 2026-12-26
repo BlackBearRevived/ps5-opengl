@@ -83,7 +83,7 @@ class DisplayProfileTests(unittest.TestCase):
             self.assertEqual(CHECK.display_profile(sdk), dict(width=1920, height=1080, fps=60))
             for height, width in ((1080, 1920), (1440, 2560), (2160, 3840)):
                 for fps in (60, 120):
-                    subprocess.run(['bash', '-ec', 'prefix=$1; PS5_SCANOUT_HEIGHT=$2; PS5_SCANOUT_FPS=$3;\n'
+                    subprocess.run(['bash', '-ec', 'prefix=$1; PS5_DYNAMIC_SCANOUT=0; PS5_SCANOUT_HEIGHT=$2; PS5_SCANOUT_FPS=$3;\n'
                                     + installer[start:end], 'profile', str(sdk), str(height), str(fps)], check=True)
                     self.assertEqual(CHECK.display_profile(sdk), dict(width=width, height=height, fps=fps))
                     code = ('#include "ps5_opengl_display.h"\n#include "ps5_scanout.h"\n'
