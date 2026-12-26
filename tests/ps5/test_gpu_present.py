@@ -246,7 +246,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", str(c), "-o", str(exe)], check=True)
     assert subprocess.run([str(exe)], cwd=tmp, capture_output=True).returncode != 0
 egl = (root / "src/egl/ps5_egl.c").read_text()
-assert "&fence, surface->window ? ps5_before_swap_flush : NULL, surface)" in egl
+assert "surface->window ? ps5_before_swap_flush : NULL, surface)" in egl
 assert "ps5_context_queue_present(ps5_current_context->st->pipe, surface->buffer_index)" in egl
 assert egl.index("ps5_screen_prepare_present(ps5_display.screen)") < \
        egl.index("ps5_agc_gate2_present(surface->buffer_index,")

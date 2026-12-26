@@ -5,7 +5,8 @@ egl = (root / "src/egl/ps5_egl.c").read_text()
 runtime = (root / "src/platform/ps5_agc_native_runtime.c").read_text()
 
 assert "ps5_agc_gate2_present(surface->buffer_index,\n                                                surface->swap_interval)" in egl
-assert "(!surface->window || surface->swap_interval) ?\n                           ST_FLUSH_WAIT : 0" in egl
+assert "const bool wait = !surface->window || surface->swap_interval;" in egl
+assert "(wait ? ST_FLUSH_WAIT : 0)" in egl and "wait ? &fence : NULL" in egl
 assert "if (surface->swap_interval)\n         ps5_screen_submit_lock" in egl
 assert "else\n         ps5_screen_present_lock" in egl
 start = runtime.index("int ps5_agc_gate2_present")

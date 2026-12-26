@@ -63,7 +63,7 @@ removing a wait without preserving ownership is not a valid optimization.
 For a synchronous diagnostic control, rebuild a **separate** SDK with:
 
 ```sh
-PS5_DEFERRED_DRAW_BATCH=0 PS5_MULTIDRAW_BATCH=0 make sdk
+PS5_DEFERRED_DRAW_BATCH=0 PS5_MULTIDRAW_BATCH=0 PS5_GPU_PRESENT_BATCH=0 make sdk
 ```
 
 Do not change or rebuild a frozen package during a hardware campaign.

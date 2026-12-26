@@ -11,8 +11,9 @@ for name in ['ps5_get_timestamp','ps5_begin_query','ps5_end_query',
  if name in ['ps5_destroy_query','ps5_render_condition']:
   assert 'ps5_draw_batch_drain_query(query);' in f
  else:
-  assert 'ps5_screen_submit_lock(NULL);' in f
-  assert 'ps5_screen_submit_unlock(NULL);' in f
+  screen = 'screen' if name == 'ps5_get_timestamp' else 'base->screen'
+  assert f'ps5_screen_submit_lock({screen});' in f
+  assert f'ps5_screen_submit_unlock({screen});' in f
 for name in ['ps5_get_query_result','ps5_get_query_result_resource']:
  i=s.index('\n'+name+'(');f=s[i:s.index('\n}\n',i)]
  assert 'ps5_draw_batch_drain();' not in f
@@ -51,7 +52,7 @@ int main(void){
  struct ps5_query q={0},other={0},empty={0};
  enqueue(&q);enqueue(&other);
  ps5_deferred.count=1;ps5_deferred.slots[0].occlusion_query=&other;
- assert(!ps5_draw_batch_query_ready(&q,false)&&waits==0&&q.value==0);
+ assert(!ps5_draw_batch_query_ready(&q,false)&&waits==0&&polls==1&&q.value==0);
  assert(ps5_draw_batch_query_ready(&q,true)&&waits==1&&q.value==1&&other.value==0&&ps5_inflight_count==1&&ps5_deferred.count==1);
  unsigned n=submits;assert(ps5_draw_batch_query_ready(&q,true)&&waits==1&&submits==n);
  ps5_deferred.count=1;ps5_deferred.slots[0].occlusion_query=&other;

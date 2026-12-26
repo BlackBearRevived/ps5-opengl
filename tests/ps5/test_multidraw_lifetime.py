@@ -1271,8 +1271,8 @@ fence_code = fence_code.replace("static uint64_t os_time_get_nano(void) { return
 static uint64_t now_ns;
 static unsigned ready_batches, clock_reads;
 static uint64_t os_time_get_nano(void) { ++clock_reads; return now_ns; }
-static void os_time_sleep(int64_t us) { assert(!locked); now_ns += us ? (uint64_t)us*1000 : 1; }
-static void mock_pause(void) { assert(!locked); now_ns += 1000; }
+static void os_time_sleep(int64_t us) { assert(!locked && now_ns < 10000000); now_ns += us ? (uint64_t)us*1000 : 1; }
+static void mock_pause(void) { assert(!locked && now_ns < 10000000); now_ns += 1000; }
 #define __builtin_ia32_pause() mock_pause()
 
 """)
@@ -1319,8 +1319,11 @@ int main(void) {
             last=ps5_draw_batch_fence_submit();
         }
         assert(blocking_waits==waits_before+1 && ps5_inflight_count==PS5_INFLIGHT_BATCH_CAPACITY);
-        ready_batches=PS5_INFLIGHT_BATCH_CAPACITY;
+        // Without a ready marker an infinite wait must enter bounded native
+        // retirement. A finite probe must never enter that blocking path.
+        unsigned before_infinite=blocking_waits;
         assert(ps5_draw_batch_fence_finish(last,UINT64_MAX));
+        assert(blocking_waits==before_infinite+PS5_INFLIGHT_BATCH_CAPACITY);
         assert(!ps5_inflight_count && !in_flight && ps5_completed_sequence==last);
         assert(ps5_draw_batch_fence_finish(first,0)); // Old fence survives slot reuse.
         idle();
@@ -1368,9 +1371,9 @@ for name in ("ps5_resource_get_info", "ps5_resource_stencil_info",
              "ps5_flush", "ps5_context_last_draw_status", "ps5_context_destroy", "ps5_screen_destroy"):
     start = source.index("\n" + name + "(")
     function = source[start:source.index("\n}\n", start)]
-    assert function.count("ps5_draw_batch_drain();") == 1, name
+    assert function.count("ps5_draw_batch_drain();") == (2 if name == "ps5_flush" else 1), name
 for name, calls in {
-    "ps5_get_timestamp": ["ps5_screen_submit_lock(NULL);", "ps5_screen_submit_unlock(NULL);"],
+    "ps5_get_timestamp": ["ps5_screen_submit_lock(screen);", "ps5_screen_submit_unlock(screen);"],
     "ps5_blit": ["ps5_draw_batch_drain_buffer(info ? info->src.resource : NULL);", "ps5_draw_batch_drain_buffer(info ? info->dst.resource : NULL);"],
     "ps5_generate_mipmap": ["ps5_draw_batch_drain_buffer(base);"],
     "ps5_destroy_query": ["ps5_draw_batch_drain_query(query);"],
