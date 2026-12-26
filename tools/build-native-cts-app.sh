@@ -32,7 +32,6 @@ done
 
 sdk="$template/.deps/native/ps5-payload-sdk"
 export PS5_PAYLOAD_SDK="$sdk"
-bash "$root/toolchain/build-opengnm-psbc-ps5.sh" --if-needed
 "$root/conformance/vk-gl-cts/prepare.sh" "$cts"
 bash "$root/conformance/vk-gl-cts/verify-source.sh" "$cts"
 if [[ ! -f "$cts_build/build.ninja" ]]; then
@@ -55,6 +54,7 @@ if [[ -n ${PS5_OPENGL_PREFIX:-} ]]; then
     (cd "$prefix" && sha256sum --check --strict manifest.sha256 >/dev/null)
     opengl_libraries=("$prefix/lib/libPS5OpenGLCore33.a")
 else
+    bash "$root/toolchain/build-opengnm-psbc-ps5.sh" --if-needed
     make -C "$root/tests/ps5" --no-print-directory -f native-app.mk -j"$(nproc)" \
         PS5_PAYLOAD_SDK="$sdk" runtime
     mapfile -t opengl_libraries < <(
