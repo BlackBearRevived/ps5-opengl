@@ -132,6 +132,7 @@ test:
 	python3 tests/ps5/test_framebuffer_fallbacks.py
 	python3 tests/ps5/test_gpu_present.py
 	python3 tests/ps5/test_flush_ownership.py
+	python3 tests/ps5/test_flush_completion.py
 	python3 tests/ps5/test_submit_batch_probe.py
 	python3 tests/ps5/test_native_work_pool.py
 	python3 tests/ps5/test_multidraw_lifetime.py
