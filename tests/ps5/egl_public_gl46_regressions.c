@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Pixel checks for shared buffers, strided commands and deferred EGL deletion.
+#include <stdint.h>
+#include <stdio.h>
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#define GL_GLEXT_PROTOTYPES 1
+#include <GL/glcorearb.h>
+
+#ifndef HOST_TEST
+extern int sceKernelDebugOutText(int, const char *);
+#endif
+static void report(const char *msg)
+{
+   char line[512];
+   snprintf(line, sizeof(line), "[ps5-gl-regression] %s\n", msg);
+   fputs(line, stdout);
+#ifndef HOST_TEST
+   sceKernelDebugOutText(0, line);
+#endif
+}
+
+#define CHECK(expr)                                                                           \
+   do {                                                                                       \
+      if (!(expr)) {                                                                          \
+         char failure[384];                                                                   \
+         snprintf(failure, sizeof(failure), "FAIL line=%d %s egl=%x gl=%x", __LINE__, #expr,  \
+                  eglGetError(), eglGetCurrentContext() ? glGetError() : 0);                  \
+         report(failure);                                                                     \
+         goto done;                                                                           \
+      }                                                                                       \
+   } while (0)
+
+static int green(int x, int expected)
+{
+   GLubyte p[4] = {1, 1, 1, 1};
+   glReadPixels(x, 32, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, p);
+   return p[0] == 0 && p[1] == expected && p[2] == 0 && p[3] == 255;
+}
+
+int main(void)
+{
+   EGLDisplay d = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+   EGLSurface s = EGL_NO_SURFACE;
+   EGLContext a = EGL_NO_CONTEXT, b = EGL_NO_CONTEXT;
+   EGLConfig cfg;
+   EGLint n;
+   int ok = 0;
+#ifdef HOST_TEST
+   const EGLint type = EGL_PBUFFER_BIT;
+#else
+   const EGLint type = EGL_WINDOW_BIT;
+#endif
+   const EGLint config[] = {EGL_RENDERABLE_TYPE,
+                            EGL_OPENGL_BIT,
+                            EGL_SURFACE_TYPE,
+                            type,
+                            EGL_RED_SIZE,
+                            8,
+                            EGL_GREEN_SIZE,
+                            8,
+                            EGL_BLUE_SIZE,
+                            8,
+                            EGL_ALPHA_SIZE,
+                            8,
+                            EGL_NONE};
+   const EGLint attrs[] = {EGL_CONTEXT_MAJOR_VERSION_KHR, 4, EGL_CONTEXT_MINOR_VERSION_KHR, 6,
+                           EGL_NONE};
+   const EGLint mismatch[] = {EGL_CONTEXT_MAJOR_VERSION_KHR,
+                              4,
+                              EGL_CONTEXT_MINOR_VERSION_KHR,
+                              6,
+                              EGL_CONTEXT_OPENGL_NO_ERROR_KHR,
+                              EGL_TRUE,
+                              EGL_NONE};
+   report("begin");
+   CHECK(eglInitialize(d, NULL, NULL) && eglBindAPI(EGL_OPENGL_API));
+   CHECK(eglChooseConfig(d, config, &cfg, 1, &n) && n == 1);
+#ifdef HOST_TEST
+   const EGLint dims[] = {EGL_WIDTH, 64, EGL_HEIGHT, 64, EGL_NONE};
+   s = eglCreatePbufferSurface(d, cfg, dims);
+#else
+   s = eglCreateWindowSurface(d, cfg, 0, NULL);
+#endif
+   CHECK(s);
+   a = eglCreateContext(d, cfg, EGL_NO_CONTEXT, attrs);
+   CHECK(a);
+   CHECK(!eglCreateContext(d, cfg, a, mismatch));
+   CHECK(eglGetError() == EGL_BAD_MATCH);
+   b = eglCreateContext(d, cfg, a, attrs);
+   CHECK(b && eglMakeCurrent(d, s, s, a));
+   GLint profile = 0;
+   glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
+   CHECK(profile & GL_CONTEXT_CORE_PROFILE_BIT);
+   const GLfloat xy[] = {-1, -1, 0, -1, -.5, 1, 0, -1, 1, -1, .5, 1};
+   GLuint buffers[4], vao;
+   glGenBuffers(4, buffers);
+   glBindBuffer(GL_ARRAY_BUFFER, buffers[0]);
+   glBufferData(GL_ARRAY_BUFFER, sizeof(xy), xy, GL_STATIC_DRAW);
+   glFinish();
+   CHECK(glGetError() == GL_NO_ERROR);
+   CHECK(eglMakeCurrent(d, s, s, b));
+   CHECK(glIsBuffer(buffers[0]));
+   report("sharing PASS no-error mismatch rejected, shared VBO visible");
+   const char *vs = "#version 330 core\nlayout(location=0) in vec2 p; void "
+                    "main(){gl_Position=vec4(p,0,1);}";
+   const char *fs = "#version 330 core\nout vec4 c; void main(){c=vec4(0,1,0,1);}";
+   GLuint program = glCreateProgram();
+   for (int i = 0; i < 2; ++i) {
+      GLuint shader = glCreateShader(i ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER);
+      glShaderSource(shader, 1, i ? &fs : &vs, NULL);
+      glCompileShader(shader);
+      GLint compiled;
+      glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+      CHECK(compiled);
+      glAttachShader(program, shader);
+      glDeleteShader(shader);
+   }
+   glLinkProgram(program);
+   GLint linked;
+   glGetProgramiv(program, GL_LINK_STATUS, &linked);
+   CHECK(linked);
+   glUseProgram(program);
+   glGenVertexArrays(1, &vao);
+   glBindVertexArray(vao);
+   glBindBuffer(GL_ARRAY_BUFFER, buffers[0]);
+   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, NULL);
+   glEnableVertexAttribArray(0);
+   glViewport(0, 0, 64, 64);
+   const GLuint indices[] = {0, 1, 2, 3, 4, 5};
+   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buffers[1]);
+   glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+   glBindBuffer(GL_DRAW_INDIRECT_BUFFER, buffers[2]);
+   glBindBuffer(GL_PARAMETER_BUFFER, buffers[3]);
+   glClearColor(0, 0, 0, 1);
+   for (int indexed = 0; indexed <= 1; ++indexed) {
+      // Two 32-byte slots at byte offset 8. End the buffer at the last command.
+      const GLuint commands[] = {0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 3, 1, 3, 0, 0};
+      glBufferData(GL_DRAW_INDIRECT_BUFFER, sizeof(commands) - (indexed ? 0 : 4), commands,
+                   GL_STATIC_DRAW);
+      for (GLuint count = 0; count <= 3; count++) {
+         const GLuint counts[] = {0, count};
+         glBufferData(GL_PARAMETER_BUFFER, sizeof(counts), counts, GL_STATIC_DRAW);
+         glClear(GL_COLOR_BUFFER_BIT);
+         if (indexed)
+            glMultiDrawElementsIndirectCount(GL_TRIANGLES, GL_UNSIGNED_INT, (void *)8, 4, 2,
+                                             32);
+         else
+            glMultiDrawArraysIndirectCount(GL_TRIANGLES, (void *)8, 4, 2, 32);
+         CHECK(green(16, count ? 255 : 0) && green(48, count >= 2 ? 255 : 0));
+         CHECK(glGetError() == GL_NO_ERROR);
+      }
+      report(indexed ? "indexed stride=32 PASS counts=0,1,2,3"
+                     : "arrays stride=32 PASS counts=0,1,2,3");
+   }
+#ifndef HOST_TEST
+   CHECK(eglSwapInterval(d, 0));
+   for (int i = 0; i < 600; i++) {
+      glClear(GL_COLOR_BUFFER_BIT);
+      glDrawArrays(GL_TRIANGLES, 0, 6);
+      CHECK(eglSwapBuffers(d, s));
+   }
+   glFinish();
+   CHECK(glGetError() == GL_NO_ERROR && eglSwapInterval(d, 1));
+   glClear(GL_COLOR_BUFFER_BIT);
+   glDrawArrays(GL_TRIANGLES, 0, 6);
+   CHECK(green(16, 255) && green(48, 255) && eglSwapBuffers(d, s));
+   report("swaps PASS interval0=600 interval1=1");
+#endif
+   EGLContext old = b;
+   CHECK(eglDestroyContext(d, b));
+   b = EGL_NO_CONTEXT;
+   CHECK(eglGetCurrentContext() == old);
+#ifndef HOST_TEST
+   CHECK(!eglDestroyContext(d, old) && eglGetError() == EGL_BAD_CONTEXT);
+#endif
+   glClear(GL_COLOR_BUFFER_BIT);
+   glDrawArrays(GL_TRIANGLES, 0, 3);
+   CHECK(green(16, 255) && green(48, 0));
+   glDeleteVertexArrays(1, &vao);
+   glDeleteProgram(program);
+   glDeleteBuffers(4, buffers);
+   CHECK(glGetError() == GL_NO_ERROR);
+   CHECK(eglMakeCurrent(d, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT));
+   CHECK(eglGetCurrentContext() == EGL_NO_CONTEXT);
+   CHECK(eglMakeCurrent(d, s, s, a));
+   CHECK(!glIsBuffer(buffers[0]));
+   report("deferred context deletion PASS drew before detach and rebound peer");
+   ok = 1;
+done:
+   if (eglGetCurrentContext())
+      ok &= eglMakeCurrent(d, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+   if (b)
+      ok &= eglDestroyContext(d, b);
+   if (a)
+      ok &= eglDestroyContext(d, a);
+   if (s)
+      ok &= eglDestroySurface(d, s);
+   ok &= eglTerminate(d);
+   report(ok ? "cleanup=1 result=PASS" : "result=FAIL");
+   return !ok;
+}
