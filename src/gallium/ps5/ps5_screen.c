@@ -2252,6 +2252,28 @@ ps5_encode_rasterizer_state(const struct pipe_rasterizer_state *state,
    return true;
 }
 
+/* The hardware guard band can skip XY clipping. Bound rasterization to
+ * the viewport even when the application has disabled its own scissor.
+ * Round fractional edges outwards and clamp before converting to unsigned.
+ */
+static void
+ps5_clip_viewport_axis(float scale, float center, unsigned limit,
+                       unsigned *lower, unsigned *upper)
+{
+   const float half = scale < 0 ? -scale : scale;
+   const float lo = center - half, hi = center + half;
+   const unsigned first = lo <= 0 ? 0 : lo >= limit ? limit : (unsigned)lo;
+   unsigned end = hi <= 0 ? 0 : hi >= limit ? limit : (unsigned)hi;
+   if (end < limit && end < hi)
+      ++end;
+   if (first > *lower)
+      *lower = first;
+   if (end < *upper)
+      *upper = end;
+   if (half == 0)
+      *upper = *lower;
+}
+
 static bool
 ps5_encode_graphics_state(const struct ps5_context *context,
                           struct ps5_native_graphics_state *native)
@@ -2415,6 +2437,14 @@ ps5_encode_graphics_state(const struct ps5_context *context,
                     : context->framebuffer.width;
       maxy = scissor ? MIN2(scissor->maxy, context->framebuffer.height)
                     : context->framebuffer.height;
+      if (context->viewport_valid & (UINT16_C(1) << source)) {
+         ps5_clip_viewport_axis(context->viewport[source].scale[0],
+                                context->viewport[source].translate[0],
+                                context->framebuffer.width, &minx, &maxx);
+         ps5_clip_viewport_axis(context->viewport[source].scale[1],
+                                context->viewport[source].translate[1],
+                                context->framebuffer.height, &miny, &maxy);
+      }
       if (maxx < minx)
          maxx = minx;
       if (maxy < miny)

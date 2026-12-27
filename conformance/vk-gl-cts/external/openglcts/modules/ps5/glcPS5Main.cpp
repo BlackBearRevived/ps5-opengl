@@ -557,10 +557,18 @@ double now(void) {
   return value.tv_sec + value.tv_nsec * 1e-9;
 }
 
+// Match tcuMain. The GL must-pass list includes optional-extension cases,
+// while the independent native-window diagnostic requires every case to pass.
+bool sessionPassed(const tcu::TestRunStatus &result, bool requireAllPass) {
+  return result.isComplete && result.numExecuted > 0 && result.numFailed == 0 &&
+         result.numDeviceLost == 0 &&
+         (!requireAllPass || result.numPassed == result.numExecuted);
+}
+
 // One session, as glcts::TestRunner::initSession builds it without verbose flags.
-void runSession(tcu::Platform &platform, tcu::Archive &archive, const std::string &dir,
-                const Session &session, int index, int count, bool logFlush,
-                bool shaderSources, bool logImages) {
+tcu::TestRunStatus runSession(tcu::Platform &platform, tcu::Archive &archive,
+                              const std::string &dir, const Session &session, int index,
+                              int count, bool logFlush, bool shaderSources, bool logImages) {
   std::vector<std::string> args = session.args;
   std::string logName = session.fileName;
   const std::string caseList = dir + "/" + session.fileName + ".caselist";
@@ -621,6 +629,7 @@ void runSession(tcu::Platform &platform, tcu::Archive &archive, const std::strin
        "not_supported=%d warnings=%d complete=%d seconds=%.0f\n",
        index, count, result.numExecuted, result.numPassed, result.numFailed,
        result.numNotSupported, result.numWarnings, result.isComplete ? 1 : 0, seconds);
+  return result;
 }
 
 } // namespace runner
@@ -693,13 +702,17 @@ int runConformance(void) {
     const int count = (int)sessions.size();
     if (nativeWindow && count != 11)
       throw std::runtime_error("Unexpected native window session plan");
+    // Keep collecting the remaining sessions after a failure, but report it
+    // even when the last session succeeds. Count only sessions run here.
+    bool passed = true;
     // cts-runner's first run lists the EGL configs; it is not a summary TestRun.
     if (control.first <= 1 && !control.onlyCaseLists && !fileExists(dir + "/configs.qpa.status")) {
       Session configs;
       configs.fileName = "configs.qpa";
       configs.args.push_back("--deqp-case=CTS-Configs.*");
-      runSession(*platform, archive, dir, configs, 0, count, control.logFlush,
-                 control.shaderSources, control.logImages);
+      const auto result = runSession(*platform, archive, dir, configs, 0, count,
+                                     control.logFlush, control.shaderSources, control.logImages);
+      passed = sessionPassed(result, false);
     }
     for (int index = std::max(control.first, 1);
          index <= std::min(control.last, count); ++index) {
@@ -715,8 +728,14 @@ int runConformance(void) {
       }
       if (fileExists(status) || (control.onlyCaseLists && !fileExists(caseList)))
         continue;
-      runSession(*platform, archive, dir, session, index, count, control.logFlush,
-                 control.shaderSources, control.logImages);
+      const auto result = runSession(*platform, archive, dir, session, index, count,
+                                     control.logFlush, control.shaderSources, control.logImages);
+      if (!sessionPassed(result, nativeWindow))
+        passed = false;
+    }
+    if (!passed) {
+      klog("[ps5-opengl-cts] sessions failed\n");
+      return finish("runner_failed", 1);
     }
     klog("[ps5-opengl-cts] sessions finished\n");
     return finish("runner_finished", 0);
@@ -772,10 +791,7 @@ int main(void) {
 
     const tcu::TestRunStatus result = app.getResult();
     ps5_opengl_heap_snapshot("cts-finished", result.numExecuted);
-    // Match the upstream tcuMain acceptance rule. The GL must-pass list also
-    // contains optional-extension cases, for which NotSupported is valid.
-    const bool passed = result.isComplete && result.numExecuted > 0 &&
-                        result.numFailed == 0 && result.numDeviceLost == 0;
+    const bool passed = runner::sessionPassed(result, false);
     return finish(passed ? "passed" : "failed", passed ? 0 : 1, &result);
   } catch (const std::exception &error) {
     std::fprintf(stderr, "[ps5-opengl-cts] fatal: %s\n", error.what());

@@ -185,6 +185,15 @@ without inventing the reasons it lacks. The baseline comparison reports each
 changed, added or missing result by session and name. It also lists warnings
 and waivers even when unchanged. Review every difference before acceptance.
 
+In sessions mode the runner finishes the remaining groups after an error
+and reports `runner_failed` if any executed session was incomplete,
+ran zero cases, failed a case or lost the device. The native window
+diagnostic also requires every executed case to pass. The controller
+fetches the logs and records `failed` before returning a nonzero status.
+It recognizes the older combination of a failed session and a successful
+completion marker too. When resuming, the runner checks only the sessions
+it executes in this launch. Verify the complete inventory separately.
+
 The export refuses an incomplete session, a missing or unexpected case, any
 failure, a recorded crash and a NotSupported result without a rule. A changed
 driver needs a new complete run. The second launch is the supplementary run of

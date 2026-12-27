@@ -111,11 +111,19 @@ launch() {
     while :; do
         sleep 20
         elapsed=$((elapsed + 20))
-        if grep -qaE '\[ps5-opengl-cts\] (sessions finished|official run finished)' "$klog"; then
-            state=finished; break
+        if grep -qaF '[ps5-opengl-cts] sessions failed' "$klog"; then
+            state=failed; break
         fi
         if grep -qaE '\[ps5-opengl-cts\] (runner fatal|finished state=fatal)' "$klog"; then
             state=fatal; break
+        fi
+        if grep -qaE '\[ps5-opengl-cts\] (sessions finished|official run finished)' "$klog"; then
+            # Older runners printed "finished" even after a resource error.
+            state=finished
+            if grep -qaE '\[ps5-opengl-cts\] session [0-9]+/[0-9]+ done .*(executed=0 |failed=[1-9]|complete=0 )' "$klog"; then
+                state=failed
+            fi
+            break
         fi
         if grep -qaE "ProcessTerm\(\) big/mini app title_id = \[$title\]|LaunchFlowError.$title" "$klog"; then
             state=crashed; break
@@ -152,6 +160,8 @@ launch() {
     printf '%s %s\n' "$state" "$current" > "$out/last-state.txt"
     grep -aoE '\[ps5-opengl-cts\] session [0-9]+/[0-9]+ done .*' "$klog" | tr -d '\r' >> "$out/sessions.log"
     preflight
+    # Campaigns handle crashed and hung states after reading last-state.txt.
+    [[ $state != failed && $state != fatal ]]
 }
 
 case ${1:-} in
