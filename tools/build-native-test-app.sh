@@ -58,6 +58,11 @@ if [[ $test_name == egl_public_gl46_endurance ]]; then
     }
     gate_flags+=("-DPS5_SOAK_SECONDS=$seconds")
     PS5_GPU_MEMORY_PROFILE=1
+elif [[ $test_name == egl_public_gl46_pbuffers ]]; then
+    [[ -n ${PS5_OPENGL_PREFIX:-} && -f "$PS5_OPENGL_PREFIX/include/ps5_opengl_display_modes.h" ]] || {
+        echo 'Pbuffer pressure gate requires a dynamic SDK prefix' >&2; exit 2;
+    }
+    PS5_GPU_MEMORY_PROFILE=1
 fi
 case ${PS5_COMPUTE_API_TEST:-0} in 0|1) ;; *) echo 'Invalid compute API test mode' >&2; exit 2 ;; esac
 if [[ $test_name == egl_public_compute_api && ${PS5_COMPUTE_API_TEST:-0} == 1 ]]; then
@@ -110,7 +115,7 @@ if [[ $gate_object =~ ^egl_public_core33_(imgui(_tv|_lifecycle|_benchmark)?|nano
     if [[ $gate_object == egl_public_core33_imgui_tv.o ]]; then
         static_libraries+=("$sdk/target/lib/libScePad.so" "$sdk/target/lib/libSceUserService.so")
     fi
-elif [[ $gate_object =~ ^egl_public_gl46_(regressions|framebuffers|endurance|contracts|condition|indirect)\.o$ && -n ${PS5_OPENGL_PREFIX:-} ]]; then
+elif [[ $gate_object =~ ^egl_public_gl46_(regressions|framebuffers|endurance|contracts|condition|indirect|pbuffers)\.o$ && -n ${PS5_OPENGL_PREFIX:-} ]]; then
     # Compile against installed headers. Endurance additionally links diagnostic counters.
     prefix=$(realpath -e -- "$PS5_OPENGL_PREFIX")
     (cd "$prefix" && sha256sum --check --strict manifest.sha256 >/dev/null)
@@ -203,6 +208,9 @@ cp "$root/native-app/runtime_shims.c" "$app/src/runtime_shims.c"
 cp "$root/native-app/app_heap.c" "$app/src/app_heap.c"
 if [[ ${PS5_GPU_MEMORY_PROFILE:-0} == 1 ]]; then
     cp "$root/native-app/gpu_memory.c" "$app/src/gpu_memory.c"
+    if [[ $test_name == egl_public_gl46_pbuffers ]]; then
+        sed -i '1i#define PS5_PBUFFER_PRESSURE_TEST 1' "$app/src/gpu_memory.c"
+    fi
     sed -i 's/--wrap=malloc /--wrap=sceKernelAllocateDirectMemory --wrap=sceKernelMapDirectMemory --wrap=sceKernelReleaseDirectMemory --wrap=munmap --wrap=malloc /' "$link_script"
 fi
 for headers in EGL GL KHR; do

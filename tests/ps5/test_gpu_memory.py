@@ -65,6 +65,24 @@ int main(void) {
     assert(!allocate(&physical) && physical == 0); /* Physical offset zero is valid. */
     assert(totals[DIRECT].bytes == 16384 && totals[DIRECT].count == 1);
     assert(!map(&address,physical) && totals[MAPPING].bytes == 16384);
+#ifdef PS5_PBUFFER_PRESSURE_TEST
+    /* The existing allocation is outside the test's budget. A denial must
+     * neither call the real allocator nor overwrite its output parameter. */
+    int64_t second = -1, rejected = -1;
+    ps5_pbuffer_budget_begin(16384);
+    assert(!allocate(&second));
+    unsigned before = calls[0];
+    assert(allocate(&rejected) != 0 && calls[0] == before && rejected == -1);
+    assert(!__wrap_sceKernelReleaseDirectMemory(second,16384));
+    assert(!allocate(&second));
+    assert(!__wrap_sceKernelReleaseDirectMemory(second,16384));
+    assert(ps5_pbuffer_budget_end() == 1 && !failures && !invalid);
+    ps5_pbuffer_budget_begin(0);
+    assert(allocate(&second) && ps5_pbuffer_budget_end() == 1);
+    ps5_pbuffer_budget_begin(16384);
+    assert(!allocate(&second) && ps5_pbuffer_budget_end() == -1);
+    assert(!__wrap_sceKernelReleaseDirectMemory(second,16384));
+#endif
     fail_unmap=1; errno=0;
     assert(__wrap_munmap(address,16384) == -1 && errno == EIO);
     assert(totals[MAPPING].bytes == 16384 && failures == 1);
@@ -116,12 +134,13 @@ with tempfile.TemporaryDirectory() as temp:
     stub = heap[start:heap.index('\n}', start) + 2]
     weak = Path(temp) / 'weak.c'
     weak.write_text(stub + '\nvoid snapshot_probe(void) { ps5_opengl_gpu_snapshot("link",123); }\n')
-    subprocess.run(['cc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror',
-                    '-pthread', '-fsanitize=address,undefined', str(weak), '-x', 'c', '-',
-                    '-o', str(exe)], input=code, text=True, check=True)
-    result = subprocess.run([str(exe)], check=True, capture_output=True, text=True)
-    assert '[ps5-opengl-gpu-memory] phase=link sample=123 ' in result.stdout
-    print(result.stdout, end='')
+    for flags in ([], ['-DPS5_PBUFFER_PRESSURE_TEST=1']):
+        subprocess.run(['cc', *flags, '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror',
+                        '-pthread', '-fsanitize=address,undefined', str(weak), '-x', 'c', '-',
+                        '-o', str(exe)], input=code, text=True, check=True)
+        result = subprocess.run([str(exe)], check=True, capture_output=True, text=True)
+        assert '[ps5-opengl-gpu-memory] phase=link sample=123 ' in result.stdout
+        print(result.stdout, end='')
 for builder in ('build-native-test-app.sh', 'build-native-cts-app.sh'):
     text = (root / 'tools' / builder).read_text()
     assert 'if [[ ${PS5_GPU_MEMORY_PROFILE:-0} == 1 ]]; then' in text
