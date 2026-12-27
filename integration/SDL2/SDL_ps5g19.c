@@ -4,6 +4,7 @@
  * Built inside SDL2; public SDL APIs and the upstream event queue are unchanged.
  */
 #include "SDL_internal.h"
+#include "SDL_hints.h"
 #include "video/SDL_sysvideo.h"
 #include "events/SDL_keyboard_c.h"
 #include <EGL/egl.h>
@@ -16,7 +17,9 @@ typedef struct {
     EGLDisplay display;
     EGLConfig config;
     EGLSurface surface;
-    EGLContext context;
+    EGLContext context, upload;
+    EGLSurface pbuffer;
+    int width, height;
     SDL_Window *window;
     SDL_threadID thread;
     int interval;
@@ -39,9 +42,38 @@ static int video_init(_THIS)
     int index;
     SDL_DisplayMode mode = { SDL_PIXELFORMAT_ABGR8888, PS5_OPENGL_NATIVE_WIDTH,
                             PS5_OPENGL_NATIVE_HEIGHT, PS5_OPENGL_NATIVE_FPS, NULL };
+    const char *hint = SDL_GetHint("SDL_PS5_GL_MODE");
     g->thread = SDL_ThreadID();
+    if (hint && *hint) {
+        static const struct { const char *name; int w, h, hz; } modes[] = {
+            {"1080p60",1920,1080,60}, {"1080p120",1920,1080,120},
+            {"1440p60",2560,1440,60}, {"1440p120",2560,1440,120},
+            {"2160p60",3840,2160,60}, {"2160p120",3840,2160,120}
+        };
+        unsigned i;
+        for (i = 0; i < SDL_arraysize(modes); ++i)
+            if (!SDL_strcmp(hint, modes[i].name)) break;
+        if (i == SDL_arraysize(modes)) return SDL_SetError("Invalid SDL_PS5_GL_MODE");
+        mode.w = modes[i].w;
+        mode.h = modes[i].h;
+        mode.refresh_rate = modes[i].hz;
+#ifndef PS5_SDL_DYNAMIC
+        if (mode.w != PS5_OPENGL_NATIVE_WIDTH || mode.h != PS5_OPENGL_NATIVE_HEIGHT ||
+            mode.refresh_rate != PS5_OPENGL_NATIVE_FPS)
+            return SDL_SetError("SDL_PS5_GL_MODE differs from fixed SDK");
+#endif
+    }
+    g->width = mode.w;
+    g->height = mode.h;
     g->display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (g->display == EGL_NO_DISPLAY) return egl_error("eglGetDisplay");
+#ifdef PS5_SDL_DYNAMIC
+    if (!eglSetDisplayModePS5(g->display, mode.w, mode.h) ||
+        !eglSetDisplayRefreshPS5(g->display, mode.refresh_rate)) {
+        g->display = EGL_NO_DISPLAY;
+        return egl_error("select display mode");
+    }
+#endif
     if (!eglInitialize(g->display, NULL, NULL)) {
         g->display = EGL_NO_DISPLAY;
         return egl_error("eglInitialize");
@@ -84,11 +116,11 @@ static int create_window(_THIS, SDL_Window *window)
         EGL_STENCIL_SIZE, _this->gl_config.stencil_size, EGL_NONE
     };
     if (on_thread(g) < 0) return -1;
-    if (g->window || g->surface || window->w != PS5_OPENGL_NATIVE_WIDTH ||
-        window->h != PS5_OPENGL_NATIVE_HEIGHT ||
+    if (g->window || g->surface || window->w != g->width ||
+        window->h != g->height ||
         !(window->flags & SDL_WINDOW_OPENGL) || (window->flags & SDL_WINDOW_RESIZABLE))
         return SDL_SetError("G19 requires one fixed %dx%d OpenGL window",
-                            PS5_OPENGL_NATIVE_WIDTH, PS5_OPENGL_NATIVE_HEIGHT);
+                            g->width, g->height);
     if (_this->gl_config.stereo || _this->gl_config.multisamplebuffers ||
         _this->gl_config.multisamplesamples || _this->gl_config.floatbuffers ||
         _this->gl_config.framebuffer_srgb_capable || _this->gl_config.accum_red_size ||
@@ -119,10 +151,19 @@ static int make_current(_THIS, SDL_Window *window, SDL_GLContext context)
     G19 *g = _this->driverdata;
     EGLSurface surface = context ? g->surface : EGL_NO_SURFACE;
     if (on_thread(g) < 0) return -1;
-    if (context && (context != g->context || window != g->window))
+    if (context && ((context != g->context && context != g->upload) || window != g->window))
         return SDL_SetError("G19 context/window mismatch");
+    if (context && context == g->upload) surface = g->pbuffer;
     if (!eglMakeCurrent(g->display, surface, surface, (EGLContext)context))
         return egl_error("eglMakeCurrent");
+    return 0;
+}
+
+static int release_pbuffer(G19 *g)
+{
+    if (g->pbuffer && !eglDestroySurface(g->display, g->pbuffer))
+        return egl_error("eglDestroySurface(upload)");
+    g->pbuffer = EGL_NO_SURFACE;
     return 0;
 }
 
@@ -130,23 +171,32 @@ static void delete_context(_THIS, SDL_GLContext context)
 {
     G19 *g = _this->driverdata;
     if (on_thread(g) < 0 || !context) return;
-    if (context != g->context) {
+    if (context != g->context && context != g->upload) {
         SDL_SetError("G19 unknown context");
         return;
     }
-    /* SDL_GL_DeleteContext detaches first and updates SDL's TLS. If that
-     * failed, EGL rejects destruction; keep both ownership records intact. */
-    if (!eglDestroyContext(g->display, g->context)) {
+    if (eglGetCurrentContext() == context) {
+        SDL_SetError("G19 detach failed");
+        return;
+    }
+    if (!eglDestroyContext(g->display, (EGLContext)context)) {
         egl_error("eglDestroyContext");
         return;
     }
-    g->context = EGL_NO_CONTEXT;
+    if (context == g->upload) {
+        g->upload = EGL_NO_CONTEXT;
+        release_pbuffer(g);
+    } else {
+        g->context = EGL_NO_CONTEXT;
+    }
 }
 
 static SDL_GLContext create_context(_THIS, SDL_Window *window)
 {
     G19 *g = _this->driverdata;
     const int major = _this->gl_config.major_version, minor = _this->gl_config.minor_version;
+    const int share = _this->gl_config.share_with_current_context;
+    EGLContext *slot = share ? &g->upload : &g->context;
     const int version = major * 10 + minor;
     const int core = _this->gl_config.profile_mask == SDL_GL_CONTEXT_PROFILE_CORE;
     /* SDL's default mask (0) asks for the desktop default, which is Compatibility. */
@@ -156,18 +206,20 @@ static SDL_GLContext create_context(_THIS, SDL_Window *window)
         EGL_CONTEXT_MAJOR_VERSION_KHR, major, EGL_CONTEXT_MINOR_VERSION_KHR, minor,
         EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR, core ? EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR :
                                                     EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT_KHR,
+        EGL_CONTEXT_FLAGS_KHR, _this->gl_config.flags ? EGL_CONTEXT_OPENGL_DEBUG_BIT_KHR : 0,
         EGL_NONE
     };
     if (on_thread(g) < 0) return NULL;
     /* Core 3.3 to 4.6 is the conformance-tested path. Compatibility contexts are passed
      * through to EGL as requested; see the README for what is covered there. */
-    if (g->context || window != g->window ||
+    if (!window || window != g->window || g->upload ||
+        (share ? (!g->context || eglGetCurrentContext() != g->context) : !!g->context) ||
         (!core && !compatibility) || major < 1 || minor < 0 || minor > 6 || version > 46 ||
         (core && version < 33) ||
-        _this->gl_config.flags || _this->gl_config.share_with_current_context ||
+        (_this->gl_config.flags & ~SDL_GL_CONTEXT_DEBUG_FLAG) ||
         _this->gl_config.no_error || _this->gl_config.reset_notification ||
         _this->gl_config.release_behavior != SDL_GL_CONTEXT_RELEASE_BEHAVIOR_FLUSH) {
-        SDL_SetError("G19 SDL requires one unshared OpenGL context with default flags: "
+        SDL_SetError("G19 SDL requires one window context and at most one shared upload context: "
                      "3.3 to 4.6 Core, or Compatibility up to 4.6");
         return NULL;
     }
@@ -175,22 +227,33 @@ static SDL_GLContext create_context(_THIS, SDL_Window *window)
         egl_error("eglBindAPI");
         return NULL;
     }
-    g->context = eglCreateContext(g->display, g->config, EGL_NO_CONTEXT, attributes);
-    if (!g->context) {
+    if (share) {
+        const EGLint size[] = { EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE };
+        if (release_pbuffer(g) < 0) return NULL;
+        g->pbuffer = eglCreatePbufferSurface(g->display, g->config, size);
+        if (!g->pbuffer) {
+            egl_error("eglCreatePbufferSurface");
+            return NULL;
+        }
+    }
+    *slot = eglCreateContext(g->display, g->config, share ? g->context : EGL_NO_CONTEXT, attributes);
+    if (!*slot) {
         egl_error("eglCreateContext");
+        if (share) release_pbuffer(g);
         return NULL;
     }
-    if (make_current(_this, window, g->context) < 0) {
-        delete_context(_this, g->context);
+    if (make_current(_this, window, *slot) < 0) {
+        delete_context(_this, *slot);
         return NULL;
     }
-    return (SDL_GLContext)g->context;
+    return (SDL_GLContext)*slot;
 }
 
 static int set_interval(_THIS, int interval)
 {
     G19 *g = _this->driverdata;
     if (on_thread(g) < 0) return -1;
+    if (!g->context || eglGetCurrentContext() != g->context) return SDL_SetError("No current window context");
     if (interval != 0 && interval != 1) return SDL_SetError("G19 swap interval must be 0 or 1");
     if (!eglSwapInterval(g->display, interval)) return egl_error("eglSwapInterval");
     g->interval = interval;
@@ -203,7 +266,8 @@ static int swap_window(_THIS, SDL_Window *window)
 {
     G19 *g = _this->driverdata;
     if (on_thread(g) < 0) return -1;
-    if (window != g->window) return SDL_SetError("G19 unknown window");
+    if (window != g->window || !g->context || eglGetCurrentContext() != g->context)
+        return SDL_SetError("No current window context");
     return eglSwapBuffers(g->display, g->surface) ? 0 : egl_error("eglSwapBuffers");
 }
 
@@ -224,9 +288,9 @@ static void destroy_window(_THIS, SDL_Window *window)
 
 static void set_window_size(_THIS, SDL_Window *window)
 {
-    (void)_this;
-    window->w = window->windowed.w = PS5_OPENGL_NATIVE_WIDTH;
-    window->h = window->windowed.h = PS5_OPENGL_NATIVE_HEIGHT;
+    G19 *g = _this->driverdata;
+    window->w = window->windowed.w = g->width;
+    window->h = window->windowed.h = g->height;
     SDL_SetError("G19 SDL does not support resizing");
 }
 
@@ -234,6 +298,8 @@ static void video_quit(_THIS)
 {
     G19 *g = _this->driverdata;
     if (on_thread(g) < 0 || !g->display) return;
+    delete_context(_this, g->upload);
+    if (g->upload || release_pbuffer(g) < 0) return;
     delete_context(_this, g->context);
     if (g->context) return; /* Never release resources still owned by EGL. */
     if (g->surface) {

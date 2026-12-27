@@ -15,6 +15,34 @@ static int display_token, config_token, surface_token, context_token;
 #define SURFACE ((EGLSurface)&surface_token)
 #define CONTEXT ((EGLContext)&context_token)
 static int initialized, surface_live, context_live, current, swaps, creates, destroys;
+static int fail(const char *name);
+static int upload_token, pb_token, pb_live, upload_live, debug_flag;
+#define UPLOAD ((EGLContext)&upload_token)
+#define PB ((EGLSurface)&pb_token)
+EGLContext eglGetCurrentContext(void)
+{ return current == 2 ? UPLOAD : current ? CONTEXT : EGL_NO_CONTEXT; }
+EGLSurface eglCreatePbufferSurface(EGLDisplay d, EGLConfig c, const EGLint *a)
+{
+    assert(d == DISPLAY && c == CONFIG && !pb_live && a[1] == 1 && a[3] == 1);
+    if (fail("pbuffer")) return EGL_NO_SURFACE;
+    pb_live = 1;
+    return PB;
+}
+#ifdef PS5_SDL_DYNAMIC
+static int requested_width, requested_height, requested_rate;
+EGLBoolean eglSetDisplayModePS5(EGLDisplay d, EGLint w, EGLint h)
+{
+    assert(d == DISPLAY && !initialized);
+    requested_width = w; requested_height = h;
+    return EGL_TRUE;
+}
+EGLBoolean eglSetDisplayRefreshPS5(EGLDisplay d, EGLint rate)
+{
+    assert(d == DISPLAY && !initialized);
+    requested_rate = rate;
+    return EGL_TRUE;
+}
+#endif
 static unsigned reads, clears;
 static EGLint context_version, context_profile;
 static GLfloat color[4];
@@ -72,12 +100,14 @@ EGLBoolean eglBindAPI(EGLenum api)
 { assert(api == EGL_OPENGL_API); return !fail("bind"); }
 EGLContext eglCreateContext(EGLDisplay d, EGLConfig c, EGLContext share, const EGLint *a)
 {
-    assert(d == DISPLAY && c == CONFIG && !share && !context_live);
+    assert(d == DISPLAY && c == CONFIG && (share ? share == CONTEXT && context_live && pb_live : !context_live));
     assert(a[0] == EGL_CONTEXT_MAJOR_VERSION_KHR && a[2] == EGL_CONTEXT_MINOR_VERSION_KHR);
-    assert(a[4] == EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR && a[6] == EGL_NONE);
+    assert(a[4] == EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR && a[6] == EGL_CONTEXT_FLAGS_KHR && a[8] == EGL_NONE);
     assert(a[5] == EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR ||
            a[5] == EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT_KHR);
     if (fail("context")) return EGL_NO_CONTEXT;
+    debug_flag = a[7];
+    if (share) { upload_live = 1; return UPLOAD; }
     context_version = a[1] * 10 + a[3]; context_profile = a[5];
     context_live = 1; clears = 0; return CONTEXT;
 }
@@ -85,18 +115,21 @@ EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLCon
 {
     assert(d == DISPLAY && initialized);
     if (fail("current")) return EGL_FALSE;
-    if (c) assert(c == CONTEXT && context_live && surface_live && draw == SURFACE && read == SURFACE);
+    if (c == UPLOAD) assert(upload_live && pb_live && draw == PB && read == PB);
+    else if (c) assert(c == CONTEXT && context_live && surface_live && draw == SURFACE && read == SURFACE);
     else assert(!draw && !read);
-    current = c != EGL_NO_CONTEXT; return EGL_TRUE;
+    current = c == UPLOAD ? 2 : c != EGL_NO_CONTEXT; return EGL_TRUE;
 }
 EGLBoolean eglDestroyContext(EGLDisplay d, EGLContext c)
 {
+    if (c == UPLOAD) { assert(upload_live && current != 2); upload_live = 0; return EGL_TRUE; }
     assert(d == DISPLAY && c == CONTEXT && context_live);
     if (current) { error_code = EGL_BAD_ACCESS; return EGL_FALSE; }
     context_live = 0; return EGL_TRUE;
 }
 EGLBoolean eglDestroySurface(EGLDisplay d, EGLSurface s)
-{ assert(d == DISPLAY && s == SURFACE && surface_live && !current); surface_live = 0; ++destroys; return EGL_TRUE; }
+{ if (s == PB) { assert(pb_live && !upload_live); pb_live = 0; return EGL_TRUE; }
+  assert(d == DISPLAY && s == SURFACE && surface_live && !current); surface_live = 0; ++destroys; return EGL_TRUE; }
 EGLBoolean eglSwapInterval(EGLDisplay d, EGLint i)
 { assert(d == DISPLAY && current && (i == 0 || i == 1)); return !fail("interval"); }
 EGLBoolean eglSwapBuffers(EGLDisplay d, EGLSurface s)
@@ -195,6 +228,17 @@ int main(void)
     const char *context_failures[] = {"bind", "context", "current"};
     SDL_SetMainReady();
     assert(SDL_setenv("SDL_VIDEODRIVER", "ps5-g19", 1) == 0);
+    SDL_SetHint("SDL_PS5_GL_MODE", "wrong");
+    assert(SDL_Init(SDL_INIT_VIDEO) < 0);
+    SDL_Quit();
+#ifdef PS5_SDL_DYNAMIC
+    SDL_SetHint("SDL_PS5_GL_MODE", "1440p120");
+    assert(SDL_Init(SDL_INIT_VIDEO) == 0);
+    assert(requested_width == 2560 && requested_height == 1440 && requested_rate == 120);
+    assert(SDL_GetDesktopDisplayMode(0, &mode) == 0 && mode.w == 2560 && mode.refresh_rate == 120);
+    SDL_Quit();
+#endif
+    SDL_ResetHint("SDL_PS5_GL_MODE");
     for (unsigned i = 0; i < SDL_arraysize(init_failures); ++i) {
         failure = init_failures[i]; assert(SDL_Init(SDL_INIT_VIDEO) < 0); SDL_Quit(); clean();
     }
@@ -241,6 +285,27 @@ int main(void)
     assert(context_version == 33 && context_profile == EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR);
     assert(!SDL_GL_CreateContext(w));
     assert(SDL_GL_GetCurrentContext() == c && SDL_GL_GetCurrentWindow() == w);
+    assert(SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1) == 0);
+    assert(SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG) == 0);
+    const char *failures[] = {"pbuffer", "context", "current"};
+    for (unsigned j = 0; j < SDL_arraysize(failures); ++j) {
+        failure = failures[j];
+        assert(!SDL_GL_CreateContext(w) && !pb_live && !upload_live && current == 1);
+    }
+    SDL_GLContext upload = SDL_GL_CreateContext(w);
+    assert(upload == UPLOAD && current == 2 && debug_flag == EGL_CONTEXT_OPENGL_DEBUG_BIT_KHR);
+    assert(!SDL_GL_CreateContext(w));
+    assert(SDL_GL_SetSwapInterval(0) < 0);
+    SDL_ClearError();
+    SDL_GL_SwapWindow(w);
+    assert(*SDL_GetError() && !swaps);
+    assert(SDL_GL_MakeCurrent(w, c) == 0);
+    assert(SDL_GL_MakeCurrent(w, upload) == 0);
+    assert(SDL_GL_MakeCurrent(w, c) == 0);
+    SDL_GL_DeleteContext(upload);
+    assert(!pb_live && !upload_live && current == 1);
+    SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
     assert(SDL_GL_MakeCurrent(NULL, NULL) == 0 && !current);
     assert(SDL_GL_MakeCurrent(w, c) == 0 && current);
     {
