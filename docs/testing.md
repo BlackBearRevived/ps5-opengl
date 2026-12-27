@@ -236,6 +236,14 @@ Config 1 advertises `EGL_NON_CONFORMANT_CONFIG`. Preserve this diagnostic
 report separately from the official export and the offscreen supplementary
 run. Keep all original primary exclusions in their original sessions.
 
+The [27 December 2026 PS5 results](../validation/2026-12-27-native-window.json)
+record both failures and the retest on firmware 6.02. Both early runs
+passed 21 cases. Session 4 failed first at window creation, then at peer
+context creation. Both runners reported successful completion. The retest
+with surface reuse and reset inheritance passed all 22 cases, including
+uniform preservation. Check each session and its case results even if
+the process exit status is zero.
+
 ## Reporting and public evidence
 
 Report exact identities, selection, ordered results, rendering/ownership,

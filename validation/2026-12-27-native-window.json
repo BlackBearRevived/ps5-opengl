@@ -1,0 +1,235 @@
+{
+  "date_utc": "2026-12-27",
+  "firmware": "6.02",
+  "runner_source": "ed315cc2f22f3c98f394a8d2224480c589028b0e",
+  "sdk_source": "6e1cfd9dbb80033981f41e563f78a69197bd8c23",
+  "sdk_ci_run": 52048254564,
+  "sdk_manifest_sha256": "5cc503477dd051ddc4ceb0ba35fffc6c79c03276dfe09763b822fdec7596673c",
+  "cts": "opengl-cts-4.6.8.1",
+  "cts_source": "067e8832315e79817ede1c4863804e440f5d1c80",
+  "scope": "Independent native window diagnostic. Non-conformant EGL config 1. Excluded from primary and offscreen totals.",
+  "previous_runs": [
+    {
+      "eboot_sha256": "d53be64fa0447587f713c1e180d2a6c3ebe6dce54b63aaa33b3f6b307ee67a26",
+      "control_sha256": "393f0819a8d04bbb1f0aaa283e7a8c60219dd7893533b123b03c9e5fadc1e1d3",
+      "console_stdout_sha256": "f2e8122f4837ae005738609e6aba5c0b695293f2fb15bdd30be65551e4c6a69a",
+      "source": "5c13bc7df65855e9a6fd78d5085f602c26bbd1c5",
+      "passed": 21,
+      "resource_errors": 1,
+      "case": "KHR-NoContext.gl40.multiple_contexts.uniform_preservation",
+      "error": "eglCreateWindowSurface failed",
+      "qpa_sha256": {
+        "native-config-gl30-khr-main-cfg-1-run-0-width-64-height-64-seed-1-egl.qpa": "dd404445637c8449f48d65942edb7a21b7c9bbc8f7127837ca5598fc12b108f0",
+        "native-config-gl40-khr-main-cfg-1-run-1-width-64-height-64-seed-1-egl.qpa": "5ca853adcb5e26effef715b83f5210a2936e45e7fe868cd9841b168b6c78237b",
+        "native-config-gl43-khr-main-cfg-1-run-2-width-64-height-64-seed-1-egl.qpa": "d77e07e13f8ca4a78dceecd284152ce0cb3522f47ad35bc2fe40639fb2fdc808",
+        "native-config-gl45-khr-main-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa": "f6a1c9d0648a34af0e919f87957f0f166c4cf31f0ccdb8b7bf26ff67cef3b9bd"
+      }
+    },
+    {
+      "eboot_sha256": "893e70b1af634711b80ef7fab999f4755e83b2cd7b43ac3249b55bdefebedfed",
+      "control_sha256": "c733851e7c74acc6ba191b409e05d9ce0bd39e1515f19ffbb37eb996913636e1",
+      "console_stdout_sha256": "5007e96538cb97fed19d5ec2e105e4be27e14cbde22b3f78d17f27d506e976b7",
+      "source": "6f3fafb39066f2596cf3d3b00708e696fa4ab168",
+      "passed": 21,
+      "resource_errors": 1,
+      "case": "KHR-NoContext.gl40.multiple_contexts.uniform_preservation",
+      "error": "eglCreateContext failed",
+      "qpa_sha256": {
+        "native-config-gl30-khr-main-cfg-1-run-0-width-64-height-64-seed-1-egl.qpa": "385af69a758548ea7f870d1b993e3baed9128d188475a6131bcabb51a39ec25c",
+        "native-config-gl40-khr-main-cfg-1-run-1-width-64-height-64-seed-1-egl.qpa": "e9648a72301f084dae0a2311ac29751e612764c5e8a354c5b73ec9319883383c",
+        "native-config-gl43-khr-main-cfg-1-run-2-width-64-height-64-seed-1-egl.qpa": "59e612a219b83b528efd8e6b4ed171e5e74c8a2f0165ea4271c419feee34b4ca",
+        "native-config-gl45-khr-main-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa": "6451df207bce089d17f66ef83bfb81be5b037fdd3e7e52fe7319d0735c6f2dac"
+      }
+    }
+  ],
+  "eboot_sha256": "fc4fd970736cc4419860d87b33298a93c9b9832281696a1e5417965b6d9fc2d2",
+  "control_sha256": "790d3fd41c006a75d664a847c51acf85642c4a92bbb69b8d7af14fa082259225",
+  "console_stdout_sha256": "69a7ffa3e4ae61a84b1edb56befdf60c76802f553fa7f96a876b5cba3f4d29bd",
+  "mode": "PS5_CTS_NATIVE_WINDOW=1",
+  "config": 1,
+  "width": 1920,
+  "height": 1080,
+  "double_buffered": true,
+  "sessions": [
+    {
+      "index": 3,
+      "log": "native-config-gl30-khr-main-cfg-1-run-0-width-64-height-64-seed-1-egl.qpa",
+      "log_sha256": "aa68b7605bed9253f6ae11511c51904925ac8b269d6af474cdf17f3098fb02a2",
+      "requested_gl_versions": [
+        "3.0",
+        "3.0"
+      ],
+      "reused_windows": [
+        false,
+        false
+      ],
+      "reset_strategies": [
+        "lose",
+        "default"
+      ],
+      "status": "complete=1 executed=1 passed=1 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.2",
+      "passed": [
+        "KHR-NoContext.gl30.no_error.create_context"
+      ]
+    },
+    {
+      "index": 4,
+      "log": "native-config-gl40-khr-main-cfg-1-run-1-width-64-height-64-seed-1-egl.qpa",
+      "log_sha256": "dd54ab7b53fa330abb4c210643b2040bfec42e2f5225fa8baccfa694132ecc30",
+      "requested_gl_versions": [
+        "4.0",
+        "4.0",
+        "4.0",
+        "4.0",
+        "4.0"
+      ],
+      "reused_windows": [
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "reset_strategies": [
+        "lose",
+        "lose",
+        "lose",
+        "lose",
+        "lose"
+      ],
+      "status": "complete=1 executed=1 passed=1 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.4",
+      "passed": [
+        "KHR-NoContext.gl40.multiple_contexts.uniform_preservation"
+      ]
+    },
+    {
+      "index": 5,
+      "log": "native-config-gl43-khr-main-cfg-1-run-2-width-64-height-64-seed-1-egl.qpa",
+      "log_sha256": "0349b6693ee4499079b929d1c2e6b88c2055f03cda6d04a59a5933ba7ca7818a",
+      "requested_gl_versions": [
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3"
+      ],
+      "reused_windows": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reset_strategies": [
+        "lose",
+        "none",
+        "lose",
+        "none",
+        "lose",
+        "none",
+        "lose",
+        "none",
+        "lose",
+        "none",
+        "default",
+        "default",
+        "default",
+        "default",
+        "default",
+        "default",
+        "default"
+      ],
+      "status": "complete=1 executed=12 passed=12 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=1.5",
+      "passed": [
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.vertex_buffer_objects",
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.texel_fetch",
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.image_load_store",
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.storage_buffer",
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.uniform_buffer",
+        "KHR-NoContext.gl43.khr_debug.api_errors_non_debug",
+        "KHR-NoContext.gl43.khr_debug.labels_non_debug",
+        "KHR-NoContext.gl43.khr_debug.receiving_messages",
+        "KHR-NoContext.gl43.khr_debug.groups",
+        "KHR-NoContext.gl43.khr_debug.api_errors_debug",
+        "KHR-NoContext.gl43.khr_debug.labels_debug",
+        "KHR-NoContext.gl43.khr_debug.synchronous_calls"
+      ]
+    },
+    {
+      "index": 6,
+      "log": "native-config-gl45-khr-main-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa",
+      "log_sha256": "9a6b077ba25820eb2e06cf3110054050766acf17066cab324beae9641482be0b",
+      "requested_gl_versions": [
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5"
+      ],
+      "reused_windows": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reset_strategies": [
+        "lose",
+        "none",
+        "lose",
+        "lose",
+        "lose",
+        "lose",
+        "default",
+        "default",
+        "default",
+        "default"
+      ],
+      "status": "complete=1 executed=8 passed=8 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.8",
+      "passed": [
+        "KHR-NoContext.gl45.robustness.no_reset_notification",
+        "KHR-NoContext.gl45.robustness.lose_context_on_reset",
+        "KHR-NoContext.gl45.robustness.getnuniform",
+        "KHR-NoContext.gl45.robustness.readnpixels",
+        "KHR-NoContext.gl45.context_flags.no_flags_set_case",
+        "KHR-NoContext.gl45.context_flags.debug_flag_set_case",
+        "KHR-NoContext.gl45.context_flags.robust_flag_set_case",
+        "KHR-NoContext.gl45.context_flags.all_flags_set_case"
+      ]
+    }
+  ]
+}
