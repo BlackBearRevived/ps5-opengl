@@ -32,8 +32,14 @@ before the next mode. Both clamped interval requests and an explicit GL sync
 are exercised before the two timed samples.
 
 Each interval has 30 warm-up frames, a pixel check and 90 measured frames.
-The moving square is read from BACK before the swap and FRONT after the swap
-in the separate checks. First-frame time includes startup, compilation, one
+The test draws one oversized triangle into a moving 128×128 viewport
+without enabling an application scissor. Expect a dim blue square bouncing
+on a black background. A visible triangle indicates a clipping failure.
+The diagnostic checks the entire square and the visible one-pixel border
+on BACK before the swap and FRONT after it. Reads stay outside timed frames.
+The older center-only check could pass even when a triangle was visible.
+
+First-frame time includes startup, compilation, one
 pixel check and any reopen delay. CPU intervals include submission and
 presentation backpressure. The histogram reports upper bucket edges in
 100 µs increments and saturates at 100 ms. The maximum remains uncapped.

@@ -66,11 +66,16 @@ struct rasterizer { bool scissor; };
 struct context {
     struct { unsigned width, height; } framebuffer;
     struct rasterizer *rasterizer;
+    bool viewport_valid;
+    struct { float scale[2], translate[2]; } viewport[1];
     bool scissor_valid;
     struct pipe_scissor_state scissor;
 };
 struct native { uint32_t scissor[2]; };
+''' + screen[screen.index("static void\nps5_clip_viewport_axis("):
+             screen.index("static bool\nps5_encode_graphics_state(")] + r'''
 static bool encode_scissor(struct context *context, struct native *native) {
+    const unsigned source = 0;
     const struct pipe_scissor_state *scissor;
     unsigned minx, miny, maxx, maxy;
 ''' + scissor + r'''
@@ -215,6 +220,36 @@ int main(void) {
     context.scissor = (struct pipe_scissor_state){9000, 90, 0, 0};
     assert(encode_scissor(&context, &native));
     assert((native.scissor[0] & 0x7fffffffu) == native.scissor[1]);
+
+    // The moving square is an oversized triangle in a 128x128 viewport.
+    context.framebuffer.width = 1920;
+    context.framebuffer.height = 1080;
+    context.viewport_valid = true;
+    context.viewport[0].scale[0] = 64;
+    context.viewport[0].scale[1] = -64;
+    context.viewport[0].translate[0] = 164;
+    context.viewport[0].translate[1] = 264;
+    rasterizer.scissor = false;
+    assert(encode_scissor(&context, &native));
+    assert(native.scissor[0] == (0x80000000u | 100u | (200u << 16)));
+    assert(native.scissor[1] == (228u | (328u << 16)));
+    rasterizer.scissor = true;
+    context.scissor = (struct pipe_scissor_state){150, 0, 500, 225};
+    assert(encode_scissor(&context, &native));
+    assert(native.scissor[0] == (0x80000000u | 150u | (200u << 16)));
+    assert(native.scissor[1] == (228u | (225u << 16)));
+    context.scissor.minx = 250;
+    assert(encode_scissor(&context, &native));
+    assert((native.scissor[0] & 0x7fffu) == (native.scissor[1] & 0x7fffu));
+    rasterizer.scissor = false;
+    context.viewport[0].translate[0] = 40.25f;
+    context.viewport[0].translate[1] = 1040.5f;
+    assert(encode_scissor(&context, &native));
+    assert(native.scissor[0] == (0x80000000u | (976u << 16)));
+    assert(native.scissor[1] == (105u | (1080u << 16)));
+    context.viewport[0].scale[0] = 0;
+    assert(encode_scissor(&context, &native));
+    assert((native.scissor[0] & 0x7fffu) == (native.scissor[1] & 0x7fffu));
 }
 '''
 with tempfile.TemporaryDirectory() as temporary:

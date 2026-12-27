@@ -82,13 +82,27 @@ static int position(unsigned frame, int span)
    return n > span ? 2 * span - n : n;
 }
 
-static int pixel(int x, int y)
+// The triangle extends past two viewport edges. Check the entire square
+// and every visible pixel of a one-pixel black border, outside timed frames.
+static int square(int x, int y, int w, int h)
 {
-   GLubyte p[4] = {0};
-   glReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, p);
-   if (p[0] || p[1] < 31 || p[1] > 33 || p[2] < 63 || p[2] > 65 || p[3] != 255) {
-      record("pixel %d,%d failed rgba=%u,%u,%u,%u", x, y, p[0], p[1], p[2], p[3]);
-      return 0;
+   static GLubyte pixels[130 * 130][4];
+   int left = x > 0 ? x - 1 : x, bottom = y > 0 ? y - 1 : y;
+   int width = x + 128 + (x + 128 < w) - left;
+   int height = y + 128 + (y + 128 < h) - bottom;
+   glReadPixels(left, bottom, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+   for (int j = 0; j < height; ++j) {
+      for (int i = 0; i < width; ++i) {
+         int px = left + i, py = bottom + j;
+         int inside = px >= x && px < x + 128 && py >= y && py < y + 128;
+         const GLubyte *p = pixels[j * width + i];
+         int blue = p[1] >= 31 && p[1] <= 33 && p[2] >= 63 && p[2] <= 65;
+         if (p[0] || p[3] != 255 || (inside ? !blue : (p[1] || p[2]))) {
+            record("pixel %d,%d expected %s rgba=%u,%u,%u,%u", px, py,
+                   inside ? "blue" : "black", p[0], p[1], p[2], p[3]);
+            return 0;
+         }
+      }
    }
    return 1;
 }
@@ -100,13 +114,13 @@ static int frame(EGLDisplay d, EGLSurface surface, unsigned i, int w, int h, int
    glViewport(x, y, 128, 128);
    glClear(GL_COLOR_BUFFER_BIT);
    glDrawArrays(GL_TRIANGLES, 0, 3);
-   if (probe && !pixel(x + 64, y + 64))
+   if (probe && !square(x, y, w, h))
       return 0;
    if (!eglSwapBuffers(d, surface))
       return 0;
    if (probe) {
       glReadBuffer(GL_FRONT);
-      int match = pixel(x + 64, y + 64);
+      int match = square(x, y, w, h);
       glReadBuffer(GL_BACK);
       if (!match)
          return 0;
