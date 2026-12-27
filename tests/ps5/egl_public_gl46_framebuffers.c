@@ -178,29 +178,48 @@ static int surface_case(EGLDisplay d, EGLConfig cfg, int window)
    }
    if (!window)
       REQUIRE(attachments());
-   glClearColor(1, 0, 0, 1);
+   if (dbl) {
+      // No intervening read, bind or draw-buffer change may force Mesa to
+      // refresh the cached framebuffer before the second clear. A stale
+      // back attachment leaves every second presented frame untouched.
+      glDisable(GL_DITHER);
+      for (int interval = 1; interval >= 0; --interval) {
+         REQUIRE(eglSwapInterval(d, interval));
+         for (unsigned i = 0; i < 4; ++i) {
+            glClearColor(0, (8 + i + 4 * interval) / 255.0f, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            REQUIRE(eglSwapBuffers(d, s));
+         }
+         log_case("consecutive swaps=4 interval=%d", interval);
+         REQUIRE(pixel(GL_FRONT, 0, 11 + 4 * interval));
+      }
+      REQUIRE(eglSwapInterval(d, 1));
+   }
+   // Keep the visible probes dim. The offscreen control uses full intensity.
+   const int level = window ? 16 : 255;
+   glClearColor(level / 255.0f, 0, 0, 1);
    glClear(GL_COLOR_BUFFER_BIT);
-   REQUIRE(pixel(read, 255, 0));
+   REQUIRE(pixel(read, level, 0));
    REQUIRE(eglSwapBuffers(d, s));
    // Only examine new back contents after fully defining them.
    if (dbl)
-      REQUIRE(pixel(GL_FRONT, 255, 0));
-   glClearColor(0, 1, 0, 1);
+      REQUIRE(pixel(GL_FRONT, level, 0));
+   glClearColor(0, level / 255.0f, 0, 1);
    glClear(GL_COLOR_BUFFER_BIT);
-   REQUIRE(pixel(read, 0, 255));
+   REQUIRE(pixel(read, 0, level));
    if (dbl)
-      REQUIRE(pixel(GL_FRONT, 255, 0));
+      REQUIRE(pixel(GL_FRONT, level, 0));
    REQUIRE(eglSwapBuffers(d, s));
    if (dbl) {
-      REQUIRE(pixel(GL_FRONT, 0, 255));
+      REQUIRE(pixel(GL_FRONT, 0, level));
       // An asynchronous flip must also invalidate both cached attachments.
       REQUIRE(eglSwapInterval(d, 0));
-      glClearColor(1, 0, 0, 1);
+      glClearColor(level / 255.0f, 0, 0, 1);
       glClear(GL_COLOR_BUFFER_BIT);
-      REQUIRE(pixel(GL_BACK, 255, 0));
-      REQUIRE(pixel(GL_FRONT, 0, 255));
+      REQUIRE(pixel(GL_BACK, level, 0));
+      REQUIRE(pixel(GL_FRONT, 0, level));
       REQUIRE(eglSwapBuffers(d, s));
-      REQUIRE(pixel(GL_FRONT, 255, 0));
+      REQUIRE(pixel(GL_FRONT, level, 0));
    }
    REQUIRE(!glGetError());
    REQUIRE(eglMakeCurrent(d, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT));
