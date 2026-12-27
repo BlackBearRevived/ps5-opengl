@@ -206,10 +206,13 @@ env=PS5_CTS_NATIVE_WINDOW=1
 
 Omit `PS5_CTS_OFFSCREEN_WINDOW`. The runner rejects mixed modes, other
 session ranges and reused plans. It copies each session's arguments, selects
-window-capable config 1 and requests a 1920×1080 window. Contexts that
-explicitly request an offscreen surface, such as auxiliary sharing contexts,
-still get a pbuffer. For a window request the adapter calls
-`eglCreateWindowSurface` and verifies the config, size and `GL_DOUBLEBUFFER`.
+window-capable config 1 and requests a 1920×1080 window. Explicit offscreen
+requests still get a pbuffer. The GL 4.0 uniform-preservation case requests
+five window contexts. The adapter creates a single real window surface
+for the base and binds the same surface when switching among the four
+sharing contexts. Each has its own EGL context. The last user destroys
+the surface. Check the per-context config, size and `GL_DOUBLEBUFFER`
+observations and the four `reused=1` entries in session 4.
 This checks context creation and the test operations. Use the
 [window matrix](window-stability.md) for presentation and pacing.
 

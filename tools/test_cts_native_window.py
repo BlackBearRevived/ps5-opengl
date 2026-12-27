@@ -47,8 +47,12 @@ class NativeWindowTest(unittest.TestCase):
                                + "".join(f"#beginTestCaseResult {name}\n"
                                          '<Result StatusCode="Pass">Pass</Result>\n'
                                          "#endTestCaseResult\n" for name in cases))
-                log += [checker.PREFIX + f"session={i}",
-                        checker.PREFIX + "window config=1 size=1920x1080 double=1 gl=4.5"]
+                log.append(checker.PREFIX + f"session={i}")
+                window = checker.PREFIX + "window config=1 size=1920x1080 double=1 gl="
+                if i == 4:
+                    log += [window + "4.0 reused=0"] + [window + "4.0 reused=1"] * 4
+                else:
+                    log.append(window + "4.5 reused=0")
             (run / "plan/cts-run-summary.xml").write_text("<Plan>" + "".join(plan) + "</Plan>")
             inventory.write_text(json.dumps(pin))
             stdout = run / "stdout.txt"
@@ -58,6 +62,9 @@ class NativeWindowTest(unittest.TestCase):
                 self.assertEqual(sum(len(row["passed"]) for row in report["sessions"]), 22)
                 for path, old, new in ((stdout, "double=1", "double=0"),
                                        (stdout, "session=4", "session=3"),
+                                       (stdout, "4.0 reused=1", "4.0 reused=0"),
+                                       (stdout, "4.0 reused=0", "4.5 reused=0"),
+                                       (stdout, "4.0 reused=1", "4.0"),
                                        (qpa, "type=window", "type=pbuffer"),
                                        (qpa, "case.6.1", "case.6.0"),
                                        (qpa, 'StatusCode="Pass"', 'StatusCode="Fail"'),
@@ -72,6 +79,69 @@ class NativeWindowTest(unittest.TestCase):
                 (run / "official.qpa").touch()
                 with self.assertRaises(ValueError):
                     checker.check(run, run)
+
+    def test_shared_window_ownership(self):
+        source = (ROOT / "conformance/vk-gl-cts/framework/platform/ps5/tcuPS5Platform.cpp").read_text()
+        owner = source[source.index("class WindowSurface final"):source.index("class RenderContext :")]
+        code = r"""
+#include <cassert>
+#include <memory>
+#include <stdexcept>
+using EGLConfig = int;
+using EGLDisplay = int;
+using EGLSurface = int;
+constexpr int EGL_NO_SURFACE = 0;
+namespace tcu {
+struct ResourceError : std::runtime_error { using std::runtime_error::runtime_error; };
+struct NotSupportedError : std::runtime_error { using std::runtime_error::runtime_error; };
+}
+static int created, destroyed;
+static bool deny;
+int eglCreateWindowSurface(int d, int cfg, int window, const int *attrs) {
+    assert(d == 1 && cfg == 2 && window == 0 && !attrs);
+    if (deny) return EGL_NO_SURFACE;
+    assert(created == destroyed);
+    return ++created;
+}
+void eglDestroySurface(int d, int s) {
+    assert(d == 1 && s == created && destroyed + 1 == created);
+    ++destroyed;
+}
+""" + owner + r"""
+int main() {
+    deny = true;
+    try { WindowSurface::acquire(1, 2, nullptr); assert(false); }
+    catch (const tcu::ResourceError &) {}
+    deny = false;
+    for (bool baseFirst : {true, false}) {
+        auto base = WindowSurface::acquire(1, 2, nullptr);
+        assert(base->handle() == created && destroyed == created - 1);
+        for (int d : {1, 3}) {
+            try { WindowSurface::acquire(d, d == 1 ? 4 : 2, base); assert(false); }
+            catch (const tcu::NotSupportedError &) {}
+        }
+        std::shared_ptr<WindowSurface> peers[4];
+        for (auto &peer : peers) {
+            peer = WindowSurface::acquire(1, 2, base);
+            assert(peer->handle() == base->handle());
+        }
+        assert(base.use_count() == 5);
+        if (baseFirst) base.reset();
+        for (auto &peer : peers) {
+            assert(peer->handle() == created && created == destroyed + 1);
+            peer.reset();
+        }
+        base.reset();
+        assert(destroyed == created);
+    }
+    assert(created == 2 && destroyed == 2);
+}
+"""
+        with tempfile.TemporaryDirectory() as temp:
+            exe = Path(temp) / "window"
+            subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                            "-x", "c++", "-", "-o", str(exe)], input=code, text=True, check=True)
+            subprocess.run([exe], check=True)
 
     def test_session_routing(self):
         source = (ROOT / "conformance/vk-gl-cts/external/openglcts/modules/ps5/glcPS5Main.cpp").read_text()
