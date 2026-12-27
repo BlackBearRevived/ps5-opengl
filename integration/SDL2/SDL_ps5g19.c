@@ -11,8 +11,7 @@
 #include <EGL/eglext.h>
 #include "ps5g19_display.h"
 
-/* ponytail: one fixed-profile window/context on the video thread; extend only with a
- * separately validated EGL ownership contract. No private presentation API. */
+/* One window and an optional shared pbuffer, both owned by the video thread. */
 typedef struct {
     EGLDisplay display;
     EGLConfig config;

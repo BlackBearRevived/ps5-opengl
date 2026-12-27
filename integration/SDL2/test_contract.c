@@ -237,6 +237,10 @@ int main(void)
     assert(requested_width == 2560 && requested_height == 1440 && requested_rate == 120);
     assert(SDL_GetDesktopDisplayMode(0, &mode) == 0 && mode.w == 2560 && mode.refresh_rate == 120);
     SDL_Quit();
+#else
+    SDL_SetHint("SDL_PS5_GL_MODE", PS5_OPENGL_NATIVE_HEIGHT == 1080 ? "1440p120" : "1080p60");
+    assert(SDL_Init(SDL_INIT_VIDEO) < 0);
+    SDL_Quit();
 #endif
     SDL_ResetHint("SDL_PS5_GL_MODE");
     for (unsigned i = 0; i < SDL_arraysize(init_failures); ++i) {

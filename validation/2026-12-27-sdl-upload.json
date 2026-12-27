@@ -1,0 +1,18 @@
+{
+  "date_utc": "2026-12-27",
+  "firmware": "6.02",
+  "test_source": "3c1b58cf0c6c29373266762df6e2fa4f94ae8515",
+  "sdk_ci_run": 52165857638,
+  "sdk_manifest_sha256": "30df3fd7e4faa1ee52e4a39054d7107649ae8ae632cbfe8dd3355e39d45d686b",
+  "eboot_sha256": "2a435b202c915a7a254271c344b7909740714ae3056dd9ebdd4ceab526f36b33",
+  "log_sha256": "fd75f8434d27a31c56923ed918150f9845667d88ed78940285027bd9a9064260",
+  "gate_status": 0,
+  "observations": [
+    "[sdl2-g19] debug=1 shared-upload=PASS",
+    "[sdl2-g19] double requested=1 SDL=1 GL=1 draw=405 read=405 error=0",
+    "[sdl2-g19] GL=4.6 (Core Profile) Mesa 26.2.0 drawable=2560x1440 nominal_refresh=120Hz (not negotiated HDMI)",
+    "[sdl2-g19] probe frame=0 rgba=0,38,102,255 expected=0,38,102,255 pass=1",
+    "[sdl2-g19] probe frame=179 rgba=254,38,102,255 expected=254,38,102,255 pass=1",
+    "[sdl2-g19] frames=180 probes=2 status=0"
+  ]
+}

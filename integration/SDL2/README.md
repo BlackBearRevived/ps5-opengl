@@ -114,8 +114,8 @@ and runs the existing `tools/verify-native-test-app.sh`. Unchanged runtime shims
 supply `ps5-opengl.log` and the gate-return marker for the shared native runner.
 The folder builder stages the template's assets and applies the same RELRO
 layout fix as the public native tests. It sets the high-refresh bits in
-`attribute3` for both dynamic SDKs and fixed 120 Hz SDKs. The SDL drawable
-still uses the SDK startup mode. `candidate.json` records
+`attribute3` for both dynamic SDKs and fixed 120 Hz SDKs. The SDL drawable uses the selected mode. The native smoke test
+requests 1440p120 when mode selection is available. `candidate.json` records
 `display_profile` with `width`, `height` and `fps` from that same verified SDK.
 
 ## Installed payload and receipts (schema version 1)
