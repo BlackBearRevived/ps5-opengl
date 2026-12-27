@@ -215,10 +215,21 @@ env=PS5_CTS_NATIVE_WINDOW=1
 
 Omit `PS5_CTS_OFFSCREEN_WINDOW`. The runner rejects mixed modes, other
 session ranges and reused plans. It copies each session's arguments, selects
-window-capable config 1 and requests a 1920×1080 window. Contexts that
-explicitly request an offscreen surface, such as auxiliary sharing contexts,
-still get a pbuffer. For a window request the adapter calls
-`eglCreateWindowSurface` and verifies the config, size and `GL_DOUBLEBUFFER`.
+window-capable config 1 and requests a 1920×1080 window. Explicit offscreen
+requests still get a pbuffer. The GL 4.0 uniform-preservation case requests
+five window contexts. The adapter creates a single real window surface
+for the base and binds the same surface when switching among the four
+sharing contexts. Each has its own EGL context. The last user destroys
+the surface. Check the per-context config, size and `GL_DOUBLEBUFFER`
+observations and the four `reused=1` entries in session 4.
+
+The release runner enables termination on device loss by default. This
+makes the base context request loss notification. The four peers parse
+the command line directly and leave the reset strategy unspecified.
+The adapter inherits the parent strategy only for an unspecified request,
+including for pbuffers. An explicit conflicting request still reaches
+EGL and fails with `EGL_BAD_MATCH`. Check for `reset=lose` on all five contexts.
+
 This checks context creation and the test operations. Use the
 [window matrix](window-stability.md) for presentation and pacing.
 
@@ -233,6 +244,14 @@ python3 tools/check-cts-native-window.py build/cts-runs/<native-run> \
 Config 1 advertises `EGL_NON_CONFORMANT_CONFIG`. Preserve this diagnostic
 report separately from the official export and the offscreen supplementary
 run. Keep all original primary exclusions in their original sessions.
+
+The [27 December 2026 PS5 results](../validation/2026-12-27-native-window.json)
+record both failures and the retest on firmware 6.02. Both early runs
+passed 21 cases. Session 4 failed first at window creation, then at peer
+context creation. Both runners reported successful completion. The retest
+with surface reuse and reset inheritance passed all 22 cases, including
+uniform preservation. Check each session and its case results even if
+the process exit status is zero.
 
 ## Reporting and public evidence
 

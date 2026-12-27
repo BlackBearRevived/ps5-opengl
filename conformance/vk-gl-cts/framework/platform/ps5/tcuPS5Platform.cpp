@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 namespace tcu {
@@ -82,6 +83,51 @@ public:
   }
 };
 
+// The PS5 has one native window. A CTS share group can switch the
+// current context repeatedly on that window, but cannot create a second
+// EGL window surface. Keep the surface until the last user releases it.
+class WindowSurface final {
+public:
+  WindowSurface(EGLDisplay display, EGLConfig config)
+      : m_display(display), m_config(config),
+        m_handle(eglCreateWindowSurface(display, config, 0, nullptr)) {
+    if (m_handle == EGL_NO_SURFACE)
+      throw tcu::ResourceError("eglCreateWindowSurface failed");
+  }
+
+  ~WindowSurface() { (void)eglDestroySurface(m_display, m_handle); }
+  WindowSurface(const WindowSurface &) = delete;
+  WindowSurface &operator=(const WindowSurface &) = delete;
+
+  static std::shared_ptr<WindowSurface>
+  acquire(EGLDisplay display, EGLConfig config,
+          const std::shared_ptr<WindowSurface> &existing) {
+    if (!existing)
+      return std::make_shared<WindowSurface>(display, config);
+    if (existing->m_display != display || existing->m_config != config)
+      throw tcu::NotSupportedError("Incompatible shared PS5 window");
+    return existing;
+  }
+
+  EGLSurface handle() const { return m_handle; }
+
+private:
+  const EGLDisplay m_display;
+  const EGLConfig m_config;
+  const EGLSurface m_handle;
+};
+
+// A CTS parent can request loss notification while a peer created directly
+// from the command line leaves it unspecified. EGL requires a matching
+// reset strategy across the share group. Preserve every explicit request.
+glu::ResetNotificationStrategy
+resolveResetStrategy(glu::ResetNotificationStrategy requested,
+                     glu::ResetNotificationStrategy parent) {
+  return requested == glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED
+             ? parent
+             : requested;
+}
+
 class RenderContext : public glu::RenderContext {
 public:
   RenderContext(const glu::RenderConfig &config,
@@ -118,7 +164,10 @@ private:
   const int m_height;
   EGLDisplay m_display;
   EGLSurface m_surface;
+  std::shared_ptr<WindowSurface> m_window;
   EGLContext m_context;
+  glu::ResetNotificationStrategy m_resetStrategy =
+      glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED;
   glw::Functions m_functions;
   tcu::RenderTarget m_target;
 };
@@ -218,15 +267,24 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
     if ((configSurfaces & surfaceBit) == 0)
       throw tcu::NotSupportedError("Selected PS5 EGL config lacks the requested surface type");
 
-    const EGLint surfaceAttributes[] = {
-        EGL_WIDTH, m_width, EGL_HEIGHT, m_height, EGL_NONE,
-    };
-    m_surface = nativeWindow
-        ? eglCreateWindowSurface(m_display, eglConfig, 0, nullptr)
-        : eglCreatePbufferSurface(m_display, eglConfig, surfaceAttributes);
-    if (m_surface == EGL_NO_SURFACE)
-      throw tcu::ResourceError(nativeWindow ? "eglCreateWindowSurface failed"
-                                            : "eglCreatePbufferSurface failed");
+    const RenderContext *shared =
+        dynamic_cast<const RenderContext *>(sharedContext);
+    if (sharedContext != nullptr && shared == nullptr)
+      throw tcu::NotSupportedError("Cannot share with a foreign context type");
+
+    const bool reused = nativeWindow && shared && shared->m_window;
+    if (nativeWindow) {
+      m_window = WindowSurface::acquire(m_display, eglConfig,
+                                        shared ? shared->m_window : nullptr);
+      m_surface = m_window->handle();
+    } else {
+      const EGLint surfaceAttributes[] = {
+          EGL_WIDTH, m_width, EGL_HEIGHT, m_height, EGL_NONE,
+      };
+      m_surface = eglCreatePbufferSurface(m_display, eglConfig, surfaceAttributes);
+      if (m_surface == EGL_NO_SURFACE)
+        throw tcu::ResourceError("eglCreatePbufferSurface failed");
+    }
 
     EGLint contextFlags = 0;
     if ((m_type.getFlags() & glu::CONTEXT_DEBUG) != 0)
@@ -246,10 +304,13 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
         EGL_CONTEXT_FLAGS_KHR,
         contextFlags,
     };
-    if (config.resetNotificationStrategy != glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED) {
+    m_resetStrategy = resolveResetStrategy(
+        config.resetNotificationStrategy,
+        shared ? shared->m_resetStrategy : glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED);
+    if (m_resetStrategy != glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED) {
       contextAttributes.push_back(EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY_KHR);
       contextAttributes.push_back(
-          config.resetNotificationStrategy == glu::RESET_NOTIFICATION_STRATEGY_LOSE_CONTEXT_ON_RESET
+          m_resetStrategy == glu::RESET_NOTIFICATION_STRATEGY_LOSE_CONTEXT_ON_RESET
               ? EGL_LOSE_CONTEXT_ON_RESET_KHR
               : EGL_NO_RESET_NOTIFICATION_KHR);
     }
@@ -259,15 +320,15 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
     }
     contextAttributes.push_back(EGL_NONE);
 
-    const RenderContext *shared =
-        dynamic_cast<const RenderContext *>(sharedContext);
-    if (sharedContext != nullptr && shared == nullptr)
-      throw tcu::NotSupportedError("Cannot share with a foreign context type");
     m_context = eglCreateContext(m_display, eglConfig,
                                  shared ? shared->eglContext() : EGL_NO_CONTEXT,
                                  contextAttributes.data());
-    if (m_context == EGL_NO_CONTEXT)
+    if (m_context == EGL_NO_CONTEXT) {
+      const EGLint error = eglGetError();
+      std::fprintf(stderr, "[ps5-opengl-cts] eglCreateContext failed error=0x%04x shared=%d reset=%d\n",
+                   static_cast<unsigned>(error), shared ? 1 : 0, static_cast<int>(m_resetStrategy));
       throw tcu::ResourceError("eglCreateContext failed");
+    }
 
     makeCurrent();
     const PublicFunctionLoader loader;
@@ -290,8 +351,12 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
       const EGLint id = attribute(EGL_CONFIG_ID);
       if (id != 1 || width != 1920 || height != 1080 || doubleBuffered != GL_TRUE)
         throw tcu::ResourceError("Native PS5 window has an unexpected configuration");
-      std::printf("[ps5-opengl-cts] native-window config=%d size=%dx%d double=%d gl=%d.%d\n",
-                  id, width, height, doubleBuffered, major, minor);
+      std::printf("[ps5-opengl-cts] native-window config=%d size=%dx%d double=%d gl=%d.%d reused=%d reset=%s\n",
+                  id, width, height, doubleBuffered, major, minor, reused ? 1 : 0,
+                  m_resetStrategy == glu::RESET_NOTIFICATION_STRATEGY_LOSE_CONTEXT_ON_RESET
+                      ? "lose"
+                      : m_resetStrategy == glu::RESET_NOTIFICATION_STRATEGY_NO_RESET_NOTIFICATION
+                            ? "none" : "default");
     }
     const glw::GLenum colorAttachment = doubleBuffered ? GL_BACK_LEFT : GL_FRONT_LEFT;
     const auto bits = [&](glw::GLenum attachment, glw::GLenum name) {
@@ -337,7 +402,9 @@ void RenderContext::release(void) {
                          EGL_NO_CONTEXT);
   if (m_context != EGL_NO_CONTEXT)
     (void)eglDestroyContext(m_display, m_context);
-  if (m_surface != EGL_NO_SURFACE)
+  if (m_window)
+    m_window.reset();
+  else if (m_surface != EGL_NO_SURFACE)
     (void)eglDestroySurface(m_display, m_surface);
   m_context = EGL_NO_CONTEXT;
   m_surface = EGL_NO_SURFACE;

@@ -30,6 +30,8 @@ def check(run, mustpass):
         raise ValueError("crash during native window run")
 
     contexts = {}
+    reused = {}
+    resets = {}
     for line in (run / "stdout.txt").read_text(errors="replace").splitlines():
         if not line.startswith(PREFIX):
             continue
@@ -40,11 +42,22 @@ def check(run, mustpass):
             if index != 3 + len(contexts):
                 raise ValueError("duplicate or out-of-order native window session")
             contexts[index] = []
+            reused[index] = []
+            resets[index] = []
             continue
-        match = re.fullmatch(r"window config=1 size=1920x1080 double=1 gl=(\d\.\d)", detail)
+        match = re.fullmatch(r"window config=1 size=1920x1080 double=1 gl=(\d\.\d) "
+                             r"reused=([01]) reset=(lose|none|default)", detail)
         if not match or not contexts:
             raise ValueError("invalid native window observation")
         contexts[index].append(match[1])
+        reused[index].append(match[2] == "1")
+        resets[index].append(match[3])
+
+    # Uniform preservation requires a base context and four shared contexts.
+    # They must all bind the same physical window in this diagnostic.
+    if (contexts.get(4) != ["4.0"] * 5 or reused.get(4) != [False, True, True, True, True]
+            or resets.get(4) != ["lose"] * 5):
+        raise ValueError("incomplete GL 4.0 native window sharing group")
 
     report = []
     for item in sessions:
@@ -67,7 +80,8 @@ def check(run, mustpass):
         status = (run / (name + ".status")).read_text().strip()
         cts_evidence.check_status(status, {"Pass": len(cases)})
         report.append(dict(index=index, log=name, log_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                           requested_gl_versions=contexts[index], status=status, passed=cases))
+                           requested_gl_versions=contexts[index], reused_windows=reused[index],
+                           reset_strategies=resets[index], status=status, passed=cases))
     return dict(mode="PS5_CTS_NATIVE_WINDOW=1", config=1, width=1920, height=1080,
                 double_buffered=True, sessions=report)
 
