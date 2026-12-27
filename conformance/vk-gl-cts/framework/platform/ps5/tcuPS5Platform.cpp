@@ -117,6 +117,17 @@ private:
   const EGLSurface m_handle;
 };
 
+// A CTS parent can request loss notification while a peer created directly
+// from the command line leaves it unspecified. EGL requires a matching
+// reset strategy across the share group. Preserve every explicit request.
+glu::ResetNotificationStrategy
+resolveResetStrategy(glu::ResetNotificationStrategy requested,
+                     glu::ResetNotificationStrategy parent) {
+  return requested == glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED
+             ? parent
+             : requested;
+}
+
 class RenderContext : public glu::RenderContext {
 public:
   RenderContext(const glu::RenderConfig &config,
@@ -155,6 +166,8 @@ private:
   EGLSurface m_surface;
   std::shared_ptr<WindowSurface> m_window;
   EGLContext m_context;
+  glu::ResetNotificationStrategy m_resetStrategy =
+      glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED;
   glw::Functions m_functions;
   tcu::RenderTarget m_target;
 };
@@ -291,10 +304,13 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
         EGL_CONTEXT_FLAGS_KHR,
         contextFlags,
     };
-    if (config.resetNotificationStrategy != glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED) {
+    m_resetStrategy = resolveResetStrategy(
+        config.resetNotificationStrategy,
+        shared ? shared->m_resetStrategy : glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED);
+    if (m_resetStrategy != glu::RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED) {
       contextAttributes.push_back(EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY_KHR);
       contextAttributes.push_back(
-          config.resetNotificationStrategy == glu::RESET_NOTIFICATION_STRATEGY_LOSE_CONTEXT_ON_RESET
+          m_resetStrategy == glu::RESET_NOTIFICATION_STRATEGY_LOSE_CONTEXT_ON_RESET
               ? EGL_LOSE_CONTEXT_ON_RESET_KHR
               : EGL_NO_RESET_NOTIFICATION_KHR);
     }
@@ -307,8 +323,12 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
     m_context = eglCreateContext(m_display, eglConfig,
                                  shared ? shared->eglContext() : EGL_NO_CONTEXT,
                                  contextAttributes.data());
-    if (m_context == EGL_NO_CONTEXT)
+    if (m_context == EGL_NO_CONTEXT) {
+      const EGLint error = eglGetError();
+      std::fprintf(stderr, "[ps5-opengl-cts] eglCreateContext failed error=0x%04x shared=%d reset=%d\n",
+                   static_cast<unsigned>(error), shared ? 1 : 0, static_cast<int>(m_resetStrategy));
       throw tcu::ResourceError("eglCreateContext failed");
+    }
 
     makeCurrent();
     const PublicFunctionLoader loader;
@@ -331,8 +351,12 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
       const EGLint id = attribute(EGL_CONFIG_ID);
       if (id != 1 || width != 1920 || height != 1080 || doubleBuffered != GL_TRUE)
         throw tcu::ResourceError("Native PS5 window has an unexpected configuration");
-      std::printf("[ps5-opengl-cts] native-window config=%d size=%dx%d double=%d gl=%d.%d reused=%d\n",
-                  id, width, height, doubleBuffered, major, minor, reused ? 1 : 0);
+      std::printf("[ps5-opengl-cts] native-window config=%d size=%dx%d double=%d gl=%d.%d reused=%d reset=%s\n",
+                  id, width, height, doubleBuffered, major, minor, reused ? 1 : 0,
+                  m_resetStrategy == glu::RESET_NOTIFICATION_STRATEGY_LOSE_CONTEXT_ON_RESET
+                      ? "lose"
+                      : m_resetStrategy == glu::RESET_NOTIFICATION_STRATEGY_NO_RESET_NOTIFICATION
+                            ? "none" : "default");
     }
     const glw::GLenum colorAttachment = doubleBuffered ? GL_BACK_LEFT : GL_FRONT_LEFT;
     const auto bits = [&](glw::GLenum attachment, glw::GLenum name) {
