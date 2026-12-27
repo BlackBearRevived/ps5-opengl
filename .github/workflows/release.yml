@@ -223,6 +223,23 @@ jobs:
               assert not wrong, f"entries not stored as 0777: {wrong[:3]}"
               print(f"{sys.argv[1]}: {len(names)} entries, all 0777")
           PY
+      - name: Build and verify the matching SDL2 companion
+        run: |
+          sdk="$RUNNER_TEMP/relocated-sdk"
+          rev=$(cd integration/SDL2 && python3 -c 'import build; print(build.SDL_REV)')
+          git init -q "$RUNNER_TEMP/SDL"
+          git -C "$RUNNER_TEMP/SDL" fetch --depth=1 https://github.com/ps5-payload-dev/SDL.git "$rev"
+          python3 integration/SDL2/build.py host --sdl-source "$RUNNER_TEMP/SDL" --sdk-prefix "$sdk" --out build/sdl-host
+          python3 integration/SDL2/build.py native --sdl-source "$RUNNER_TEMP/SDL" --sdk-prefix "$sdk" \
+            --out build/sdl-native --payload-sdk "$PS5_PAYLOAD_SDK" --compiler-wrapper build/native-app-boilerplate/tooling/prospero-clang18
+          python3 tools/test_sdl_sdk.py --native-build build/sdl-native --sdk-prefix "$sdk" --payload-sdk "$PS5_PAYLOAD_SDK" --out build/sdl-links
+          python3 tools/package-sdl2.py --sdk "$sdk" --native-build build/sdl-native --destination "$RUNNER_TEMP/release" --version "$SDK_VERSION"
+          cd "$RUNNER_TEMP/release"
+          sha256sum --check ps5-opengl-sdl2-*.tar.gz.sha256
+          tar -xzf ps5-opengl-sdl2-*.tar.gz -C unpacked
+          cd unpacked/ps5-opengl-sdl2-*
+          sha256sum --quiet --check SHA256SUMS
+          (cd sdl2 && sha256sum --quiet --check manifest.sha256)
       - name: Link deferred and synchronous native regression apps
         run: |
           make test-runtime-profiles PS5_NATIVE_APP_TEMPLATE="$PWD/build/native-app-boilerplate" \
@@ -239,6 +256,7 @@ jobs:
         with:
           subject-path: |
             ${{ runner.temp }}/release/ps5-opengl-sdk-${{ env.SDK_VERSION }}.tar.gz
+            ${{ runner.temp }}/release/ps5-opengl-sdl2-${{ env.SDK_VERSION }}.tar.gz
             ${{ runner.temp }}/release/ps5-opengl-showcase-${{ env.SDK_VERSION }}-PPSA99005.zip
             ${{ runner.temp }}/release/ps5-opengl-showcase-${{ env.SDK_VERSION }}-PPSA99005.pkg
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
