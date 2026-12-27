@@ -1,0 +1,46 @@
+{
+  "before": {
+    "utc": "02:20:08Z",
+    "app_source": "147c57de730196217c74ac0cc37500b5dbe3f3cc",
+    "sdk_source": "0cdaa746d4b4c0fcc7cef5e2f2a4d1bfd9b0531e",
+    "sdk_manifest_sha256": "9ec8b9a49d7482415201db3816ba17473b7e90750acf185d8442fc3c58055520",
+    "eboot_sha256": "16c6461853cfc44bea0db16d5af18ae7a819756c32295ffeeb438ad251c5a291",
+    "log_sha256": "d7a1e5185f00f2dfdc0f455cc60a6d9c211805f233d2d0b98c0ae7fb013ffad7",
+    "date_utc": "2026-12-27",
+    "firmware": "6.02",
+    "front_read_after_four_swaps": {
+      "1": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "gate_exit": 1
+  },
+  "after": {
+    "utc": "02:24:22Z",
+    "app_source": "292f86fcd8136c9f6e5387a223d5dda1f5678ad7",
+    "sdk_source": "292f86fcd8136c9f6e5387a223d5dda1f5678ad7",
+    "sdk_manifest_sha256": "533c5fee0b974dcfdee6c8416eeddffd8a47ec08606a4b2d5fcd1cfcd5c0df21",
+    "eboot_sha256": "09445a092d3b83b28bd8d1401a47be964cd7157ec637d44c7dc5207021763ebd",
+    "log_sha256": "e3d76ce3d017a27387a62e418adf4175a9dfe64f96615912e87e1f4560ce8811",
+    "date_utc": "2026-12-27",
+    "firmware": "6.02",
+    "front_read_after_four_swaps": {
+      "1": [
+        0,
+        15,
+        0,
+        255
+      ],
+      "0": [
+        0,
+        11,
+        0,
+        255
+      ]
+    },
+    "gate_exit": 0
+  }
+}

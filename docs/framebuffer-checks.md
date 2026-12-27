@@ -26,6 +26,36 @@ to that target. Its EGL query still reports `EGL_BACK_BUFFER`.
 These checks concern pixel storage and GL state. They cannot verify physical
 scanout timing or the appearance of motion.
 
+## Consecutive frames
+
+The compute-cubes demo exposed a gap in the original two-color probe.
+Reading pixels and changing the read buffer between draws can cause Mesa
+to validate attachments. Most applications keep the same draw and read
+selections for many frames.
+
+The window changes its drawable stamp when a swap succeeds. Mesa checks
+that stamp while updating framebuffer state. With the state already
+clean, it could keep drawing into the previous back attachment while
+VideoOut alternated between two images. EGL now marks framebuffer state
+dirty after it rotates the targets. A failed present leaves both the
+selection and the stamp intact. Pbuffers have no rotation.
+
+The regression clears four frames in a row with no intervening read,
+bind or draw-buffer change. Only then does it sample the front image.
+The window probe uses low-intensity values. The pbuffer control retains
+full-range red and green.
+
+The [27 December PS5 comparison](../validation/2026-12-27-window-swaps.json)
+uses the same test source for both runs on firmware 6.02.
+
+| Swap interval | Expected front RGBA | SDK `0cdaa74` | SDK `292f86f` |
+| --- | --- | --- | --- |
+| 1 | 0, 15, 0, 255 | 0, 0, 0, 0 | 0, 15, 0, 255 |
+| 0 | 0, 11, 0, 255 | Stopped after first failure | 0, 11, 0, 255 |
+
+The blank image produced no GL or EGL error. The repaired run also
+passed the independent front and back reads and the attachment tests.
+
 ## The four archived warnings
 
 The [4.6.8.1 case](https://github.com/KhronosGroup/VK-GL-CTS/blob/067e8832315e79817ede1c4863804e440f5d1c80/external/openglcts/modules/gl/gl4cDirectStateAccessFramebuffersAndRenderbuffersTests.cpp#L3175-L3226)

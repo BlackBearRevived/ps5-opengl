@@ -1320,6 +1320,10 @@ eglSwapBuffers(EGLDisplay display, EGLSurface surface_handle)
    }
    surface->buffer_index ^= 1u;
    p_atomic_inc(&surface->drawable.stamp);
+   /* The stamp identifies new attachments only when Mesa validates the
+    * framebuffer. Force that validation even if the app never changes
+    * its draw buffer or reads back between successive frames. */
+   st_context_invalidate_state(ps5_current_context->st, ST_INVALIDATE_FB_STATE);
    return EGL_TRUE;
 }
 
