@@ -409,6 +409,44 @@ struct Session {
   std::vector<std::string> args;
 };
 
+// The native window uses the non-conformant display config. Keep its four
+// context-creation sessions separate from both pbuffer runs and release logs.
+bool nativeWindowRun(const Control &control) {
+  const char *value = std::getenv("PS5_CTS_NATIVE_WINDOW");
+  if (!value)
+    return false;
+  if (std::strcmp(value, "1") || std::getenv("PS5_CTS_OFFSCREEN_WINDOW") ||
+      control.mode != "sessions" || control.first != 3 || control.last != 6 ||
+      control.onlyCaseLists)
+    throw std::runtime_error("Native windows require only context sessions 3-6");
+  return true;
+}
+
+Session nativeWindowSession(Session session) {
+  const auto replace = [&](const char *key, const char *from, const char *to) {
+    auto match = session.args.end();
+    for (auto it = session.args.begin(); it != session.args.end(); ++it) {
+      if (it->rfind(key, 0) != 0)
+        continue;
+      if (match != session.args.end() || *it != std::string(key) + from)
+        throw std::runtime_error("Unexpected native window argument");
+      match = it;
+    }
+    if (match == session.args.end())
+      throw std::runtime_error("Missing native window argument");
+    *match = std::string(key) + to;
+  };
+  const char *group = "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass_noctx/main/";
+  if (session.args.empty() || session.args.front().rfind(group, 0) != 0)
+    throw std::runtime_error("Expected a no-context session");
+  replace("--deqp-surface-type=", "pbuffer", "window");
+  replace("--deqp-gl-config-id=", "2", "1");
+  replace("--deqp-surface-width=", "64", "1920");
+  replace("--deqp-surface-height=", "64", "1080");
+  session.fileName = "native-" + session.fileName;
+  return session;
+}
+
 void klog(const char *format, ...) {
   char line[512];
   va_list args;
@@ -609,6 +647,9 @@ int runConformance(void) {
       if (equals != std::string::npos && equals != 0)
         setenv(variable.substr(0, equals).c_str(), variable.substr(equals + 1).c_str(), 1);
     }
+    const bool nativeWindow = nativeWindowRun(control);
+    if (nativeWindow && fileExists(dir + "/plan/cts-run-summary.xml"))
+      throw std::runtime_error("Native windows require a fresh run directory");
     // Driver diagnostics (printf) go to a buffered file next to the logs.
     if (std::freopen((dir + "/stdout.txt").c_str(), "a", stdout) != nullptr)
       setvbuf(stdout, nullptr, _IOFBF, 1 << 16);
@@ -650,6 +691,8 @@ int runConformance(void) {
     const std::vector<Session> sessions = readPlan(planPath);
     klog("[ps5-opengl-cts] plan sessions=%d\n", (int)sessions.size());
     const int count = (int)sessions.size();
+    if (nativeWindow && count != 11)
+      throw std::runtime_error("Unexpected native window session plan");
     // cts-runner's first run lists the EGL configs; it is not a summary TestRun.
     if (control.first <= 1 && !control.onlyCaseLists && !fileExists(dir + "/configs.qpa.status")) {
       Session configs;
@@ -660,10 +703,16 @@ int runConformance(void) {
     }
     for (int index = std::max(control.first, 1);
          index <= std::min(control.last, count); ++index) {
-      const Session &session = sessions[index - 1];
+      const Session session = nativeWindow ? nativeWindowSession(sessions[index - 1])
+                                           : sessions[index - 1];
       const std::string caseList = dir + "/" + session.fileName + ".caselist";
       const std::string status = dir + "/" + session.fileName +
                                  (fileExists(caseList) ? ".resume" : "") + ".status";
+      if (nativeWindow) {
+        if (fileExists(status) || fileExists(caseList) || fileExists(dir + "/" + session.fileName))
+          throw std::runtime_error("Existing native window session data");
+        std::printf("[ps5-opengl-cts] native-session=%d\n", index);
+      }
       if (fileExists(status) || (control.onlyCaseLists && !fileExists(caseList)))
         continue;
       runSession(*platform, archive, dir, session, index, count, control.logFlush,

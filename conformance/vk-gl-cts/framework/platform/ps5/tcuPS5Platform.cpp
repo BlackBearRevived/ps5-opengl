@@ -127,7 +127,7 @@ class ContextFactory : public glu::ContextFactory {
 public:
   // Named "egl": cts-runner selects EGL configs with --deqp-gl-context-type=egl.
   ContextFactory(void)
-      : glu::ContextFactory("egl", "PS5 public EGL pbuffer context") {}
+      : glu::ContextFactory("egl", "PS5 public EGL context") {}
 
   glu::RenderContext *
   createContext(const glu::RenderConfig &config, const tcu::CommandLine &,
@@ -161,15 +161,15 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
     // pbuffers and the cases that insist on a window report NotSupported.
     // PS5_CTS_OFFSCREEN_WINDOW=1 (supplementary runs only) lets those cases run:
     // a window is then the same offscreen surface, never presented.
-    const bool offscreenWindow =
-        config.surfaceType == glu::RenderConfig::SURFACETYPE_WINDOW &&
-        std::getenv("PS5_CTS_OFFSCREEN_WINDOW") != nullptr;
+    const bool window = config.surfaceType == glu::RenderConfig::SURFACETYPE_WINDOW;
+    const bool offscreenWindow = window && std::getenv("PS5_CTS_OFFSCREEN_WINDOW");
+    const bool nativeWindow = window && std::getenv("PS5_CTS_NATIVE_WINDOW");
     if (config.surfaceType != glu::RenderConfig::SURFACETYPE_DONT_CARE &&
         config.surfaceType != glu::RenderConfig::SURFACETYPE_OFFSCREEN_GENERIC &&
-        !offscreenWindow)
-      throw tcu::NotSupportedError("PS5 CTS adapter currently supports pbuffers only");
+        !offscreenWindow && !nativeWindow)
+      throw tcu::NotSupportedError("PS5 CTS adapter requires a supported surface mode");
     if (config.componentType == glu::RenderConfig::COMPONENT_TYPE_FLOAT)
-      throw tcu::NotSupportedError("PS5 EGL has no floating-point pbuffer config");
+      throw tcu::NotSupportedError("PS5 EGL has no floating-point config");
 
     m_display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (m_display == EGL_NO_DISPLAY)
@@ -179,9 +179,10 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
                "eglInitialize failed");
     requireEGL(eglBindAPI(EGL_OPENGL_API), "eglBindAPI failed");
 
+    const EGLint surfaceBit = nativeWindow ? EGL_WINDOW_BIT : EGL_PBUFFER_BIT;
     const EGLint configAttributes[] = {
         EGL_SURFACE_TYPE,
-        EGL_PBUFFER_BIT,
+        surfaceBit,
         EGL_RENDERABLE_TYPE,
         EGL_OPENGL_BIT,
         EGL_RED_SIZE,
@@ -208,22 +209,24 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
                                &configCount),
                "eglChooseConfig failed");
     if (configCount != 1)
-      throw tcu::NotSupportedError("No matching PS5 EGL pbuffer config");
+      throw tcu::NotSupportedError("No matching PS5 EGL config");
     // A specific --deqp-gl-config-id selects that config alone, since EGL
-    // then ignores the other attributes; it still needs pbuffer support.
+    // then ignores the other attributes. Verify the requested surface bit.
     EGLint configSurfaces = 0;
     requireEGL(eglGetConfigAttrib(m_display, eglConfig, EGL_SURFACE_TYPE, &configSurfaces),
                "eglGetConfigAttrib failed");
-    if ((configSurfaces & EGL_PBUFFER_BIT) == 0)
-      throw tcu::NotSupportedError("Selected PS5 EGL config has no pbuffer support");
+    if ((configSurfaces & surfaceBit) == 0)
+      throw tcu::NotSupportedError("Selected PS5 EGL config lacks the requested surface type");
 
     const EGLint surfaceAttributes[] = {
         EGL_WIDTH, m_width, EGL_HEIGHT, m_height, EGL_NONE,
     };
-    m_surface =
-        eglCreatePbufferSurface(m_display, eglConfig, surfaceAttributes);
+    m_surface = nativeWindow
+        ? eglCreateWindowSurface(m_display, eglConfig, 0, nullptr)
+        : eglCreatePbufferSurface(m_display, eglConfig, surfaceAttributes);
     if (m_surface == EGL_NO_SURFACE)
-      throw tcu::ResourceError("eglCreatePbufferSurface failed");
+      throw tcu::ResourceError(nativeWindow ? "eglCreateWindowSurface failed"
+                                            : "eglCreatePbufferSurface failed");
 
     EGLint contextFlags = 0;
     if ((m_type.getFlags() & glu::CONTEXT_DEBUG) != 0)
@@ -283,6 +286,13 @@ RenderContext::RenderContext(const glu::RenderConfig &config,
     };
     glw::GLint doubleBuffered = 0;
     m_functions.getIntegerv(GL_DOUBLEBUFFER, &doubleBuffered);
+    if (nativeWindow) {
+      const EGLint id = attribute(EGL_CONFIG_ID);
+      if (id != 1 || width != 1920 || height != 1080 || doubleBuffered != GL_TRUE)
+        throw tcu::ResourceError("Native PS5 window has an unexpected configuration");
+      std::printf("[ps5-opengl-cts] native-window config=%d size=%dx%d double=%d gl=%d.%d\n",
+                  id, width, height, doubleBuffered, major, minor);
+    }
     const glw::GLenum colorAttachment = doubleBuffered ? GL_BACK_LEFT : GL_FRONT_LEFT;
     const auto bits = [&](glw::GLenum attachment, glw::GLenum name) {
       glw::GLint value = 0;
