@@ -16,3 +16,12 @@ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
     MESA_SHADER_CACHE_DISABLE=true "$out/check" > "$out/receipt.log" 2>&1
 grep -qxF '[ps5-egl-staging-regressions] gates=2 result=0' "$out/receipt.log"
 python3 "$root/tools/summarize-staging-profile.py" --host "$out/receipt.log"
+
+# A separate compatibility context and receipt, independent of the Core probes.
+clang-18 -std=c11 -O2 -Wall -Wextra -Werror -I"$prefix/include" \
+    "$root/tests/ps5/egl_public_gl46_legacy.c" \
+    -l:libEGL.so.1 -l:libGL.so.1 -o "$out/legacy"
+EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
+    LP_NUM_THREADS=2 MESA_GL_VERSION_OVERRIDE=4.6COMPAT MESA_GLSL_VERSION_OVERRIDE=460 \
+    MESA_SHADER_CACHE_DISABLE=true "$out/legacy" > "$out/legacy.log" 2>&1
+grep -qxF '[legacy] result=PASS' "$out/legacy.log"

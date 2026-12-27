@@ -280,3 +280,36 @@ Never overwrite an earlier export. Eventful accepted cycles require explicit
 review in `eventful_receipts`; an empty mapping asserts none were observed.
 Incomplete coverage, damaged rendering oracles and existing destinations are
 rejected. Published evidence integrity is not independent hardware reproduction.
+
+## Desktop Compatibility regression
+
+Run `make test-staging` for a separate llvmpipe Compatibility control.
+Its version override exercises the API path on the host. Only the native
+run checks the PS5 driver. With a verified SDK selected in
+`PS5_OPENGL_PREFIX`, build the same source with
+`bash tools/build-native-test-app.sh egl_public_gl46_legacy`.
+Freeze and run the title using the managed procedure above. Require the
+Compatibility profile bit, opaque red (client arrays), blue (display
+list), green (ambient lighting), blue (cyan texture modulated by magenta
+primary color) and yellow (GLSL 1.20 varying), followed by
+`[legacy] result=PASS` and successful teardown. Preserve the first failing
+stage separately from Core results.
+
+## Display and context lifecycle qualification
+
+These independent cases need an attended session with the owner. Run each
+from a fresh, idle baseline with exclusive console access. Record the SDK
+and title hashes, actual mode, firmware, elapsed time, GL/EGL errors,
+allocation and mapping counts, and console error records before and after.
+Use a numbered two-color frame sequence and compare the first restored
+frame against a known reference. Keep the five-second high-refresh reopen
+guard. Stop on a lost console connection or an unresolved GPU submission.
+
+| Case | Procedure | Required evidence |
+| --- | --- | --- |
+| Display hotplug | At 1080p60, have the operator disconnect and reconnect the display cable once during presentation. Repeat separately at requested 120 Hz. | Record loss and reacquisition, negotiated refresh including fallback, and resumed frame numbers. Verify one scanout owner and the reference pixels after recovery. |
+| Suspend and resume | With a shared texture and a pending fence, use the platform's supported application suspend and resume path once. Record callback order and stop submitting while suspended. | Verify the fence and texture after resume or record explicit context loss. Check resumed input, presentation and clean teardown. A cold restart alone cannot pass. |
+| Device loss | Use a controlled test backend to return device loss with both window and upload contexts live. Run separately for each advertised reset strategy. Never induce a hardware fault. | Record reset status per context, EGL errors, and outstanding resource ownership. No reuse before confirmed retirement. Require safe termination or the documented fail-stop path. Check a clean subsequent launch separately. |
+
+Report unavailable triggers as untested. Passing ordinary reopen, controller
+reconnect or context deletion tests does not qualify these cases.
