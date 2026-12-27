@@ -1,0 +1,18 @@
+{
+  "date_utc": "2026-12-27",
+  "firmware": "6.02",
+  "test_source": "d2e3cf810583f78341f067670eef58981d9436d0",
+  "sdk_ci_run": 52165857638,
+  "sdk_manifest_sha256": "30df3fd7e4faa1ee52e4a39054d7107649ae8ae632cbfe8dd3355e39d45d686b",
+  "eboot_sha256": "c439eae93a44763e0e6e97fe2a31e777a6b5601ba098a7f3969f53f037382b9e",
+  "log_sha256": "6466f79761265cf77e631cc8b5e8e4b04603acbb9df7f04b64c083aa3fdfb3ba",
+  "gate_status": 0,
+  "observations": [
+    "[legacy] pixel=255,0,0,255",
+    "[legacy] pixel=0,0,255,255",
+    "[legacy] pixel=0,255,0,255",
+    "[legacy] pixel=0,0,255,255",
+    "[legacy] pixel=255,255,0,255",
+    "[legacy] result=PASS"
+  ]
+}
