@@ -307,6 +307,8 @@ def host_matrix(source, sdk, out):
         name = f"{height}p{fps}"
         copied = out / (name + "-host-fixture-sdk")
         shutil.copytree(sdk, copied)
+        # These fixtures exercise fixed SDKs, even when copied from a dynamic build.
+        (copied / "include/ps5_opengl_display_modes.h").unlink(missing_ok=True)
         if height == 1080:
             (copied / "include/ps5_opengl_display.h").unlink(missing_ok=True)
             manifest(copied)  # Exercise the explicit old-SDK fallback.

@@ -1,7 +1,45 @@
 /* Copyright (C) 2026 BlackBearReloaded; SPDX-License-Identifier: GPL-3.0-or-later */
 #include <SDL.h>
+#define GL_GLEXT_PROTOTYPES 1
 #include <GL/glcorearb.h>
+#include <string.h>
 #include <stdio.h>
+
+#ifdef __PROSPERO__
+static int check_upload(SDL_Window *window, SDL_GLContext parent)
+{
+    const GLubyte expected[4] = { 17, 42, 93, 255 };
+    GLubyte actual[4] = { 0 };
+    GLint flags = 0;
+    GLuint tex = 0;
+    SDL_GLContext upload;
+    int ok;
+    glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
+    if (!(flags & GL_CONTEXT_FLAG_DEBUG_BIT)) return SDL_SetError("Missing GL debug flag");
+    if (SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1) < 0) return -1;
+    upload = SDL_GL_CreateContext(window);
+    SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
+    if (!upload) return -1;
+    glGenTextures(1, &tex);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, expected);
+    glFinish();
+    ok = glGetError() == GL_NO_ERROR;
+    if (SDL_GL_MakeCurrent(window, parent) < 0) {
+        SDL_GL_DeleteContext(upload);
+        return -1;
+    }
+    SDL_GL_DeleteContext(upload);
+    if (!ok || !glIsTexture(tex)) return SDL_SetError("Shared texture unavailable");
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, actual);
+    glDeleteTextures(1, &tex);
+    if (glGetError() != GL_NO_ERROR || memcmp(actual, expected, sizeof actual))
+        return SDL_SetError("Shared texture mismatch");
+    printf("[sdl2-g19] debug=1 shared-upload=PASS\n");
+    return 0;
+}
+#endif
 
 /* Ordinary SDL2 consumer. The platform adapter is linked into SDL2, not here. */
 int main(int argc, char **argv)
@@ -21,6 +59,9 @@ int main(int argc, char **argv)
     PFNGLREADPIXELSPROC read_pixels;
     (void)argc; (void)argv;
     SDL_SetMainReady();
+#if defined(__PROSPERO__) && __has_include(<ps5_opengl_display_modes.h>)
+    SDL_SetHint("SDL_PS5_GL_MODE", "1440p120");
+#endif
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK | SDL_INIT_TIMER) < 0) goto done;
     if (SDL_GetDesktopDisplayMode(0, &mode) < 0) goto done;
     if (mode.w <= 0 || mode.h <= 0 || mode.refresh_rate <= 0) {
@@ -33,8 +74,14 @@ int main(int argc, char **argv)
     window = SDL_CreateWindow("SDL2 / G19", SDL_WINDOWPOS_UNDEFINED,
         SDL_WINDOWPOS_UNDEFINED, mode.w, mode.h, SDL_WINDOW_OPENGL);
     if (!window) goto done;
+#ifdef __PROSPERO__
+    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG) < 0) goto done;
+#endif
     context = SDL_GL_CreateContext(window);
     if (!context || SDL_GL_MakeCurrent(window, context) < 0) goto done;
+#ifdef __PROSPERO__
+    if (check_upload(window, context) < 0) goto done;
+#endif
     get_integer = (PFNGLGETINTEGERVPROC)SDL_GL_GetProcAddress("glGetIntegerv");
     get_string = (PFNGLGETSTRINGPROC)SDL_GL_GetProcAddress("glGetString");
     viewport = (PFNGLVIEWPORTPROC)SDL_GL_GetProcAddress("glViewport");

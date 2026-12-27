@@ -17,3 +17,8 @@
     !(PS5_OPENGL_NATIVE_FPS == 60 || PS5_OPENGL_NATIVE_FPS == 120)
 #error Unsupported PS5 OpenGL display profile
 #endif
+
+#if __has_include(<ps5_opengl_display_modes.h>)
+#include <ps5_opengl_display_modes.h>
+#define PS5_SDL_DYNAMIC 1
+#endif

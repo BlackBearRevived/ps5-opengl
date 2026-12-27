@@ -114,8 +114,8 @@ and runs the existing `tools/verify-native-test-app.sh`. Unchanged runtime shims
 supply `ps5-opengl.log` and the gate-return marker for the shared native runner.
 The folder builder stages the template's assets and applies the same RELRO
 layout fix as the public native tests. It sets the high-refresh bits in
-`attribute3` for both dynamic SDKs and fixed 120 Hz SDKs. The SDL drawable
-still uses the SDK startup mode. `candidate.json` records
+`attribute3` for both dynamic SDKs and fixed 120 Hz SDKs. The SDL drawable uses the selected mode. The native smoke test
+requests 1440p120 when mode selection is available. `candidate.json` records
 `display_profile` with `width`, `height` and `fps` from that same verified SDK.
 
 ## Installed payload and receipts (schema version 1)
@@ -199,7 +199,21 @@ cross-compiling an object alone does not produce a runnable application.
 
 ## Supported boundary and tests
 
-One fixed window at the selected SDK dimensions, one unshared context with default context flags
+Set `SDL_SetHint("SDL_PS5_GL_MODE", "1440p120")` before video initialization.
+Dynamic SDKs accept 1080p, 1440p and 2160p with a 60 or 120 suffix. Fixed SDKs
+accept only their compiled mode. Omit the hint to use the SDK default.
+SDL reports the requested refresh. The display may negotiate 60 Hz.
+
+Create one window context, optionally with `SDL_GL_CONTEXT_DEBUG_FLAG`.
+With it current, set `SDL_GL_SHARE_WITH_CURRENT_CONTEXT` to 1 and call
+`SDL_GL_CreateContext(window)` once more for a shared 1×1 pbuffer.
+Reset the attribute afterwards. Upload on the video thread, synchronize
+before using the resource, and switch back with `SDL_GL_MakeCurrent`
+before presenting. Delete both contexts before destroying the window.
+The native smoke test selects 1440p120 on dynamic SDKs and checks the
+debug bit and a shared texture after deleting the upload context.
+
+One fixed window at the selected dimensions
 (3.3 to 4.6 Core, or a Compatibility context up to 4.6; the requested version and profile are
 passed to EGL unchanged),
 RGBA8 double buffering, config-checked depth/stencil and interval 0 or 1.
@@ -245,7 +259,7 @@ reject invalid profiles, check HFR metadata and preserve legacy receipt verifica
 Keyboard/IME hooks exist upstream but are omitted here (their dialog, service
 and presentation contract has not been qualified with G19). No mouse, audio,
 software window surface, SDL_Renderer, dynamic GL loading, resize, multiple
-windows/contexts, context sharing, high DPI, HDMI-mode change or suspend/resume
+windows, additional contexts beyond the upload pair, high DPI, HDMI-mode change or suspend/resume
 coverage is claimed. PS5 joystick hotplug/multi-user edge cases remain
 hardware-unqualified. No new graphics device-loss recovery is supplied; failed EGL
 cleanup retains resources rather than freeing anything still current. Hardware
