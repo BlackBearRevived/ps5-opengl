@@ -146,6 +146,17 @@ static unsigned callbacks, failure, error, flips;
 #define ps5_valid_display(display, init) ((display) == 1)
 #define ps5_set_error(e) (error = (e))
 #define hud_run(...) abort()
+#define ST_INVALIDATE_FB_STATE (1 << 4)
+static unsigned invalidations;
+static inline void st_context_invalidate_state(struct st_context *context, unsigned flags)
+{
+   assert(context == &st && flags == ST_INVALIDATE_FB_STATE);
+   assert(surface.window && !failure);
+   ++invalidations;
+   assert(surface.drawable.stamp == invalidations);
+   assert(surface.buffer_index == (invalidations & 1));
+}
+
 static void ps5_before_swap_flush(void *data)
 {
    assert(data == &surface);
@@ -255,6 +266,7 @@ static void swaps(void)
       attempts += failure != 1;
       successes += !failure;
       assert(surface.buffer_index == (index ^ !failure));
+      assert(invalidations == successes);
       assert(surface.drawable.stamp == successes && callbacks == i + 1 && flips == attempts);
       if (surface.swap_interval)
          assert(visible == i + 10 && !ps5_inflight_count && blocking > waits);
@@ -267,6 +279,7 @@ static void swaps(void)
    surface.swap_interval = 0;
    write_pending(99);
    assert(eglSwapBuffers(1, &surface) && visible == 99 && callbacks == 100000);
+   assert(invalidations == successes);
    assert(!ps5_inflight_count && !ps5_deferred.owner);
    balanced();
 }
