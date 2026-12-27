@@ -66,12 +66,25 @@ static GLuint compile(GLenum type, const char *source, int positive)
    return shader;
 }
 
-static GLuint program(const char *vs, const char *fs, const char *cs)
+struct stages {
+   const char *vs, *tcs, *tes, *gs, *fs, *cs;
+};
+
+static GLuint program(struct stages stages)
 {
+   const struct { GLenum type; const char *text; } shaders[] = {
+      {GL_VERTEX_SHADER, stages.vs},
+      {GL_TESS_CONTROL_SHADER, stages.tcs},
+      {GL_TESS_EVALUATION_SHADER, stages.tes},
+      {GL_GEOMETRY_SHADER, stages.gs},
+      {GL_FRAGMENT_SHADER, stages.fs},
+      {GL_COMPUTE_SHADER, stages.cs},
+   };
    GLuint p = glCreateProgram();
-   for (int i = 0; i < (cs ? 1 : 2); ++i) {
-      GLuint sh = compile(cs ? GL_COMPUTE_SHADER : i ? GL_FRAGMENT_SHADER : GL_VERTEX_SHADER,
-                          cs ? cs : i ? fs : vs, 1);
+   for (unsigned i = 0; i < sizeof(shaders) / sizeof(shaders[0]); ++i) {
+      if (!shaders[i].text)
+         continue;
+      GLuint sh = compile(shaders[i].type, shaders[i].text, 1);
       if (!sh) {
          glDeleteProgram(p);
          return 0;
@@ -126,7 +139,17 @@ static int depth(GLenum type, GLuint tex, unsigned unit)
    return 1;
 }
 
-static int graphics(int vertex, int bias)
+#define CONTROL                                                                               \
+   "layout(vertices=3) out; void main(){"                                                      \
+   "gl_out[gl_InvocationID].gl_Position=gl_in[gl_InvocationID].gl_Position;"                    \
+   "if(gl_InvocationID==0){gl_TessLevelOuter[0]=1;gl_TessLevelOuter[1]=1;"                      \
+   "gl_TessLevelOuter[2]=1;gl_TessLevelInner[0]=1;}"
+#define EVAL                                                                                  \
+   "layout(triangles,equal_spacing,ccw) in; flat out vec4 value; void main(){"                 \
+   "gl_Position=gl_in[0].gl_Position*gl_TessCoord.x+gl_in[1].gl_Position*gl_TessCoord.y+"       \
+   "gl_in[2].gl_Position*gl_TessCoord.z;"
+
+static int graphics(GLenum stage, int bias)
 {
    const char *basic = HEADER POSITION "}";
    const char *vs = HEADER SAMPLERS LEVEL_TEST
@@ -140,7 +163,44 @@ static int graphics(int vertex, int bias)
       "color=vec4(texture(a, vec4(p,1,.35),level),"
       "textureOffset(a, vec4(p,1,.65),ivec2(1,0),level),"
       "texture(ca, vec4(2.*p-1.,1,1),.35,level),texture(a,vec4(p,0,.65),level));}";
-   GLuint p = program(vertex ? vs : basic, vertex ? pass : bias ? biased : normal, NULL);
+   struct stages shaders = {.vs = basic, .fs = pass};
+   const char *name;
+   switch (stage) {
+   case GL_VERTEX_SHADER:
+      name = "vs";
+      shaders.vs = vs;
+      break;
+   case GL_FRAGMENT_SHADER:
+      name = "fs";
+      shaders.fs = bias ? biased : normal;
+      break;
+   case GL_TESS_CONTROL_SHADER:
+      name = "tcs";
+      shaders.tcs = HEADER SAMPLERS LEVEL_TEST
+         "uniform float level; out vec4 sampled[];" CONTROL
+         "sampled[gl_InvocationID]=levels(level);}";
+      shaders.tes = HEADER "in vec4 sampled[];" EVAL "value=sampled[0];}";
+      break;
+   case GL_TESS_EVALUATION_SHADER:
+      name = "tes";
+      shaders.tcs = HEADER CONTROL "}";
+      shaders.tes = HEADER SAMPLERS LEVEL_TEST
+         "uniform float level;" EVAL "value=levels(level);}";
+      break;
+   case GL_GEOMETRY_SHADER:
+      name = "gs";
+      shaders.gs = HEADER SAMPLERS LEVEL_TEST
+         "uniform float level; layout(triangles) in; layout(triangle_strip,max_vertices=3) out;"
+         "flat out vec4 value; void main(){ vec4 v=levels(level);"
+         "for(int i=0;i<3;++i){ gl_Position=gl_in[i].gl_Position; value=v; EmitVertex(); }"
+         "EndPrimitive();}";
+      break;
+   default:
+      return 0;
+   }
+   if (shaders.tcs)
+      glPatchParameteri(GL_PATCH_VERTICES, 3);
+   GLuint p = program(shaders);
    CHECK(p);
    glUseProgram(p);
    GLint loc = glGetUniformLocation(p, "level");
@@ -149,10 +209,10 @@ static int graphics(int vertex, int bias)
       glUniform1f(loc, (float)level);
       glClearColor(.5f, .5f, .5f, .5f);
       glClear(GL_COLOR_BUFFER_BIT);
-      glDrawArrays(GL_TRIANGLES, 0, 3);
+      glDrawArrays(shaders.tcs ? GL_PATCHES : GL_TRIANGLES, 0, 3);
       GLubyte pixel[4] = {0};
       glReadPixels(1, 1, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
-      log_row("stage=%s bias=%d level=%d pixel=%u,%u,%u,%u", vertex ? "vs" : "fs", bias,
+      log_row("stage=%s bias=%d level=%d pixel=%u,%u,%u,%u", name, bias,
               level, pixel[0], pixel[1], pixel[2], pixel[3]);
       CHECK(!glGetError());
       CHECK(pixel[0] == (level > 0 ? 255 : 0) && pixel[1] == (level == 2 ? 255 : 0) &&
@@ -168,7 +228,7 @@ static int compute(void)
    const char *cs = HEADER SAMPLERS LEVEL_TEST
       "layout(local_size_x=1) in; layout(std430,binding=0) buffer Output {vec4 colors[];};"
       "void main(){uint n=gl_GlobalInvocationID.x; colors[n]=levels(float(n));}";
-   GLuint p = program(NULL, NULL, cs), buf;
+   GLuint p = program((struct stages){.cs = cs}), buf;
    CHECK(p);
    glUseProgram(p);
    glGenBuffers(1, &buf);
@@ -235,9 +295,12 @@ static int test(EGLDisplay d)
    CHECK(depth(GL_TEXTURE_2D_ARRAY, textures[0], 0));
    CHECK(depth(GL_TEXTURE_CUBE_MAP, textures[1], 1));
    CHECK(depth(GL_TEXTURE_CUBE_MAP_ARRAY, textures[2], 2));
-   int ok = graphics(0, 0);
-   ok &= graphics(1, 0);
-   ok &= graphics(0, 1);
+   int ok = graphics(GL_FRAGMENT_SHADER, 0);
+   ok &= graphics(GL_VERTEX_SHADER, 0);
+   ok &= graphics(GL_FRAGMENT_SHADER, 1);
+   ok &= graphics(GL_TESS_CONTROL_SHADER, 0);
+   ok &= graphics(GL_TESS_EVALUATION_SHADER, 0);
+   ok &= graphics(GL_GEOMETRY_SHADER, 0);
    ok &= compute();
    glUseProgram(0);
    glDeleteVertexArrays(1, &vao);
