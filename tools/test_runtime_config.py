@@ -33,16 +33,29 @@ class RuntimeConfigTest(unittest.TestCase):
                           .replace("$(nproc)", str(os.cpu_count() or 1))
                        for arg in command[:-1]]
             command += ["--eval=probe:;@echo $(PS5_OPENGL_RUNTIME_DEFINES)", "probe"]
-            for enabled in (None, "0", "1", "0"):
-                environment = dict(os.environ, PS5_MULTIDRAW_BATCH="0")
-                environment.pop("PS5_DEFERRED_DRAW_BATCH", None)
-                environment.pop("PS5_GPU_PRESENT_BATCH", None)
-                if enabled is not None:
-                    environment["PS5_DEFERRED_DRAW_BATCH"] = enabled
-                output = subprocess.check_output(command, text=True, env=environment)
-                self.assertEqual(output.split(), ["-DPS5_NATIVE_TITLE_RUNTIME=1", "-DPS5_FRAME_SUSPEND=1",
-                    "-DPS5_DRAW_PROFILE=1"] +
-                    (["-DPS5_GPU_PRESENT_BATCH=1", "-DPS5_MULTIDRAW_BATCH=1", "-DPS5_DEFERRED_DRAW_BATCH=1"] if enabled != "0" else []))
+            # A caller may have exported a display mode, instrumentation or
+            # MAKEFLAGS for an SDK build. Probe only the requested settings.
+            profiles = (
+                {},
+                {"PS5_SCANOUT_FPS": "60", "PS5_SCANOUT_HEIGHT": "1080"},
+                {"PS5_SCANOUT_FPS": "120", "PS5_SCANOUT_HEIGHT": "2160",
+                 "PS5_DYNAMIC_SCANOUT": "1"},
+            )
+            for profile in profiles:
+                for enabled in (None, "0", "1", "0"):
+                    with self.subTest(profile=profile, deferred=enabled):
+                        environment = {"PATH": os.environ.get("PATH", os.defpath),
+                                       "PS5_MULTIDRAW_BATCH": "0", **profile}
+                        if enabled is not None:
+                            environment["PS5_DEFERRED_DRAW_BATCH"] = enabled
+                        output = subprocess.check_output(command, text=True, env=environment)
+                        expected = ["-DPS5_NATIVE_TITLE_RUNTIME=1", "-DPS5_FRAME_SUSPEND=1"]
+                        expected.extend(f"-D{k}={v}" for k, v in profile.items())
+                        expected.append("-DPS5_DRAW_PROFILE=1")
+                        if enabled != "0":
+                            expected.extend(["-DPS5_GPU_PRESENT_BATCH=1", "-DPS5_MULTIDRAW_BATCH=1",
+                                             "-DPS5_DEFERRED_DRAW_BATCH=1"])
+                        self.assertEqual(output.split(), expected)
 
     def test_frozen_sdk(self):
         root = Path(__file__).resolve().parents[1]
