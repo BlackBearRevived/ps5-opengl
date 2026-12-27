@@ -4,11 +4,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Exercise the diagnostic session routing independently of the PS5 SDK."""
+import importlib
 import json
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import cts_inventory
 
@@ -16,6 +18,61 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class NativeWindowTest(unittest.TestCase):
+    def test_independent_result_checks(self):
+        checker = importlib.import_module("check-cts-native-window")
+        pin = json.loads(cts_inventory.INVENTORY.read_text())
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp)
+            inventory = run / "test-pin.json"
+            (run / "plan").mkdir()
+            plan, log = [], []
+            for item in pin["sessions"]:
+                plan.append('<TestRun FileName="{}" CmdLine="{}"/>'.format(
+                    item["log"], item["command_line"]))
+                i = item["index"]
+                if not 3 <= i <= 6:
+                    continue
+                count = item["cases"]
+                cases = [f"case.{i}.{j}" for j in range(count)]
+                listing = run / item["command_line"].split()[0].split("=", 1)[1]
+                listing.parent.mkdir(parents=True, exist_ok=True)
+                listing.write_text("\n".join(cases) + "\n")
+                item["cases_sha256"] = cts_inventory.digest(cases)
+                qpa = run / ("native-" + item["log"])
+                status = run / (qpa.name + ".status")
+                status.write_text(f"complete=1 executed={count} passed={count} failed=0 "
+                                  "not_supported=0 warnings=0 waived=0 device_lost=0 seconds=1.0\n")
+                qpa.write_text('#sessionInfo commandLineParameters "--deqp-surface-type=window '
+                               '--deqp-gl-config-id=1 --deqp-surface-width=1920 --deqp-surface-height=1080"\n'
+                               + "".join(f"#beginTestCaseResult {name}\n"
+                                         '<Result StatusCode="Pass">Pass</Result>\n'
+                                         "#endTestCaseResult\n" for name in cases))
+                log += [checker.PREFIX + f"session={i}",
+                        checker.PREFIX + "window config=1 size=1920x1080 double=1 gl=4.5"]
+            (run / "plan/cts-run-summary.xml").write_text("<Plan>" + "".join(plan) + "</Plan>")
+            inventory.write_text(json.dumps(pin))
+            stdout = run / "stdout.txt"
+            stdout.write_text("\n".join(log))
+            with mock.patch.object(cts_inventory, "INVENTORY", inventory):
+                report = checker.check(run, run)
+                self.assertEqual(sum(len(row["passed"]) for row in report["sessions"]), 22)
+                for path, old, new in ((stdout, "double=1", "double=0"),
+                                       (stdout, "session=4", "session=3"),
+                                       (qpa, "type=window", "type=pbuffer"),
+                                       (qpa, "case.6.1", "case.6.0"),
+                                       (qpa, 'StatusCode="Pass"', 'StatusCode="Fail"'),
+                                       (status, "passed=8", "passed=7"),
+                                       (listing, "case.6.1", "unknown")):
+                    saved = path.read_text()
+                    self.assertIn(old, saved)
+                    path.write_text(saved.replace(old, new, 1))
+                    with self.assertRaises(ValueError):
+                        checker.check(run, run)
+                    path.write_text(saved)
+                (run / "official.qpa").touch()
+                with self.assertRaises(ValueError):
+                    checker.check(run, run)
+
     def test_session_routing(self):
         source = (ROOT / "conformance/vk-gl-cts/external/openglcts/modules/ps5/glcPS5Main.cpp").read_text()
         helpers = source[source.index("struct Control {"):source.index("void klog(")]
