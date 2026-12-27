@@ -189,6 +189,41 @@ failure, a recorded crash and a NotSupported result without a rule. A changed
 driver needs a new complete run. The second launch is the supplementary run of
 the cases that insist on a window surface.
 
+### Independent native window check
+
+Run the same four context-creation groups separately on a dynamic SDK at
+its default 1080p60. Use the managed console procedure, a new run name and
+the same frozen executable. The extra control file settings are
+
+```ini
+mode=sessions
+first=3
+last=6
+only_caselists=0
+env=PS5_CTS_NATIVE_WINDOW=1
+```
+
+Omit `PS5_CTS_OFFSCREEN_WINDOW`. The runner rejects mixed modes, other
+session ranges and reused plans. It copies each session's arguments, selects
+window-capable config 1 and requests a 1920×1080 window. Contexts that
+explicitly request an offscreen surface, such as auxiliary sharing contexts,
+still get a pbuffer. For a window request the adapter calls
+`eglCreateWindowSurface` and verifies the config, size and `GL_DOUBLEBUFFER`.
+This checks context creation and the test operations. Use the
+[window matrix](window-stability.md) for presentation and pacing.
+
+Retrieve the plan, `stdout.txt`, four `native-*.qpa` logs and their status
+files. Check all 22 cases against the unmodified release lists.
+
+```sh
+python3 tools/check-cts-native-window.py build/cts-runs/<native-run> \
+    --mustpass <app-dist-dir>
+```
+
+Config 1 advertises `EGL_NON_CONFORMANT_CONFIG`. Preserve this diagnostic
+report separately from the official export and the offscreen supplementary
+run. Keep all original primary exclusions in their original sessions.
+
 ## Reporting and public evidence
 
 Report exact identities, selection, ordered results, rendering/ownership,

@@ -23,7 +23,10 @@ The adapter queries actual default-framebuffer bits/samples, checks them against
 EGL, and rejects unsupported surface/config requests rather than substituting
 a fixed target description. It provides pbuffer contexts; with
 `PS5_CTS_OFFSCREEN_WINDOW=1` a case that insists on a window surface gets the
-same offscreen surface. This is not a completed Khronos submission port.
+same offscreen surface. The independent
+[native window check](../../docs/testing.md#independent-native-window-check)
+uses the display configuration for context creation and separate log names.
+These diagnostics do not constitute a Khronos submission.
 
 Built with `PS5_CTS_RUNNER=1`, the application runs the sessions of
 `cts-runner --type=gl46` under the control of `tools/cts-console-run.sh`; see the
