@@ -8,7 +8,7 @@ mkdir -p "$out"
 unset MESA_GL_VERSION_OVERRIDE MESA_GLSL_VERSION_OVERRIDE MESA_EXTENSION_OVERRIDE
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 export LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true
-for gate in regressions framebuffers condition indirect; do
+for gate in regressions framebuffers condition indirect shadow; do
     "${CC:-cc}" -std=c11 -O2 -Wall -Wextra -Werror -DHOST_TEST \
         "$root/tests/ps5/egl_public_gl46_$gate.c" -lEGL -lGL -o "$out/$gate"
     "$out/$gate" | tee "$out/$gate.log"
@@ -17,3 +17,4 @@ grep -Fxq '[ps5-gl-regression] cleanup=1 result=PASS' "$out/regressions.log"
 grep -Fxq '[ps5-fbo] PASS' "$out/framebuffers.log"
 grep -Fxq '[ps5-condition] result=PASS' "$out/condition.log"
 grep -Fxq '[ps5-indirect] result=PASS' "$out/indirect.log"
+grep -Fxq '[ps5-shadow] result=PASS' "$out/shadow.log"

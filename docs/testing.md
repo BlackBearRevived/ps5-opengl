@@ -26,7 +26,8 @@ rejection. Mocked queue/cache operations do not establish GPU execution or
 cache coherence. Uniform per-sample data does not establish independent MSAA
 sample isolation.
 
-`test-regressions` runs the public regression and framebuffer programs on a
+`test-regressions` runs the public GL, framebuffer, conditional rendering,
+indirect drawing and [shadow texture](texture-shadow-lod.md) programs on a
 surfaceless llvmpipe pbuffer. The host uses OpenGL 4.5 with
 `GL_ARB_indirect_parameters` and removes inherited version overrides.
 A missing extension or a failed pixel or timer check fails the job.

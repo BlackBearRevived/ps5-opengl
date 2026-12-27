@@ -1,0 +1,279 @@
+{
+  "utc": "02:38:24Z",
+  "app_source": "5c13bc7df65855e9a6fd78d5085f602c26bbd1c5",
+  "sdk_source": "5c13bc7df65855e9a6fd78d5085f602c26bbd1c5",
+  "sdk_manifest_sha256": "9131bd986a8a066b0f87be963457e012b3f01849e9d570b9e9717440f86ba34e",
+  "eboot_sha256": "5ca1da86dd966d69c6552298b682e41c4b6dbd79cb09d728859dd7ce0c746213",
+  "log_sha256": "8180e7ffb825fe6c21c215f0c855bae38b70c53e2c94a353ca9a6d94bb47453d",
+  "date_utc": "2026-12-27",
+  "firmware": "6.02",
+  "renderer": "PS5 AGC",
+  "extension": "GL_EXT_texture_shadow_lod",
+  "negative_shaders_rejected": 4,
+  "rgba8_or_compute_vec4_levels_0_1_2": {
+    "fs": [
+      [
+        0,
+        0,
+        0,
+        255
+      ],
+      [
+        255,
+        0,
+        255,
+        0
+      ],
+      [
+        255,
+        255,
+        255,
+        255
+      ]
+    ],
+    "vs": [
+      [
+        0,
+        0,
+        0,
+        255
+      ],
+      [
+        255,
+        0,
+        255,
+        0
+      ],
+      [
+        255,
+        255,
+        255,
+        255
+      ]
+    ],
+    "fs-bias": [
+      [
+        0,
+        0,
+        0,
+        255
+      ],
+      [
+        255,
+        0,
+        255,
+        0
+      ],
+      [
+        255,
+        255,
+        255,
+        0
+      ]
+    ],
+    "tcs": [
+      [
+        0,
+        0,
+        0,
+        255
+      ],
+      [
+        255,
+        0,
+        255,
+        0
+      ],
+      [
+        255,
+        255,
+        255,
+        255
+      ]
+    ],
+    "tes": [
+      [
+        0,
+        0,
+        0,
+        255
+      ],
+      [
+        255,
+        0,
+        255,
+        0
+      ],
+      [
+        255,
+        255,
+        255,
+        255
+      ]
+    ],
+    "gs": [
+      [
+        0,
+        0,
+        0,
+        255
+      ],
+      [
+        255,
+        0,
+        255,
+        0
+      ],
+      [
+        255,
+        255,
+        255,
+        255
+      ]
+    ],
+    "cs": [
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    ]
+  },
+  "tested_source_tree": "ccc1c7f3fce119e29b357828d870689e68995104",
+  "focused_cts": {
+    "source": "5c13bc7df65855e9a6fd78d5085f602c26bbd1c5",
+    "eboot_sha256": "d53be64fa0447587f713c1e180d2a6c3ebe6dce54b63aaa33b3f6b307ee67a26",
+    "cts_release": "opengl-cts-4.6.8.1",
+    "firmware": "6.02",
+    "date_utc": "2026-12-27",
+    "sessions": [
+      {
+        "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+        "case_list_sha256": "768b5896d427225c0197b9f228080b1b0af75a43f90ca832d97110d49b3a36ac",
+        "raw_log_sha256": "68eec628cd75807b2298607ca9e8e982add93c901fcd9757ab4ed0276830a243",
+        "counts": {
+          "Pass": 201,
+          "CompatibilityWarning": 1,
+          "NotSupported": 27
+        }
+      },
+      {
+        "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+        "case_list_sha256": "5cf06f99603452671f0e35222ae16c50ca6ef864fa51b1dab86bf1a1238bf2c5",
+        "raw_log_sha256": "6de058c9e43a8317b7af06a804733afe7a7ecb8afab90f1435a5fae9c1c701a7",
+        "counts": {
+          "Pass": 111,
+          "CompatibilityWarning": 1,
+          "NotSupported": 27
+        }
+      },
+      {
+        "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+        "case_list_sha256": "5cf06f99603452671f0e35222ae16c50ca6ef864fa51b1dab86bf1a1238bf2c5",
+        "raw_log_sha256": "02acad4812bd5e3158b700eaf42faed2cdc1deaf80a72c6946ec2ff7eda849f7",
+        "counts": {
+          "Pass": 111,
+          "CompatibilityWarning": 1,
+          "NotSupported": 27
+        }
+      },
+      {
+        "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+        "case_list_sha256": "5cf06f99603452671f0e35222ae16c50ca6ef864fa51b1dab86bf1a1238bf2c5",
+        "raw_log_sha256": "59365ac86220d310b87306dd8bf376c06ea1c04eb58dfa918aee4408741c9328",
+        "counts": {
+          "Pass": 111,
+          "CompatibilityWarning": 1,
+          "NotSupported": 27
+        }
+      }
+    ],
+    "comparison": [
+      {
+        "group": "compute_shader",
+        "before": "Pass",
+        "after": "Pass",
+        "cases": 2
+      },
+      {
+        "group": "conditional_render_inverted",
+        "before": "Pass",
+        "after": "Pass",
+        "cases": 8
+      },
+      {
+        "group": "direct_state_access",
+        "before": "CompatibilityWarning",
+        "after": "CompatibilityWarning",
+        "cases": 4
+      },
+      {
+        "group": "direct_state_access",
+        "before": "Pass",
+        "after": "Pass",
+        "cases": 4
+      },
+      {
+        "group": "draw_indirect",
+        "before": "Pass",
+        "after": "Pass",
+        "cases": 70
+      },
+      {
+        "group": "draw_indirect_43",
+        "before": "Pass",
+        "after": "Pass",
+        "cases": 2
+      },
+      {
+        "group": "ext_texture_shadow_lod",
+        "before": "NotSupported",
+        "after": "Pass",
+        "cases": 60
+      },
+      {
+        "group": "indirect_parameters_tests",
+        "before": "Pass",
+        "after": "Pass",
+        "cases": 3
+      },
+      {
+        "group": "negative_texture_lookup_functions_with_bias_tests",
+        "before": "NotSupported",
+        "after": "NotSupported",
+        "cases": 108
+      },
+      {
+        "group": "negative_texture_lookup_functions_with_bias_tests",
+        "before": "NotSupported",
+        "after": "Pass",
+        "cases": 12
+      },
+      {
+        "group": "negative_texture_lookup_functions_with_bias_tests",
+        "before": "Pass",
+        "after": "Pass",
+        "cases": 360
+      },
+      {
+        "group": "shader_draw_parameters_tests",
+        "before": "Pass",
+        "after": "Pass",
+        "cases": 13
+      }
+    ]
+  }
+}
