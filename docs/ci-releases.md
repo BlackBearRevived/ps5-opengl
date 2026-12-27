@@ -63,6 +63,7 @@ showcase packages and their checksum files in a single ZIP for download:
 
 - `ps5-opengl-sdk-<version>.tar.gz`
 - `ps5-opengl-sdk-<version>.tar.gz.sha256`
+- `ps5-opengl-sdl2-<version>.tar.gz` and its `.sha256` file (optional)
 - `ps5-opengl-showcase-<version>-PPSA99005.zip`
 - `ps5-opengl-showcase-<version>-PPSA99005.zip.sha256`
 - `ps5-opengl-showcase-<version>-PPSA99005.pkg`
@@ -148,3 +149,32 @@ Frozen releases such as [SDK 0.2.0](release-g62.md) use `sdk-*` tags and
 preverified assets rather than this fresh-build workflow. Their archives retain
 their original runtime/build provenance and exact-binary acceptance.
 A source push or CI pass does not replace those downloads or qualify a new binary.
+
+## Optional SDL2 companion
+
+Use the SDL2 archive with the same version and profile as your graphics
+SDK. CI builds both from the same checkout, tests the real SDL adapter
+against a host EGL double, and links relocated CMake and pkg-config consumers.
+Verify both downloads before use. From the directory containing the downloads,
+with the graphics SDK extracted and PS5_OPENGL_PREFIX set as above, run
+
+```sh
+version=1.2.3 # replace with the exact SDK version, including any profile suffix
+name=ps5-opengl-sdl2-$version
+sha256sum --check "$name.tar.gz.sha256"
+tar -xzf "$name.tar.gz"
+(cd "$name" && sha256sum --check SHA256SUMS)
+(cd "$name/sdl2" && sha256sum --check manifest.sha256)
+python3 - "$name/provenance.json" "$PS5_OPENGL_PREFIX" <<'PY'
+import hashlib, json, pathlib, sys
+receipt = json.loads(pathlib.Path(sys.argv[1]).read_text())
+manifest = pathlib.Path(sys.argv[2]) / "manifest.sha256"
+if receipt["sdk_manifest_sha256"] != hashlib.sha256(manifest.read_bytes()).hexdigest():
+    raise SystemExit("SDL2 companion and SDK do not match")
+PY
+export CMAKE_PREFIX_PATH="$PWD/$name/sdl2:$PS5_OPENGL_PREFIX"
+export PKG_CONFIG_LIBDIR="$PWD/$name/sdl2/lib/pkgconfig:$PS5_OPENGL_PREFIX/lib/pkgconfig"
+```
+
+The companion contains its own source archives, license files and build
+receipt. Hardware validation applies only to the tested binaries.
