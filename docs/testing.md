@@ -213,6 +213,14 @@ for the base and binds the same surface when switching among the four
 sharing contexts. Each has its own EGL context. The last user destroys
 the surface. Check the per-context config, size and `GL_DOUBLEBUFFER`
 observations and the four `reused=1` entries in session 4.
+
+The release runner enables termination on device loss by default. This
+makes the base context request loss notification. The four peers parse
+the command line directly and leave the reset strategy unspecified.
+The adapter inherits the parent strategy only for an unspecified request,
+including for pbuffers. An explicit conflicting request still reaches
+EGL and fails with `EGL_BAD_MATCH`. Check for `reset=lose` on all five contexts.
+
 This checks context creation and the test operations. Use the
 [window matrix](window-stability.md) for presentation and pacing.
 

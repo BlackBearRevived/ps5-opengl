@@ -50,9 +50,10 @@ class NativeWindowTest(unittest.TestCase):
                 log.append(checker.PREFIX + f"session={i}")
                 window = checker.PREFIX + "window config=1 size=1920x1080 double=1 gl="
                 if i == 4:
-                    log += [window + "4.0 reused=0"] + [window + "4.0 reused=1"] * 4
+                    log += [window + "4.0 reused=0 reset=lose"]
+                    log += [window + "4.0 reused=1 reset=lose"] * 4
                 else:
-                    log.append(window + "4.5 reused=0")
+                    log.append(window + "4.5 reused=0 reset=default")
             (run / "plan/cts-run-summary.xml").write_text("<Plan>" + "".join(plan) + "</Plan>")
             inventory.write_text(json.dumps(pin))
             stdout = run / "stdout.txt"
@@ -65,6 +66,8 @@ class NativeWindowTest(unittest.TestCase):
                                        (stdout, "4.0 reused=1", "4.0 reused=0"),
                                        (stdout, "4.0 reused=0", "4.5 reused=0"),
                                        (stdout, "4.0 reused=1", "4.0"),
+                                       (stdout, "reused=1 reset=lose", "reused=1 reset=none"),
+                                       (stdout, "reused=1 reset=lose", "reused=1 reset=default"),
                                        (qpa, "type=window", "type=pbuffer"),
                                        (qpa, "case.6.1", "case.6.0"),
                                        (qpa, 'StatusCode="Pass"', 'StatusCode="Fail"'),
@@ -91,6 +94,13 @@ using EGLConfig = int;
 using EGLDisplay = int;
 using EGLSurface = int;
 constexpr int EGL_NO_SURFACE = 0;
+namespace glu {
+enum ResetNotificationStrategy {
+    RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED,
+    RESET_NOTIFICATION_STRATEGY_NO_RESET_NOTIFICATION,
+    RESET_NOTIFICATION_STRATEGY_LOSE_CONTEXT_ON_RESET,
+};
+}
 namespace tcu {
 struct ResourceError : std::runtime_error { using std::runtime_error::runtime_error; };
 struct NotSupportedError : std::runtime_error { using std::runtime_error::runtime_error; };
@@ -109,6 +119,15 @@ void eglDestroySurface(int d, int s) {
 }
 """ + owner + r"""
 int main() {
+    using namespace glu;
+    auto unspecified = RESET_NOTIFICATION_STRATEGY_NOT_SPECIFIED;
+    for (auto parent : {unspecified, RESET_NOTIFICATION_STRATEGY_NO_RESET_NOTIFICATION,
+                        RESET_NOTIFICATION_STRATEGY_LOSE_CONTEXT_ON_RESET}) {
+        assert(resolveResetStrategy(unspecified, parent) == parent);
+        for (auto request : {RESET_NOTIFICATION_STRATEGY_NO_RESET_NOTIFICATION,
+                             RESET_NOTIFICATION_STRATEGY_LOSE_CONTEXT_ON_RESET})
+            assert(resolveResetStrategy(request, parent) == request);
+    }
     deny = true;
     try { WindowSurface::acquire(1, 2, nullptr); assert(false); }
     catch (const tcu::ResourceError &) {}
