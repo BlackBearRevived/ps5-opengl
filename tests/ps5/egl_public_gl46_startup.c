@@ -2,7 +2,6 @@
 // Fresh EGL contexts and an application-owned, empty directory for each cold/warm pair.
 #define _POSIX_C_SOURCE 200809L
 #define GL_GLEXT_PROTOTYPES 1
-#include <dirent.h>
 #include <errno.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -19,7 +18,7 @@
    printf("[ps5-startup] FAIL line=%d %s egl=%x gl=%x\n", __LINE__, #expr, eglGetError(),     \
           eglGetCurrentContext() ? glGetError() : 0); goto done; } } while (0)
 
-enum { Size = 256, Words = 4096, Frames = 32, Pairs = 3 };
+enum { Size = 256, Words = 4096, Frames = 32, Pairs = 3, CacheSlots = 1024, SlotBytes = 65536 };
 
 static uint64_t now(void)
 {
@@ -29,48 +28,34 @@ static uint64_t now(void)
 
 static int scan(const char *dir, int cleanup, unsigned *files, uint64_t *bytes)
 {
-   DIR *d = opendir(dir);
-   if (!d) {
-      printf("[ps5-startup] FAIL opendir errno=%d cleanup=%d\n", errno, cleanup);
-      return 0;
-   }
-   int ok = 1;
+   /* The title can access its own files on /download0, but enumeration can
+    * fail with EPERM. Bound the test cache and check every possible name
+    * outside the timed intervals. rmdir also checks for stray files. */
    *files = 0;
    *bytes = 0;
-   for (;;) {
-      errno = 0;
-      struct dirent *e = readdir(d);
-      if (!e) {
-         if (errno) {
-            printf("[ps5-startup] FAIL readdir errno=%d cleanup=%d\n", errno, cleanup);
-            ok = 0;
-         }
-         break;
+   for (unsigned slot = 0; slot < CacheSlots; ++slot) {
+      char path[160];
+      int n = snprintf(path, sizeof(path), "%s/%03x.bin", dir, slot);
+      if (n <= 0 || (size_t)n >= sizeof(path)) return 0;
+      struct stat st;
+      if (stat(path, &st)) {
+         if (errno == ENOENT) continue;
+         printf("[ps5-startup] FAIL stat slot=%u errno=%d cleanup=%d\n", slot, errno, cleanup);
+         return 0;
       }
-      if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
-      char path[512];
-      struct stat st = {0};
-      int n = snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
-      if (n <= 0 || (size_t)n >= sizeof(path) || stat(path, &st) || !S_ISREG(st.st_mode) ||
-          st.st_size <= 0 || st.st_size > 65536) {
-         printf("[ps5-startup] FAIL stat errno=%d name=%.64s mode=%o size=%" PRId64 " cleanup=%d\n",
-                errno, e->d_name, (unsigned)st.st_mode, (int64_t)st.st_size, cleanup);
-         ok = 0;
-         break;
+      if (!S_ISREG(st.st_mode) || st.st_size <= 0 || st.st_size > SlotBytes) {
+         printf("[ps5-startup] FAIL slot=%u mode=%o size=%" PRId64 "\n",
+                slot, (unsigned)st.st_mode, (int64_t)st.st_size);
+         return 0;
       }
       if (cleanup && unlink(path)) {
-         printf("[ps5-startup] FAIL unlink errno=%d\n", errno);
-         ok = 0;
-         break;
+         printf("[ps5-startup] FAIL unlink slot=%u errno=%d\n", slot, errno);
+         return 0;
       }
       ++*files;
       *bytes += st.st_size;
    }
-   if (closedir(d)) {
-      printf("[ps5-startup] FAIL closedir errno=%d\n", errno);
-      ok = 0;
-   }
-   return ok;
+   return 1;
 }
 
 static GLuint build(GLenum stage, const char *source, const char *fs, int geometry)
@@ -216,7 +201,9 @@ done:
 
 int main(void)
 {
-   int ok = 1;
+   char budget[32];
+   snprintf(budget, sizeof(budget), "%u", (unsigned)CacheSlots * SlotBytes);
+   int ok = !setenv("PS5_SHADER_CACHE_MAX_BYTES", budget, 1);
    for (unsigned i = 0; i < Pairs && ok; ++i) {
 #ifdef HOST_TEST
       const char *root = "/tmp";
