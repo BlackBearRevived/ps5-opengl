@@ -33,8 +33,12 @@ def check(text):
         name = tag[0].removeprefix("path=") if tag else ""
         if name not in PATHS or name in paths or tag != ["path=" + name]:
             raise ValueError("unexpected or repeated transfer path")
-        p = fields(line, ("presents", "calls", "bytes", "ns", "peak_ns", "peak_frame_ns"), 2)
-        if (p["presents"] or p["peak_frame_ns"] or not p["calls"] or
+        p = fields(line, ("presents", "calls", "bytes", "ns", "peak_ns", "peak_frame_ns",
+                          "peak_frame_calls", "peak_frame_bytes", "retired_batches",
+                          "peak_frame_batches"), 2)
+        if (p["presents"] or any(v for k, v in p.items() if k.startswith("peak_frame_")) or
+                not p["calls"] or
+                (name != "texture-sync" and p["retired_batches"]) or
                 not p["peak_ns"] <= p["ns"] <= p["peak_ns"] * p["calls"]):
             raise ValueError("invalid offscreen path totals")
         paths[name] = p

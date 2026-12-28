@@ -18,8 +18,9 @@ enum ps5_transfer_path {
 };
 
 struct ps5_transfer_totals {
-   uint64_t calls, bytes, ns, peak_ns;
-   uint64_t previous_ns, peak_frame_ns;
+   uint64_t calls, bytes, ns, peak_ns, retired_batches;
+   uint64_t previous_calls, previous_bytes, previous_ns, previous_batches;
+   uint64_t peak_frame_calls, peak_frame_bytes, peak_frame_ns, peak_frame_batches;
 };
 
 static struct ps5_transfer_totals ps5_transfers[PS5_XFER_PATH_COUNT];
@@ -39,7 +40,26 @@ ps5_transfer_cost(enum ps5_transfer_path path, uint64_t bytes, int64_t start)
                                                      __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {}
 }
 
+static inline void
+ps5_transfer_sync_cost(int64_t start, uint64_t retired)
+{
+   if (retired)
+      __atomic_fetch_add(&ps5_transfers[PS5_XFER_TEXTURE_SYNC].retired_batches,
+                         retired, __ATOMIC_RELAXED);
+   ps5_transfer_cost(PS5_XFER_TEXTURE_SYNC, 0, start);
+}
+
 #ifdef PS5_GPU_PRESENT_BATCH
+static inline void
+ps5_transfer_peak(const uint64_t *total, uint64_t *previous, uint64_t *peak)
+{
+   uint64_t now = __atomic_load_n(total, __ATOMIC_RELAXED);
+   uint64_t delta = now - *previous;
+   *previous = now;
+   if (delta > __atomic_load_n(peak, __ATOMIC_RELAXED))
+      __atomic_store_n(peak, delta, __ATOMIC_RELAXED);
+}
+
 /* Serialized by the deferred queue mutex. Only window presents delimit
  * frames. Offscreen and synchronous work still contributes to totals. */
 static void
@@ -48,11 +68,11 @@ ps5_transfer_frame(void)
    __atomic_fetch_add(&ps5_transfer_frames, 1, __ATOMIC_RELAXED);
    for (unsigned i = 0; i < PS5_XFER_PATH_COUNT; ++i) {
       struct ps5_transfer_totals *p = &ps5_transfers[i];
-      uint64_t now = __atomic_load_n(&p->ns, __ATOMIC_RELAXED);
-      uint64_t delta = now - p->previous_ns;
-      p->previous_ns = now;
-      if (delta > __atomic_load_n(&p->peak_frame_ns, __ATOMIC_RELAXED))
-         __atomic_store_n(&p->peak_frame_ns, delta, __ATOMIC_RELAXED);
+      ps5_transfer_peak(&p->ns, &p->previous_ns, &p->peak_frame_ns);
+      ps5_transfer_peak(&p->calls, &p->previous_calls, &p->peak_frame_calls);
+      ps5_transfer_peak(&p->bytes, &p->previous_bytes, &p->peak_frame_bytes);
+      if (i == PS5_XFER_TEXTURE_SYNC)
+         ps5_transfer_peak(&p->retired_batches, &p->previous_batches, &p->peak_frame_batches);
    }
 }
 #endif
@@ -86,11 +106,17 @@ ps5_transfer_report(void)
          continue;
       printf("[ps5-transfer-summary] path=%s presents=%" PRIu64 " calls=%" PRIu64
              " bytes=%" PRIu64 " ns=%" PRIu64 " peak_ns=%" PRIu64
-             " peak_frame_ns=%" PRIu64 "\n",
+             " peak_frame_ns=%" PRIu64 " peak_frame_calls=%" PRIu64
+             " peak_frame_bytes=%" PRIu64 " retired_batches=%" PRIu64
+             " peak_frame_batches=%" PRIu64 "\n",
              names[i], frames, calls, __atomic_load_n(&p->bytes, __ATOMIC_RELAXED),
              __atomic_load_n(&p->ns, __ATOMIC_RELAXED),
              __atomic_load_n(&p->peak_ns, __ATOMIC_RELAXED),
-             __atomic_load_n(&p->peak_frame_ns, __ATOMIC_RELAXED));
+             __atomic_load_n(&p->peak_frame_ns, __ATOMIC_RELAXED),
+             __atomic_load_n(&p->peak_frame_calls, __ATOMIC_RELAXED),
+             __atomic_load_n(&p->peak_frame_bytes, __ATOMIC_RELAXED),
+             __atomic_load_n(&p->retired_batches, __ATOMIC_RELAXED),
+             __atomic_load_n(&p->peak_frame_batches, __ATOMIC_RELAXED));
    }
 }
 #endif

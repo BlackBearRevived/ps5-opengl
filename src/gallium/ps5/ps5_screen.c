@@ -12086,6 +12086,11 @@ ps5_draw_batch_drain_buffer(struct pipe_resource *base)
 
    struct ps5_resource *buffer = (struct ps5_resource *)base;
    simple_mtx_lock(&ps5_deferred_mutex);
+#ifdef PS5_TRANSFER_PROFILE
+   /* Sample both endpoints under the queue mutex. A ready texture
+    * requires a sync check but retires no additional batches. */
+   const uint64_t completed = ps5_completed_sequence;
+#endif
    if (buffer) {
       buffer->texture_publication_epoch = 0;
       buffer->stencil_publication_epoch = 0;
@@ -12123,11 +12128,11 @@ ps5_draw_batch_drain_buffer(struct pipe_resource *base)
       _Exit(EXIT_FAILURE);
    }
    ps5_invalidate_gpu_writes(buffer);
-   simple_mtx_unlock(&ps5_deferred_mutex);
 #ifdef PS5_TRANSFER_PROFILE
    if (texture)
-      ps5_transfer_cost(PS5_XFER_TEXTURE_SYNC, 0, start);
+      ps5_transfer_sync_cost(start, ps5_completed_sequence - completed);
 #endif
+   simple_mtx_unlock(&ps5_deferred_mutex);
 }
 
 static bool

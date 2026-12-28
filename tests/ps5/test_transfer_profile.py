@@ -26,6 +26,8 @@ int main(void)
    ps5_transfer_cost(PS5_XFER_READ_COLOR, 4096, 25);
    ps5_transfer_cost(PS5_XFER_READ_COLOR, 128, 51);
    resolve(PS5_XFER_PATH_COUNT);
+   ps5_transfer_sync_cost(now+1, 0);
+   ps5_transfer_sync_cost(now+1, 3);
 #ifdef PS5_GPU_PRESENT_BATCH
    ps5_transfer_frame();
    ps5_transfer_frame();
@@ -33,7 +35,7 @@ int main(void)
    ps5_transfer_cost(PS5_XFER_READ_COLOR, 256, 11);
    ps5_transfer_cost(PS5_XFER_STAGE_DEPTH, UINT64_C(1)<<33, 54);
    resolve(PS5_XFER_RESOLVE_GPU);
-   ps5_transfer_cost(PS5_XFER_TEXTURE_SYNC, 0, now+1);
+   ps5_transfer_sync_cost(now+1, 1);
 #ifdef PS5_GPU_PRESENT_BATCH
    ps5_transfer_frame();
 #endif
@@ -49,13 +51,15 @@ with tempfile.TemporaryDirectory() as directory:
                        input=source, text=True, check=True)
         actual = subprocess.check_output([exe], text=True, timeout=10).splitlines()
         expected = [
-            ("read-color", 3, 4480, 224, 100, 124),
-            ("stage-depth", 1, 1 << 33, 57, 57, 57),
-            ("resolve-gpu", 1, 0, 11, 11, 11),
-            ("texture-sync", 1, 0, 0, 0, 0),
+            ("read-color", 3, 4480, 224, 100, 124, 2, 4224, 0, 0),
+            ("stage-depth", 1, 1 << 33, 57, 57, 57, 1, 1 << 33, 0, 0),
+            ("resolve-gpu", 1, 0, 11, 11, 11, 1, 0, 0, 0),
+            ("texture-sync", 3, 0, 0, 0, 0, 2, 0, 4, 3),
         ]
         lines = [f"[ps5-transfer-summary] path={path} presents={3 if present else 0} calls={calls}"
                  f" bytes={size} ns={ns} peak_ns={peak} peak_frame_ns={frame if present else 0}"
-                 for path, calls, size, ns, peak, frame in expected]
+                 f" peak_frame_calls={pc if present else 0} peak_frame_bytes={pb if present else 0}"
+                 f" retired_batches={retired} peak_frame_batches={pr if present else 0}"
+                 for path, calls, size, ns, peak, frame, pc, pb, retired, pr in expected]
         assert actual == lines, actual
 print("PASS: transfer totals, 64-bit byte counts, operation peaks, present boundaries and pbuffer totals")

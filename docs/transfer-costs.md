@@ -28,8 +28,16 @@ generation that waits for a texture. Compare individual paths and use a
 whole-workload timer to measure the total. Treat GPU timings here as CPU
 submission or synchronization costs.
 
-With queued window presentation, `presents` counts queue requests and
-`peak_frame_ns` tracks the largest total for that path between requests.
+For `texture-sync`, `retired_batches` counts FIFO batches collected during
+texture synchronization, including older batches before a dependency.
+A ready texture can add a call with zero retirements. One call can
+retire multiple batches. A retirement can find the GPU already finished.
+The count excludes buffer-only accesses and scanout flip waits.
+
+With queued window presentation, `presents` counts queue requests.
+`peak_frame_calls`, `peak_frame_bytes`, `peak_frame_ns` and
+`peak_frame_batches` give the largest interval totals for each path.
+These peaks may come from different intervals between requests.
 The first interval includes initialization. Divide cumulative counts or bytes
 by presents only for a window workload with a matching measurement interval.
 Offscreen tests report zero presents and zero frame peaks. Their operation
