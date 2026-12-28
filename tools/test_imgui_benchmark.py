@@ -37,6 +37,23 @@ def receipt(case=-1):
 
 
 class BenchmarkTest(unittest.TestCase):
+    def test_grid_requires_the_complete_workload(self):
+        simple = receipt(1)
+        grid = (simple.replace("offscreen-completed", "grid-completed")
+                .replace("samples=3", "samples=266243")
+                .replace("driver_draws=180", "driver_draws=23310"))
+        self.assertEqual(summarize(grid, case=1, grid=True)["workload"], "imgui-grid-completed")
+        for damaged in (simple, grid.replace("samples=266243", "samples=3", 1),
+                        grid.replace("driver_draws=23310", "driver_draws=23309"),
+                        grid.replace("driver_draws=23310", "driver_draws=23311"),
+                        grid.replace("phase=final", "phase=warmup")):
+            with self.assertRaises(ValueError):
+                summarize(damaged, case=1, grid=True)
+        with self.assertRaises(ValueError):
+            summarize(grid, case=1)
+        with self.assertRaises(ValueError):
+            summarize(grid, grid=True)
+
     def test_release_queue_summary(self):
         text = "\n".join(s for s in receipt(1).splitlines()
                          if not s.startswith(("[ps5-multidraw-batch]", "[ps5-deferred-batch]")))
