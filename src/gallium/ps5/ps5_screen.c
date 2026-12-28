@@ -278,6 +278,45 @@ static void ps5_prepare_scope_end(struct ps5_prepare_scope *scope)
 }
 #endif
 
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+/* util_draw_indirect calls back into this context for maps and draws.
+ * Split out only its immediate children. Nested maps belong to the draw
+ * and counting them again would underflow the decoder's residual time. */
+struct ps5_indirect_profile {
+   uint64_t calls, maps, records, map_cycles, draw_cycles, total_cycles;
+   bool active, nested;
+};
+
+struct ps5_indirect_scope {
+   struct ps5_indirect_profile *profile;
+   uint64_t *cycles;
+   uint64_t start;
+};
+
+static inline struct ps5_indirect_scope
+ps5_indirect_enter(struct ps5_indirect_profile *profile, bool draw)
+{
+   if (!profile || !profile->active || profile->nested)
+      return (struct ps5_indirect_scope){0};
+   profile->nested = true;
+   if (draw)
+      ++profile->records;
+   else
+      ++profile->maps;
+   return (struct ps5_indirect_scope){profile,
+      draw ? &profile->draw_cycles : &profile->map_cycles, ps5_prepare_clock()};
+}
+
+static inline void
+ps5_indirect_leave(struct ps5_indirect_scope *scope)
+{
+   if (scope->profile) {
+      *scope->cycles += ps5_prepare_clock() - scope->start;
+      scope->profile->nested = false;
+   }
+}
+#endif
+
 static uint64_t ps5_texture_publication_epoch = 1;
 
 static void
@@ -387,6 +426,9 @@ struct ps5_context {
    bool deferred_blitter_draw;
    int last_draw_status;
    unsigned draw_calls;
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+   struct ps5_indirect_profile indirect_profile;
+#endif
    bool reported_large_color_fallback;
    bool legacy_primitive_conversion;
    unsigned legacy_first_index;
@@ -6905,6 +6947,8 @@ ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
                  struct pipe_transfer **out_transfer)
 {
 #if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+   struct ps5_indirect_scope mapping __attribute__((cleanup(ps5_indirect_leave))) =
+      ps5_indirect_enter(context ? &((struct ps5_context *)context)->indirect_profile : NULL, false);
    ps5_map_caller_record((uintptr_t)__builtin_return_address(0), usage,
                          base ? base->target : UINT_MAX);
    struct ps5_prepare_scope scope __attribute__((cleanup(ps5_prepare_scope_end))) =
@@ -12136,6 +12180,21 @@ ps5_draw_batch_drain_buffer(struct pipe_resource *base)
    simple_mtx_unlock(&ps5_deferred_mutex);
 }
 
+#ifdef PS5_NATIVE_TITLE_RUNTIME
+/* One completed draw batch can refill all three descriptor classes. A
+ * miss storm can otherwise last until the next 256-draw submission, even
+ * if the preceding work finished shortly after its first completion poll.
+ * Never wait or submit here, and leave unrelated contexts alone. */
+static void
+ps5_refill_descriptors_locked(struct ps5_context *context)
+{
+   if (!context->descriptor_cache_count[0] && ps5_inflight_count &&
+       ps5_inflight[ps5_inflight_head].owner == context &&
+       ps5_deferred.count && !(ps5_deferred.count % 8))
+      ps5_draw_batch_retire_one_locked(false);
+}
+#endif
+
 static bool
 ps5_try_deferred_draw(struct pipe_context *base,
                       const struct pipe_draw_info *info, unsigned drawid_offset,
@@ -12172,6 +12231,9 @@ ps5_try_deferred_draw(struct pipe_context *base,
       handled = true;
       goto out;
    }
+#ifdef PS5_NATIVE_TITLE_RUNTIME
+   ps5_refill_descriptors_locked(context);
+#endif
    if (!ps5_batch_copy_descriptors(base, saved, storage)) {
       ps5_draw_batch_flush_locked();
       goto out; /* Allocation failure falls back only before this draw stages. */
@@ -12818,6 +12880,10 @@ ps5_draw_vbo(struct pipe_context *base, const struct pipe_draw_info *info,
    struct pipe_draw_start_count_bias uploaded_draw;
    unsigned uploaded_offset;
 
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+   struct ps5_indirect_scope decoded __attribute__((cleanup(ps5_indirect_leave))) =
+      ps5_indirect_enter(&context->indirect_profile, true);
+#endif
    if (ps5_empty_draw(info, indirect, draws, num_draws)) {
       context->last_draw_status = 0;
       return;
@@ -12893,7 +12959,23 @@ ps5_draw_vbo(struct pipe_context *base, const struct pipe_draw_info *info,
          ps5_draw_vbo(base, info, drawid_offset, NULL, &draw, 1);
          return;
       }
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+      struct ps5_indirect_profile *p = &context->indirect_profile;
+      const bool outer = !p->active;
+      uint64_t start = 0;
+      if (outer) {
+         p->active = true;
+         ++p->calls;
+         start = ps5_prepare_clock();
+      }
+#endif
       util_draw_indirect(base, info, drawid_offset, indirect);
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+      if (outer) {
+         p->total_cycles += ps5_prepare_clock() - start;
+         p->active = false;
+      }
+#endif
       return;
    }
 
@@ -17652,6 +17734,14 @@ ps5_context_profile_report(struct ps5_context *context)
           context->tessellation_compile_ns);
 #ifdef PS5_NATIVE_TITLE_RUNTIME
    ps5_prepare_report();
+   const struct ps5_indirect_profile *p = &context->indirect_profile;
+   if (p->calls && !p->active)
+      printf("[ps5-indirect-summary] calls=%" PRIu64 " records=%" PRIu64 " maps=%" PRIu64
+             " map_cycles=%" PRIu64 " decode_cycles=%" PRIu64 " draw_cycles=%" PRIu64
+             " total_cycles=%" PRIu64 "\n",
+             p->calls, p->records, p->maps, p->map_cycles,
+             p->total_cycles - p->map_cycles - p->draw_cycles,
+             p->draw_cycles, p->total_cycles);
 #endif
    printf("[ps5-cpu-flush-summary] calls=%" PRIu64 " bytes=%" PRIu64 "\n",
           __atomic_load_n(&ps5_cpu_flush_calls, __ATOMIC_RELAXED),

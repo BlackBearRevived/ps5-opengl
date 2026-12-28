@@ -143,6 +143,7 @@ test:
 	python3 tests/ps5/test_native_work_pool.py
 	python3 tests/ps5/test_multidraw_lifetime.py
 	python3 tests/ps5/test_indirect_command_span.py
+	python3 tests/ps5/test_indirect_profile.py
 	python3 tests/ps5/test_command_groups.py
 	python3 tests/ps5/test_submit_retirement.py
 	python3 tests/ps5/test_present_shutdown.py
