@@ -98,7 +98,7 @@ for name in ('ps5_float_bits', 'ps5_tiled_depth_layer_xor', 'ps5_tiled_surface_s
              'ps5_tiled_stencil_offset', 'ps5_tiled_stencil_msaa4_offset',
              'ps5_tiled_rgba8_width', 'ps5_surface_width', 'ps5_surface_height',
              'ps5_surface_layer_count', 'ps5_stage_depth_surface',
-             'ps5_transfer_alloc_staging', 'ps5_transfer_free_staging', 'ps5_read_tiled_color',
+             'ps5_transfer_alloc_staging', 'ps5_transfer_free_staging', 'ps5_read_tiled_color', 'ps5_read_tiled_z32',
              'ps5_transfer_map', 'ps5_publish_transfer_write', 'ps5_transfer_unmap', 'ps5_clear_bounds',
              'ps5_clear_words', 'ps5_clear_depth_stencil'):
     code += function(name)
@@ -147,6 +147,8 @@ static void check_map(unsigned format,unsigned w,unsigned h,unsigned first) {
     size_t ds=r.allocation_size/LAYERS, ss=r.stencil_allocation_size/LAYERS;
     unsigned bpe=ps5_texture_format_size(format);
     struct pipe_box box={w>128 ? (int)w-4 : 2,h>128 ? (int)h-5 : 3,(int)first,4,5,2};
+    if (w==129) box=(struct pipe_box){1,1,(int)first,127,129,2};
+    if (w==257 && first!=1) box=(struct pipe_box){3,5,(int)first,252,251,2};
     if (w>256 && first==1) box=(struct pipe_box){0,0,(int)first,(int)w,(int)h,2};
     for (unsigned z=first;z<first+2;++z)
         for (unsigned y=box.y;y<(unsigned)(box.y+box.height);++y)
@@ -384,6 +386,7 @@ variants = [('baseline', code)]
 if args.fault_checks:
     for name, helper, old, new in (
         ('wrong-tile-size', 'ps5_tiled_surface_size', '0x10000', '0x20000'),
+        ('wrong-depth-pair', 'ps5_read_tiled_z32', 'columns[(x >> 1) & 63]', 'columns[(x >> 1) & 31]'),
         ('wrong-clear-bits', 'ps5_float_bits', 'return bits;', 'return bits ^ 1u;'),
         ('short-clear-flush', 'ps5_clear_depth_stencil',
          'ps5_flush_gpu_data(layer_data, depth_layer_size);', 'ps5_flush_gpu_data(layer_data, 1);'),

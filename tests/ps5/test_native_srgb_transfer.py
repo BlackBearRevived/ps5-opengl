@@ -42,6 +42,7 @@ code = r'''
 #define PS5_RENDER_WIDTH 1920
 #define PS5_RENDER_HEIGHT 1080
 #define MAX2(a,b) ((a) > (b) ? (a) : (b))
+#define MIN2(a,b) ((a)<(b)?(a):(b))
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 #define BITFIELD_BIT(b) (1u << (b))
 enum { PIPE_BUFFER, PIPE_TEXTURE_2D, PIPE_TEXTURE_RECT, PIPE_TEXTURE_3D,
