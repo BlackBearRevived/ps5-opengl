@@ -18,7 +18,7 @@ def check(text, require_profile=False):
                 row["words"] != 3 * 4096 or row["pixels"] != 3 or
                 row["first_ns"] != sum(row[k] for k in ("setup_ns", "link_ns", "draw_ns")) or
                 not row["first_ns"] or not 0 < row["peak_ns"] <= row["steady_ns"] or
-                not 0 < row["files"] <= row["bytes"] <= 65536 * row["files"] or
+                not 0 < row["files"] <= 1024 or not row["files"] <= row["bytes"] <= 65536 * row["files"] or
                 (i % 2 and any(row[k] != rows[i-1][k] for k in ("files", "bytes")))):
             raise ValueError("invalid workload, timing or cache occupancy")
 

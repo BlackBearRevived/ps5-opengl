@@ -3,6 +3,8 @@
  * directory through PS5_SHADER_CACHE_DIR. Missing/unwritable caches are misses. */
 #include "compiler/nir/nir_serialize.h"
 #include "util/mesa-blake3.h"
+#include <errno.h>
+#include <fcntl.h>
 #include <inttypes.h>
 #include <unistd.h>
 
@@ -120,6 +122,26 @@ ps5_shader_cache_read(const char *path, const uint8_t *key, PsbcShaderOutput *ou
    return true;
 }
 
+/* A native title does not load the module providing mkstemp. Reserve a
+ * sibling exclusively so readers only see complete records after rename.
+ * A concurrent writer or interrupted run can already own a candidate name. */
+static int
+ps5_shader_cache_create(const char *path, char *temporary, size_t capacity)
+{
+   static unsigned sequence;
+   unsigned pid = (unsigned)getpid();
+   for (unsigned attempt = 0; attempt < 16; ++attempt) {
+      unsigned id = __atomic_fetch_add(&sequence, 1, __ATOMIC_RELAXED);
+      int n = snprintf(temporary, capacity, "%s.%08x.%08x", path, pid, id);
+      if (n <= 0 || (size_t)n >= capacity)
+         return -1;
+      int fd = open(temporary, O_WRONLY | O_CREAT | O_EXCL, 0600);
+      if (fd >= 0 || errno != EEXIST)
+         return fd;
+   }
+   return -1;
+}
+
 static size_t
 ps5_shader_cache_write(const char *path, const uint8_t *key, const PsbcShaderOutput *out)
 {
@@ -133,9 +155,7 @@ ps5_shader_cache_write(const char *path, const uint8_t *key, const PsbcShaderOut
    record.metadata = out->metadata;
    ps5_shader_cache_digest(&record, out, record.digest);
    char temporary[4096];
-   if (snprintf(temporary, sizeof(temporary), "%s.XXXXXX", path) >= (int)sizeof(temporary))
-      return 0;
-   int fd = mkstemp(temporary);
+   int fd = ps5_shader_cache_create(path, temporary, sizeof(temporary));
    if (fd < 0)
       return 0;
    FILE *file = fdopen(fd, "wb");
