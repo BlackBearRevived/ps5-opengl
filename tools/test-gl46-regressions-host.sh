@@ -5,7 +5,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 out="$root/build/gl46-regressions-host"
 mkdir -p "$out"
-unset MESA_GL_VERSION_OVERRIDE MESA_GLSL_VERSION_OVERRIDE MESA_EXTENSION_OVERRIDE
+unset MESA_GL_VERSION_OVERRIDE MESA_GLSL_VERSION_OVERRIDE MESA_EXTENSION_OVERRIDE PS5_TEST_BAD_MIP
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 export LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true
 for gate in regressions framebuffers condition indirect shadow timers startup transfers; do
@@ -21,3 +21,13 @@ grep -Fxq '[ps5-timer] result=PASS' "$out/timers.log"
 grep -Fxq '[ps5-shadow] result=PASS' "$out/shadow.log"
 grep -Fxq '[ps5-startup] result=PASS' "$out/startup.log"
 grep -Fxq '[ps5-transfer] result=PASS' "$out/transfers.log"
+for level in 3 8 9; do
+    log="$out/bad-mip-$level.log"
+    if PS5_TEST_BAD_MIP="$level" "$out/transfers" >"$log"; then
+        echo "Corrupt mip level $level escaped validation" >&2
+        exit 1
+    fi
+    grep -Fq '[ps5-transfer] mismatch ' "$log"
+    grep -Fxq '[ps5-transfer] failed case=mipmap' "$log"
+    grep -Fxq '[ps5-transfer] result=FAIL' "$log"
+done

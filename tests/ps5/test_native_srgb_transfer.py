@@ -95,7 +95,7 @@ static void ps5_flush_gpu_data(const void *p, size_t n) { assert(p && n); ++flus
     "static size_t\nps5_tiled_color_msaa4_offset(", "static unsigned\nps5_tiled_rgba8_width(") + section(
     "static unsigned\nps5_tiled_rgba8_width(", "static unsigned\nps5_surface_width(") + section(
     "static bool\nps5_transfer_alloc_staging(", "static void\nps5_blit_scissor_bounds(") + section(
-    "static void\nps5_texture_subdata(", "static bool\nps5_generate_mipmap(") + r'''
+    "static void\nps5_texture_subdata(", "static void\nps5_mip_color_row(") + r'''
 static void check(const struct format_case *test, unsigned w, unsigned h) {
     const unsigned format=test->format, bpp=test->bpp, stride=w*bpp+12;
     struct ps5_resource r={.base={.target=PIPE_TEXTURE_2D,.format=format,

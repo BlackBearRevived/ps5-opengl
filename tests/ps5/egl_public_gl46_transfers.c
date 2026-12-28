@@ -39,8 +39,13 @@ static int verify_color(int x0, int y0, int w, int h, int scale)
       for (int x = 0; x < w; ++x) {
          const uint8_t *p = color + 16 + (y * w + x) * 4;
          int right = x * scale + x0 >= W / 2, top = y * scale + y0 >= H / 2;
-         if (p[0] != 255 * right || p[1] != 255 * !right || p[2] != 255 * top ||
-             p[3] != 255) {
+         // The 2x1 level merges blue across the two rows.
+         // The 1x1 level merges red and green as well. Either tie rounding is valid.
+         int rg_ok = scale >= W ? (p[0] == 127 || p[0] == 128) &&
+                                   (p[1] == 127 || p[1] == 128)
+                                : p[0] == 255 * right && p[1] == 255 * !right;
+         int b_ok = scale >= H ? p[2] == 127 || p[2] == 128 : p[2] == 255 * top;
+         if (!rg_ok || !b_ok || p[3] != 255) {
             printf("[ps5-transfer] mismatch x=%d y=%d got=%u,%u,%u,%u\n",
                    x, y, p[0], p[1], p[2], p[3]);
             return 0;
@@ -139,10 +144,22 @@ static int measure(enum operation op)
       } else {
          if (op == RESOLVE)
             glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, color + 16);
-         if (op == MIPMAP)
-            glGetTexImage(GL_TEXTURE_2D, 2, GL_RGBA, GL_UNSIGNED_BYTE, color + 16);
-         int scale = op == MIPMAP ? 4 : 1;
-         if (!verify_color(x, y, w / scale, h / scale, scale)) return 0;
+         if (op == MIPMAP) {
+            for (int level = 1; level <= 9; ++level) {
+               int scale = 1 << level;
+               memset(color, 0xa5, sizeof color);
+               glGetTexImage(GL_TEXTURE_2D, level, GL_RGBA, GL_UNSIGNED_BYTE, color + 16);
+#ifdef HOST_TEST
+               const char *bad_level = getenv("PS5_TEST_BAD_MIP");
+               if (bad_level && atoi(bad_level) == level)
+                  color[16] ^= 64;
+#endif
+               if (!verify_color(0, 0, W / scale, scale < H ? H / scale : 1, scale))
+                  return 0;
+            }
+         } else if (!verify_color(x, y, w, h, 1)) {
+            return 0;
+         }
       }
       if (glGetError()) return 0;
    }

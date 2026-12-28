@@ -182,6 +182,7 @@ test-imgui:
 	python3 tests/ps5/test_imgui_egl_cleanup.py
 test-compiler:
 	python3 tests/ps5/test_shader_cache.py
+	python3 tests/ps5/test_color_mip_rows.py
 	python3 tools/fetch-sources.py --verify-psbc
 	python3 tests/ps5/test_legacy_varying_semantics.py
 	python3 tests/ps5/test_fragment_exports.py

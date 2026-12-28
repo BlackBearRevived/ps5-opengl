@@ -39,7 +39,9 @@ code = r'''
 #define MAX2(a,b) ((a) > (b) ? (a) : (b))
 enum { PIPE_TEXTURE_2D_ARRAY, PIPE_TEXTURE_3D, PIPE_TEXTURE_2D };
 enum { PIPE_MASK_RGBA=15, PIPE_TEX_FILTER_LINEAR=1 };
-enum pipe_format { DEPTH, PACKED, COLOR };
+#define MIN2(a,b) ((a)<(b)?(a):(b))
+enum pipe_format { DEPTH, PACKED, COLOR, PIPE_FORMAT_R8G8B8A8_UNORM=COLOR,
+    PIPE_FORMAT_B8G8R8A8_UNORM, PIPE_FORMAT_R8G8B8A8_SRGB, PIPE_FORMAT_R8_UNORM, PIPE_FORMAT_R8G8_UNORM };
 struct pipe_resource { unsigned target,width0,height0,depth0,last_level,array_size; enum pipe_format format; };
 struct pipe_context { int unused; };
 struct ps5_context { struct pipe_context base; int last_draw_status; };
@@ -63,7 +65,7 @@ static const enum pipe_format *util_format_description(enum pipe_format f) {
 static bool util_format_has_depth(const enum pipe_format *f) { return *f != COLOR; }
 static unsigned drains,flushes;
 static bool gpu_pending;
-static size_t cpu_packs;
+static size_t cpu_packs, row_packs;
 static const void *expected_data;
 static size_t expected_size;
 static void ps5_draw_batch_drain_buffer(struct pipe_resource *r) { assert(r); ++drains; gpu_pending=false; }
@@ -72,10 +74,11 @@ static void ps5_flush_gpu_data(const void *p,size_t n) {
 }
 /* Model Mesa's absent RGBA callbacks for depth as a checked failure. */
 static void util_format_unpack_rgba(enum pipe_format f,float *dst,const void *src,unsigned n) {
-    assert(!gpu_pending); assert(f==COLOR && n==1); memcpy(dst,src,16);
+    assert(!gpu_pending); assert(f==COLOR && n>=1 && n<=64); memcpy(dst,src,16*n);
 }
 static void util_format_pack_rgba(enum pipe_format f,void *dst,const float *src,unsigned n) {
-    assert(!gpu_pending); assert(f==COLOR && n==1); memcpy(dst,src,16); ++cpu_packs;
+    assert(!gpu_pending); assert(f==COLOR && n>=1 && n<=32); memcpy(dst,src,16*n);
+    cpu_packs+=n; row_packs+=(n>1);
 }
 enum { GPU_DECLINE, GPU_ACCEPT, GPU_FAIL };
 static unsigned gpu_mode,gpu_calls;
@@ -121,7 +124,7 @@ static void util_format_pack_z_float(enum pipe_format f,void *dst,const float *s
     if (f==DEPTH) util_format_z32_float_pack_z_float(dst,0,src,0,n,1);
     else util_format_z32_float_s8x24_uint_pack_z_float(dst,0,src,0,n,1);
 }
-''' + function(source, 'ps5_generate_mipmap') + r'''
+''' + function(source, 'ps5_mip_color_row') + function(source, 'ps5_generate_mipmap') + r'''
 static size_t offset(const struct ps5_resource *r,unsigned layer,unsigned level,unsigned x,unsigned y) {
     return layer*1024+r->level_offset[level]+y*r->level_stride[level]+x*ps5_texture_format_size(r->base.format);
 }
@@ -255,7 +258,9 @@ int main(void) {
     check_dispatch(129,128,0,2,0,GPU_ACCEPT,COLOR); /* Odd source width, despite large destination. */
     check_dispatch(128,129,0,2,0,GPU_ACCEPT,COLOR); /* Odd source height. */
     check_dispatch(130,128,0,2,1u<<1,GPU_ACCEPT,COLOR); /* Even NPOT is still an exact halving. */
-    check_dispatch(126,128,0,2,0,GPU_ACCEPT,COLOR); /* 63x64 is below the floor. */
+    row_packs=0;
+    check_dispatch(126,128,0,2,0,GPU_ACCEPT,COLOR); /* 63x64 is below the GPU floor. */
+    assert(row_packs==2*2*64); /* two layers, two chunks per row */
     check_dispatch(256,256,1,3,1u<<2,GPU_ACCEPT,COLOR); /* Nonzero base mip, correct source dimensions. */
     check_dispatch(256,256,0,3,(1u<<1)|(1u<<2),GPU_ACCEPT,COLOR); /* Two GPU levels, then CPU. */
     check_dispatch(128,128,0,2,0,GPU_ACCEPT,DEPTH); /* Depth never dispatches a color GPU blit. */

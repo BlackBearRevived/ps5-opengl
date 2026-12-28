@@ -43,6 +43,19 @@ by presents only for a window workload with a matching measurement interval.
 Offscreen tests report zero presents and zero frame peaks. Their operation
 counts and times remain available.
 
+## Small color mip levels
+
+The CPU filter processes complete 2×2 footprints in groups of up to 32
+output pixels. It uses Mesa to unpack the two source rows and pack each
+result row. The sums follow the scalar order, including the alpha channel.
+This path covers normalized R8, RG8, RGBA8, BGRA8 and sRGB RGBA8. Odd and
+one-dimensional footprints, depth and filtering across slices keep the
+scalar path. The GPU dispatch threshold is unchanged.
+
+After the host compiler build, run `python3 tests/ps5/test_color_mip_rows.py`
+to compare exact bytes and destination guards with the scalar Mesa filter
+for widths 1 through 257 and eight input patterns per format.
+
 ## Reproduction
 
 Run `make test`, `make test-staging` and `make test-regressions`.
@@ -70,7 +83,9 @@ PS5_OPENGL_PREFIX="$DYNAMIC_PREFIX" \
 
 The gate uses a 512×256 asymmetric quadrant pattern. It checks all pixels
 for a full color read, a 503×245 inset, a floating-point depth read, a
-four-sample color resolve and mip level 2. It measures 32 completed GL
+four-sample color resolve and every generated mip level through 1×1.
+The last two levels check mixed channels with one unit of tie rounding.
+It measures 32 completed GL
 operations per case after three warmups, with verification outside timing.
 Resolve and mip verification also read data, so profile totals cover more
 than the timed intervals. Use the case medians to compare the same scene.
