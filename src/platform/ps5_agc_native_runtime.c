@@ -1402,6 +1402,7 @@ static struct runtime_batch_entry {
     volatile uint64_t *marker;
     uint32_t expected;
     uint32_t completion_offset, command_capacity, upload_prefix_words;
+    const volatile uint64_t *ticks;
 } runtime_batch_entries[PS5_MULTIDRAW_BATCH_CAPACITY];
 static struct runtime_pending_batch {
     struct runtime_batch_entry entries[PS5_MULTIDRAW_BATCH_CAPACITY];
@@ -1758,8 +1759,10 @@ int ps5_agc_gate2_batch_submit(void)
         return -1;
     }
 #endif
+    /* Canceling an empty recording (e.g. a failed timestamp allocation)
+     * needs no FIFO slot, including under full queue pressure. */
     if (!runtime_batch_active || runtime_batch_faulted ||
-        runtime_pending_batches == PS5_INFLIGHT_BATCH_CAPACITY)
+        (runtime_batch_count && runtime_pending_batches == PS5_INFLIGHT_BATCH_CAPACITY))
         return -1;
     runtime_batch_active = 0;
     if (!runtime_batch_count)
@@ -1773,6 +1776,8 @@ int ps5_agc_gate2_batch_submit(void)
 #ifdef PS5_DRAW_GPU_TIMESTAMPS
     for (unsigned i = 0; i < runtime_batch_count; ++i) {
         struct runtime_batch_entry *e = &runtime_batch_entries[i];
+        if (e->ticks)
+            continue;
         /* CPU fields occupy a separate cache line from GPU-written timestamps. */
         ((volatile uint64_t *)((uint8_t *)e->memory + e->bytes - 0x4000))[8] = os_time_get_nano();
     }
@@ -1827,7 +1832,9 @@ int ps5_agc_gate2_batch_submit(void)
     return 0;
 }
 
-int ps5_agc_gate2_batch_retire(int wait)
+/* A timer closes its batch. The caller owns the optional destination and
+ * may detach it at any time before retirement (delete or reuse). */
+int ps5_agc_gate2_batch_retire_timestamp(int wait, uint64_t *timestamp)
 {
     struct runtime_pending_batch *pending = &runtime_pending[runtime_pending_head];
     unsigned waits = 0;
@@ -1850,7 +1857,8 @@ int ps5_agc_gate2_batch_retire(int wait)
         for (unsigned i = 0; i < pending->attempted; ++i) {
             struct runtime_batch_entry *entry = &pending->entries[i];
 #ifdef PS5_DRAW_GPU_TIMESTAMPS
-            runtime_draw_gpu_observe(entry->memory, entry->bytes);
+            if (!entry->ticks)
+                runtime_draw_gpu_observe(entry->memory, entry->bytes);
 #endif
             if (!entry->submit.word_count)
                 continue;
@@ -1877,6 +1885,12 @@ int ps5_agc_gate2_batch_retire(int wait)
         runtime_queue_profile.wait_ns += os_time_get_nano() - wait_start;
     }
 #endif
+    if (timestamp) {
+        const volatile uint64_t *ticks = pending->entries[pending->count - 1].ticks;
+        runtime_require_retirement(ticks != NULL);
+        flush_gpu_data((const void *)ticks, sizeof(*ticks));
+        *timestamp = *ticks;
+    }
 #if !defined(PS5_NATIVE_TITLE_RUNTIME) || defined(AGC_RUNTIME_DIAGNOSTICS)
     printf("[ps5-multidraw-batch] draws=%u attempted=%u waits=%u result=0\n",
            pending->count, pending->attempted, waits);
@@ -1884,7 +1898,8 @@ int ps5_agc_gate2_batch_retire(int wait)
     for (unsigned i = 0; i < pending->count; ++i) {
         struct runtime_batch_entry *entry = &pending->entries[i];
 #ifdef PS5_DRAW_GPU_TIMESTAMPS
-        runtime_draw_gpu_timing(entry->memory, entry->bytes);
+        if (!entry->ticks)
+            runtime_draw_gpu_timing(entry->memory, entry->bytes);
 #endif
 #ifdef PS5_NATIVE_TITLE_RUNTIME
         if (runtime_work_put(entry->memory, entry->direct, entry->bytes) != 0) {
@@ -1914,6 +1929,11 @@ int ps5_agc_gate2_batch_retire(int wait)
     runtime_pending_head = (runtime_pending_head + 1) % PS5_INFLIGHT_BATCH_CAPACITY;
     --runtime_pending_batches;
     return 1;
+}
+
+int ps5_agc_gate2_batch_retire(int wait)
+{
+    return ps5_agc_gate2_batch_retire_timestamp(wait, NULL);
 }
 
 int ps5_agc_gate2_batch_end(void)

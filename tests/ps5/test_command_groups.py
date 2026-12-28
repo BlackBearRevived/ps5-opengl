@@ -90,7 +90,7 @@ static void reset(unsigned count) {
     for (unsigned i=0;i<count;++i) {
         memory[i][0]=1000+i; memory[i][1]=2000+i; memory[i][2]=3000+i;
         agc_submit_description_t d={memory[i],3,0,{0}};
-        struct runtime_batch_entry entry={d,memory[i],i*64,64,&markers[i],101+i,2,16,0};
+        struct runtime_batch_entry entry={d,memory[i],i*64,64,&markers[i],101+i,2,16,0,NULL};
         assert(!runtime_batch_queue(&api,&entry));
         memset(&entry,0,sizeof(entry)); /* Batch owns a complete value snapshot. */
         assert(runtime_batch_entries[i].completion_offset==2);
