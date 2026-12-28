@@ -1,0 +1,65 @@
+# Transfer and staging costs
+
+Build an SDK with `PS5_DRAW_PROFILE=1` to collect the native
+`[ps5-transfer-summary]` lines. These process-wide totals are printed
+with the existing context report. Periodic reports during drawing remain
+opt-in through `PS5_DRAW_PROFILE_LOG=1`.
+
+| Path | Unit of work |
+| --- | --- |
+| `read-color`, `read-depth` | Convert a tiled texture read into linear staging storage |
+| `write-color`, `write-depth` | Publish a staged CPU write, including sample replication |
+| `stage-color`, `stage-depth` | Copy a draw attachment into or out of its temporary rendering layout |
+| `mip-depth`, `mip-small`, `mip-other` | CPU filter one output layer, classified by depth first, then size below the GPU blit threshold, then other ineligible or rejected GPU work |
+| `mip-gpu` | Queue a GPU mip level and synchronize before any CPU filtering of its result |
+| `resolve-gpu`, `resolve-color`, `resolve-depth` | Attempt a GPU color resolve, CPU color resolve or CPU depth/stencil resolve |
+| `blit-cpu` | Enter a non-resolve blit fallback |
+| `texture-sync` | Request synchronization before CPU access to a texture, including calls that find it ready |
+
+`calls` counts operations. `bytes` counts logical copied CPU payload,
+including four bytes for depth plus one for packed stencil, or output bytes
+for CPU mip filtering. GPU paths, synchronization and top-level blit/resolve
+timers leave their byte count zero. Any staging inside a blit has separate
+counters. Direct linear maps do not copy through the tiled conversion loops.
+
+`ns` is elapsed CPU time including cache maintenance inside each operation.
+`peak_ns` is the longest call. Some intervals overlap, for example a mip
+generation that waits for a texture. Compare individual paths and use a
+whole-workload timer to measure the total. Treat GPU timings here as CPU
+submission or synchronization costs.
+
+With queued window presentation, `presents` counts queue requests and
+`peak_frame_ns` tracks the largest total for that path between requests.
+The first interval includes initialization. Divide cumulative counts or bytes
+by presents only for a window workload with a matching measurement interval.
+Offscreen tests report zero presents and zero frame peaks. Their operation
+counts and times remain available.
+
+## Reproduction
+
+Run `make test`, `make test-staging` and `make test-regressions`.
+The sanitizer test exercises real address equations and checks the bulk
+32-bit read against scalar offsets on all 16 layer patterns and all four
+start and end alignments. The test also checks allocation bounds, untouched
+padding and the remaining format paths.
+
+For a [managed PS5 check](testing.md), freeze the folder produced by
+
+```sh
+PS5_OPENGL_PREFIX="$DYNAMIC_PREFIX" \
+  bash tools/build-native-test-app.sh egl_public_gl46_transfers
+```
+
+The gate uses a 512×256 asymmetric quadrant pattern. It checks all pixels
+for a full color read, a 503×245 inset, a floating-point depth read, a
+four-sample color resolve and mip level 2. It measures 32 completed GL
+operations per case after three warmups, with verification outside timing.
+Resolve and mip verification also read data, so profile totals cover more
+than the timed intervals. Use the case medians to compare the same scene.
+The maximum of 32 samples is a diagnostic, with too few samples for p99.
+
+Run `python3 tools/check-transfers.py APP_LOG` on each native capture. It
+checks the dimensions, timing order, minimum readback traffic and all
+35 resolves and 315 mip levels. It ranks the five cases by median time
+through completion. Keep the path counters separate because verification
+reads also contribute to them.

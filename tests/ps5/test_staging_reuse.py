@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess,tempfile
 root=Path(__file__).resolve().parents[2];s=(root/'src/gallium/ps5/ps5_screen.c').read_text()
-a=s.index('#ifdef PS5_NATIVE_TITLE_RUNTIME\n/* CPU-only scratch');b=s.index('static void *\nps5_transfer_map(',a)
+a=s.index('#ifdef PS5_NATIVE_TITLE_RUNTIME\n/* CPU-only scratch');b=s.index('static bool\nps5_read_tiled_color(',a)
 assert 'ps5_staging_clear();' in s[s.index('ps5_screen_destroy(struct pipe_screen *base)'):]
 code=r"""
 #define _GNU_SOURCE

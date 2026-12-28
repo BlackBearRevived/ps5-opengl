@@ -179,7 +179,37 @@ static void check(const struct format_case *test, unsigned w, unsigned h) {
     assert(!memcmp(r.data,expected,r.allocation_size));
     free(upload); free(seen); free(expected); free(r.data);
 }
+static void check_layers(void) {
+    enum { W = 389, H = 263, S = W*4+13 };
+    struct ps5_resource r = {.base={.width0=W,.height0=H,.format=PIPE_FORMAT_R8G8B8A8_UNORM}};
+    r.layer_stride=ps5_tiled_color_surface_size(r.base.format,W,H);
+    r.allocation_size=16*r.layer_stride;
+    r.data=malloc(r.allocation_size);
+    uint8_t *out=malloc(S*H);
+    assert(r.data && out);
+    for (size_t i=0;i<r.allocation_size;i++)
+        r.data[i]=(i^(i>>5)^(i>>9)^(i>>15)^(i>>20))&255;
+    for (int layer=0;layer<16;layer++) for (int start=0;start<4;start++)
+        for (int tail=0;tail<4;tail++) {
+            struct pipe_box box={123+start,119,layer,255-tail,137,1};
+            memset(out,0x5a,S*H);
+            assert(ps5_read_tiled_color(&r,&box,4,out,S));
+            for (int y=0;y<box.height;y++) {
+                for (int x=0;x<box.width;x++) {
+                    size_t offset=(size_t)layer*r.layer_stride+
+                        ps5_tiled_color_offset(r.base.format,x+box.x,y+box.y,W,layer);
+                    assert(!memcmp(out+y*S+x*4,r.data+offset,4));
+                }
+                for(int i=box.width*4;i<S;i++) assert(out[y*S+i]==0x5a);
+            }
+            assert(out[box.height*S]==0x5a);
+        }
+    struct pipe_box bad={0,0,16,W,H,1};
+    assert(!ps5_read_tiled_color(&r,&bad,4,out,S));
+    free(out);free(r.data);
+}
 int main(void) {
+    check_layers();
     for (unsigned f=0;f<ARRAY_SIZE(formats);++f) {
         const unsigned tw=formats[f].tile_w, th=formats[f].tile_h;
         const unsigned sizes[][2]={{1,1},{63,65},{127,129},{tw-1,th-1},{tw,th},
