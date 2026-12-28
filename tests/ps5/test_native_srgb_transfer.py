@@ -8,6 +8,7 @@
 Like test_transfer_staging.py, mock Gallium types and cache/queue operations.
 No GPU emulation: descriptors and sRGB conversion need the public format gate.
 """
+import argparse
 from pathlib import Path
 import subprocess
 import tempfile
@@ -179,7 +180,118 @@ static void check(const struct format_case *test, unsigned w, unsigned h) {
     assert(!memcmp(r.data,expected,r.allocation_size));
     free(upload); free(seen); free(expected); free(r.data);
 }
+static void check_layers(void) {
+    enum { W = 389, H = 263, S = W*4+13 };
+    struct ps5_resource r = {.base={.width0=W,.height0=H,.format=PIPE_FORMAT_R8G8B8A8_UNORM}};
+    r.layer_stride=ps5_tiled_color_surface_size(r.base.format,W,H);
+    r.allocation_size=16*r.layer_stride;
+    r.data=malloc(r.allocation_size);
+    uint8_t *out=malloc(S*H);
+    assert(r.data && out);
+    for (size_t i=0;i<r.allocation_size;i++)
+        r.data[i]=(i^(i>>5)^(i>>9)^(i>>15)^(i>>20))&255;
+    for (int layer=0;layer<16;layer++) for (int start=0;start<4;start++)
+        for (int tail=0;tail<4;tail++) {
+            struct pipe_box box={123+start,119,layer,255-tail,137,1};
+            memset(out,0x5a,S*H);
+            assert(ps5_read_tiled_color(&r,&box,4,out,S));
+            for (int y=0;y<box.height;y++) {
+                for (int x=0;x<box.width;x++) {
+                    size_t offset=(size_t)layer*r.layer_stride+
+                        ps5_tiled_color_offset(r.base.format,x+box.x,y+box.y,W,layer);
+                    assert(!memcmp(out+y*S+x*4,r.data+offset,4));
+                }
+                for(int i=box.width*4;i<S;i++) assert(out[y*S+i]==0x5a);
+            }
+            assert(out[box.height*S]==0x5a);
+        }
+    struct pipe_box bad={0,0,16,W,H,1};
+    assert(!ps5_read_tiled_color(&r,&bad,4,out,S));
+    free(out);free(r.data);
+}
+#ifdef PS5_READBACK_BENCHMARK
+#include <inttypes.h>
+#include <time.h>
+
+static uint64_t now_ns(void) {
+    struct timespec ts;
+    assert(clock_gettime(CLOCK_MONOTONIC, &ts) == 0);
+    return (uint64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
+}
+
+/* The original transfer_map loop, with the same bounds checks. */
+static bool scalar_read(const struct ps5_resource *r, const struct pipe_box *box,
+                        unsigned size, uint8_t *out, size_t stride) {
+    const size_t base = (size_t)box->z * r->layer_stride;
+    for (unsigned y = 0; y < (unsigned)box->height; ++y) {
+        for (unsigned x = 0; x < (unsigned)box->width; ++x) {
+            size_t offset = base + ps5_tiled_color_offset(
+                r->base.format, box->x + x, box->y + y, ps5_tiled_rgba8_width(r), box->z);
+            if (offset > r->allocation_size || r->allocation_size - offset < size)
+                return false;
+            memcpy(out + y * stride + x * size, r->data + offset, size);
+        }
+    }
+    return true;
+}
+
+static int compare_ns(const void *a, const void *b) {
+    const uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+    return (x > y) - (x < y);
+}
+
+static void benchmark(unsigned w, unsigned h, bool inset) {
+    enum { WARMUP = 2, SAMPLES = 21 };
+    struct ps5_resource r = {.base={.width0=w,.height0=h,.format=PIPE_FORMAT_R8G8B8A8_UNORM}};
+    r.layer_stride = r.allocation_size = ps5_tiled_color_surface_size(r.base.format, w, h);
+    r.data = malloc(r.allocation_size);
+    const size_t stride = (size_t)w * 4;
+    uint8_t *dst[2] = {calloc(h, stride), calloc(h, stride)};
+    assert(r.data && dst[0] && dst[1]);
+    for (size_t i = 0; i < r.allocation_size; ++i)
+        r.data[i] = (uint8_t)(i ^ (i >> 9) ^ (i >> 13) ^ (i >> 22));
+    const struct pipe_box box = {inset ? 3 : 0, inset ? 7 : 0, 0,
+                                 inset ? w - 9 : w, inset ? h - 11 : h, 1};
+    uint64_t ns[2][SAMPLES];
+    /* Keep both copies out of line and alternate which one runs first. */
+    bool (*volatile read_fn[2])(const struct ps5_resource *, const struct pipe_box *,
+                                unsigned, uint8_t *, size_t) = {scalar_read, ps5_read_tiled_color};
+    for (unsigned i = 0; i < WARMUP + SAMPLES; ++i) {
+        for (unsigned j = 0; j < 2; ++j) {
+            unsigned k = (i & 1) ^ j;
+            uint64_t t = now_ns();
+            assert(read_fn[k](&r, &box, 4, dst[k], stride));
+            uint64_t elapsed = now_ns() - t;
+            if (i >= WARMUP)
+                ns[k][i - WARMUP] = elapsed;
+        }
+        assert(!memcmp(dst[0], dst[1], h * stride));
+    }
+    for (unsigned k = 0; k < 2; ++k)
+        qsort(ns[k], SAMPLES, sizeof(ns[k][0]), compare_ns);
+    const unsigned p50 = SAMPLES / 2, p95 = (95 * SAMPLES + 99) / 100 - 1;
+    printf("w=%u h=%u inset=%d scalar_p50_ns=%" PRIu64 " current_p50_ns=%" PRIu64
+           " scalar_p95_ns=%" PRIu64 " current_p95_ns=%" PRIu64 " identical=1\n",
+           w, h, inset, ns[0][p50], ns[1][p50], ns[0][p95], ns[1][p95]);
+    free(dst[1]);
+    free(dst[0]);
+    free(r.data);
+}
+
 int main(void) {
+    benchmark(1, 1, false);
+    benchmark(31, 8, false);
+    benchmark(32, 8, false);
+    benchmark(127, 127, false);
+    benchmark(129, 129, false);
+    benchmark(512, 256, false);
+    benchmark(512, 256, true);
+    benchmark(1920, 1080, false);
+    benchmark(3840, 2160, true);
+}
+#else
+int main(void) {
+    check_layers();
     for (unsigned f=0;f<ARRAY_SIZE(formats);++f) {
         const unsigned tw=formats[f].tile_w, th=formats[f].tile_h;
         const unsigned sizes[][2]={{1,1},{63,65},{127,129},{tw-1,th-1},{tw,th},
@@ -189,11 +301,22 @@ int main(void) {
     puts("PASS: 45 actual RGBA8/sRGB/R8/RG8/RGBA16F tiled map/unmap/subdata cases, "
          "1/2/4/8-byte unique addresses, tile probes, padding, bounds and heap/mmap scratch");
 }
+#endif
 '''
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--benchmark", action="store_true",
+                    help="also compare optimized host readback with the previous scalar loop")
+args = parser.parse_args()
 with tempfile.TemporaryDirectory() as directory:
     executable = str(Path(directory) / "native-srgb-transfer")
-    subprocess.run(["cc", "-std=c11", "-O1", "-Wall", "-Wextra", "-Werror",
-                    "-Wno-unused-function", "-fsanitize=address,undefined", "-g",
-                    "-fno-pie", "-no-pie", "-x", "c", "-o", executable, "-"],
-                   input=code, text=True, check=True)
-    subprocess.run([executable], check=True)
+
+    def compile_and_run(*flags):
+        subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                        "-Wno-unused-function", *flags, "-x", "c", "-o", executable, "-"],
+                       input=code, text=True, check=True)
+        subprocess.run([executable], check=True)
+
+    compile_and_run("-O1", "-fsanitize=address,undefined", "-g", "-fno-pie", "-no-pie")
+    if args.benchmark:
+        compile_and_run("-O3", "-DPS5_READBACK_BENCHMARK")

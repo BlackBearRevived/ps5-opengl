@@ -893,6 +893,10 @@ deferred = source[start:source.index(
 fence_helpers = source[source.index("static uint64_t\nps5_draw_batch_fence_submit("):source.index("static bool\nps5_memory_overlaps(")]
 deferred = deferred.replace(fence_helpers, "")
 deferred_code = code[:code.index("int main(void) {")] + r'''
+#ifdef PS5_TRANSFER_PROFILE
+static uint64_t os_time_get_nano(void);
+#include "ps5_transfer_profile.h"
+#endif
 static unsigned scanout_waits;
 static int scanout_wait(void) { assert(locked); ++scanout_waits; return 0; }
 static int (*ps5_agc_gate2_wait_present)(void) = scanout_wait;
@@ -1281,6 +1285,24 @@ int main(void) {
     drain();
     assert(blocking_waits==5);
     idle();
+#ifdef PS5_TRANSFER_PROFILE
+    reset();
+    const struct ps5_transfer_totals *sync = &ps5_transfers[PS5_XFER_TEXTURE_SYNC];
+    assert(!sync->calls && !sync->retired_batches); /* Earlier uploads were buffers. */
+    for (int i=0; i<2; ++i) {
+        assert(ps5_try_deferred_draw(&context.base,&info,20,NULL,&draw,1));
+        ps5_draw_batch_submit();
+    }
+    independent.base.target=PIPE_TEXTURE_2D;
+    ps5_draw_batch_drain_buffer(&independent.base);
+    assert(sync->calls==1 && !sync->retired_batches && in_flight==2);
+    independent.data=borrowed.data;
+    ps5_draw_batch_drain_buffer(&independent.base);
+    assert(sync->calls==2 && sync->retired_batches==2 && !in_flight);
+    ps5_draw_batch_drain_buffer(&independent.base);
+    assert(sync->calls==3 && sync->retired_batches==2);
+    idle();
+#endif
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:
@@ -1291,7 +1313,7 @@ with tempfile.TemporaryDirectory() as tmp:
         candidate = async_code if before is None else async_code.replace(before, after)
         assert before is None or candidate != async_code
         subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                    "-Wno-unused-function", "-DPS5_DEFERRED_DRAW_BATCH=1",
+                    "-Wno-unused-function", "-DPS5_DEFERRED_DRAW_BATCH=1", "-DPS5_TRANSFER_PROFILE=1",
                     "-I" + str(root / "src/gallium/ps5"), "-x", "c", "-o", str(exe), "-"],
                        input=candidate, text=True, check=True)
         run = subprocess.run([str(exe)], cwd=tmp, capture_output=True, text=True)

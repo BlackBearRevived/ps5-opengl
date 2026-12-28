@@ -155,6 +155,7 @@ $(PS5_OPENGL_BUILD)/ps5_egl.o: $(PS5_OPENGL_ROOT)/src/egl/ps5_egl.c \
 
 $(PS5_OPENGL_BUILD)/ps5_screen.o: $(PS5_OPENGL_DRIVER)/ps5_screen.c \
 	$(PS5_OPENGL_DRIVER)/ps5_screen.h $(PS5_OPENGL_PLATFORM)/ps5_agc_package.h \
+	$(PS5_OPENGL_DRIVER)/ps5_transfer_profile.h \
 	$(PS5_OPENGL_DRIVER)/ps5_shader_cache.h $(PS5_OPENGL_BUILD)/shader-cache-build-id.h \
 	$(PS5_OPENGL_PSBC)/libpsbc/psbc_compile.h \
 	$(ps5_opengl_mk_self) \
