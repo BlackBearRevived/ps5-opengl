@@ -798,6 +798,106 @@ ps5_agc_writes_scanout(void)
 #ifdef PS5_MULTIDRAW_BATCH
 static bool ps5_agc_compute_wait(agc_command_buffer_t *, volatile void *, uint32_t, bool);
 
+/* Shared small command page layout for dispatch and timer packets. */
+static int
+ps5_agc_command_page(int64_t direct_size, size_t bytes, uint8_t **out, int64_t *offset)
+{
+   uint8_t *memory = NULL;
+   int64_t direct = -1;
+   if (direct_size <= 0)
+      return -1;
+   if (!runtime_work_take(bytes, (void **)&memory, &direct)) {
+      if (sceKernelAllocateDirectMemory(0, direct_size, bytes, 0x4000,
+                                       DIRECT_MEMORY_TYPE, &direct))
+         return -1;
+      if (sceKernelMapDirectMemory((void **)&memory, bytes, MAP_PROTECTION, 0,
+                                  direct, 0x4000)) {
+         if (sceKernelReleaseDirectMemory(direct, bytes))
+            runtime_require_retirement(0);
+         return -1;
+      }
+   }
+   memset(memory + 0x3f80, 0, 0x80);
+#ifdef PS5_DRAW_GPU_TIMESTAMPS
+   memset(memory + bytes - 0x4000, 0, 0x4000);
+#endif
+   *out = memory;
+   *offset = direct;
+   return 0;
+}
+
+#ifdef PS5_DEFERRED_DRAW_BATCH
+/* Each endpoint is an end-of-pipe clock write, followed by the same
+ * completion protocol as a draw. Never target a CPU query allocation. */
+int
+ps5_agc_gate2_batch_timestamp(void)
+{
+   agc_api_t agc = {0};
+   video_api_t video = {0};
+   const size_t bytes = 0x8000;
+   uint8_t *memory = NULL;
+   int64_t direct = -1;
+
+#ifdef PS5_ASYNC_NATIVE_PREP
+   if (runtime_async_drain())
+      return -1;
+#endif
+   if (load_apis(NULL, NULL, NULL, &agc, &video) ||
+       (!runtime_agc_initialized && agc.init(8)))
+      return -1;
+   runtime_agc_initialized = 1;
+   if (ps5_agc_command_page(sceKernelGetDirectMemorySize(), bytes, &memory, &direct))
+      return -1;
+
+   uint32_t *words = (uint32_t *)memory;
+   agc_command_buffer_t command = {
+      words, words + 0x3000 / 4, words, words + 0x3000 / 4,
+      (uintptr_t)command_out_of_space, NULL, 0, 0
+   };
+   volatile uint64_t *marker = (volatile uint64_t *)(memory + 0x3fc0);
+   const uint32_t expected = UINT32_C(0x54494d45);
+   out_of_space = 0;
+   if (!agc.release_mem(&command, 40, 0, 0, 0, memory + 0x3f80, 3, 0, 0, 0, 3, 0) ||
+       !runtime_release_completion(&agc, &command, marker, expected) ||
+       out_of_space || command.up > command.down)
+      goto fail;
+   flush_gpu_data(memory, (size_t)(command.up - words) * sizeof(*words));
+   flush_gpu_data(memory + 0x3f80, 0x80);
+#ifdef PS5_DRAW_GPU_TIMESTAMPS
+   flush_gpu_data(memory + bytes - 0x4000, 0x4000);
+#endif
+   const struct runtime_batch_entry entry = {
+      .submit = {words, (uint32_t)(command.up - words), 0, {0}},
+      .memory = memory, .direct = direct, .bytes = bytes,
+      .marker = marker, .expected = expected,
+      .ticks = (const volatile uint64_t *)(memory + 0x3f80),
+      /* A zero completion offset preserves the preceding draw release. */
+   };
+   if (!runtime_batch_append(&agc, &entry))
+      return 0;
+fail:
+   if (runtime_work_put(memory, direct, bytes))
+      runtime_require_retirement(0);
+   return -1;
+}
+
+/* Called under the queue mutex after retiring all earlier submissions. */
+uint64_t
+ps5_agc_gate2_timestamp_now(void)
+{
+   uint64_t ticks = 0;
+   if (ps5_agc_gate2_batch_begin())
+      return 0;
+   if (ps5_agc_gate2_batch_timestamp()) {
+      runtime_require_retirement(ps5_agc_gate2_batch_end() == 0);
+      return 0;
+   }
+   runtime_require_retirement(ps5_agc_gate2_batch_submit() == 0 &&
+                              ps5_agc_gate2_batch_retire_timestamp(1, &ticks) == 1);
+   return ticks;
+}
+#endif
+
 /* One batch entry per dispatch: wait for earlier work and its CB/DB writes,
  * invalidate what the CS reads, dispatch, publish completion, then hold the
  * CP until the CS finished and invalidate so later draws read its writes.
@@ -829,21 +929,8 @@ ps5_agc_compute_queue_locked(const agc_api_t *agc, const PsbcShaderOutput *shade
       package, package_size, header, header_size, code, code_size);
    if (!program)
       return 1;
-   if (!runtime_work_take(bytes, (void **)&memory, &direct)) {
-      if (sceKernelAllocateDirectMemory(0, direct_size, bytes, 0x4000,
-                                       DIRECT_MEMORY_TYPE, &direct))
-         return -1;
-      if (sceKernelMapDirectMemory((void **)&memory, bytes, MAP_PROTECTION, 0,
-                                  direct, 0x4000)) {
-         if (sceKernelReleaseDirectMemory(direct, bytes))
-            runtime_require_retirement(0);
-         return -1;
-      }
-   }
-   memset(memory + 0x3f80, 0, 0x80);
-#ifdef PS5_DRAW_GPU_TIMESTAMPS
-   memset(memory + bytes - 0x4000, 0, 0x4000);
-#endif
+   if (ps5_agc_command_page(direct_size, bytes, &memory, &direct))
+      return -1;
    uint32_t *words = (uint32_t *)memory;
    agc_command_buffer_t command = {
       words, words + 0x3000 / 4, words, words + 0x3000 / 4,

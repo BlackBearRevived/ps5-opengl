@@ -134,6 +134,15 @@ static void ps5_draw_batch_retire_locked(bool wait);
 static uint64_t ps5_draw_batch_fence_submit(void);
 static bool ps5_draw_batch_fence_finish(uint64_t sequence, uint64_t timeout);
 struct ps5_query;
+#if defined(PS5_NATIVE_TITLE_RUNTIME)
+#define PS5_GPU_TIMER_QUERIES 1
+struct ps5_context;
+int ps5_agc_gate2_batch_retire_timestamp(int wait, uint64_t *timestamp);
+int ps5_agc_gate2_batch_timestamp(void);
+uint64_t ps5_agc_gate2_timestamp_now(void);
+static void ps5_detach_timer(struct ps5_query *);
+static bool ps5_queue_timestamp(struct ps5_context *, struct ps5_query *, uint64_t *);
+#endif
 static void ps5_draw_batch_drain_query(struct ps5_query *query);
 static bool ps5_draw_batch_query_ready(const struct ps5_query *query, bool wait);
 static void ps5_draw_batch_drain_buffer(struct pipe_resource *resource);
@@ -623,6 +632,7 @@ struct ps5_query {
    uint64_t start;
    uint64_t end;
    uint64_t value;
+   uint64_t sequence;
    struct pipe_resource *buffer;
    bool active;
    bool ready;
@@ -8702,13 +8712,26 @@ ps5_fence_finish(struct pipe_screen *screen, struct pipe_context *context,
 #endif
 }
 
+#ifdef PS5_GPU_TIMER_QUERIES
+static uint64_t
+ps5_ticks_to_ns(uint64_t ticks)
+{
+   return ticks;
+}
+#endif
+
 static uint64_t
 ps5_get_timestamp(struct pipe_screen *screen)
 {
    /* GPU completion does not modify CPU texture storage. */
    ps5_screen_submit_lock(screen);
+#ifdef PS5_GPU_TIMER_QUERIES
+   const uint64_t timestamp = ps5_ticks_to_ns(ps5_agc_gate2_timestamp_now());
+#else
+   const uint64_t timestamp = os_time_get_nano();
+#endif
    ps5_screen_submit_unlock(screen);
-   return os_time_get_nano();
+   return timestamp;
 }
 
 static struct pipe_query *
@@ -8840,14 +8863,20 @@ ps5_begin_query(struct pipe_context *base, struct pipe_query *pipe_query)
       context->active_occlusion_query = query;
       return true;
    }
-   if (query->type != PIPE_QUERY_TIME_ELAPSED)
+   if (query->type != PIPE_QUERY_TIME_ELAPSED &&
+       query->type != PIPE_QUERY_TIMESTAMP_DISJOINT)
       return false;
+   query->ready = false;
+#ifdef PS5_GPU_TIMER_QUERIES
+   if (!ps5_queue_timestamp(context, query, &query->start))
+      return false;
+#else
    ps5_screen_submit_lock(base->screen);
    ps5_screen_submit_unlock(base->screen);
    query->start = os_time_get_nano();
+#endif
    query->end = 0;
    query->active = true;
-   query->ready = false;
    return true;
 }
 
@@ -8891,15 +8920,33 @@ ps5_end_query(struct pipe_context *base, struct pipe_query *pipe_query)
       query->ready = true;
       return true;
    }
-   if (query->type == PIPE_QUERY_TIME_ELAPSED) {
+   if (query->type == PIPE_QUERY_TIME_ELAPSED ||
+       query->type == PIPE_QUERY_TIMESTAMP_DISJOINT) {
       if (!query->active)
          return false;
    } else if (query->active) {
       return false;
    }
+#ifdef PS5_GPU_TIMER_QUERIES
+   if (query->type == PIPE_QUERY_GPU_FINISHED) {
+      query->sequence = ps5_draw_batch_fence_submit();
+   } else {
+      if (query->type == PIPE_QUERY_TIMESTAMP) {
+         ps5_detach_timer(query);
+         query->ready = false;
+      }
+      if (!ps5_queue_timestamp(context, query, &query->end)) {
+         /* A failed end cannot leave the start attached on reuse. */
+         ps5_detach_timer(query);
+         query->active = false;
+         return false;
+      }
+   }
+#else
    ps5_screen_submit_lock(base->screen);
    ps5_screen_submit_unlock(base->screen);
    query->end = os_time_get_nano();
+#endif
    query->active = false;
    query->ready = true;
    return true;
@@ -8919,7 +8966,9 @@ ps5_get_query_result(struct pipe_context *base,
       return false;
    if (query->type == PIPE_QUERY_TIMESTAMP_DISJOINT) {
       result->timestamp_disjoint.frequency = UINT64_C(1000000000);
-      result->timestamp_disjoint.disjoint = false;
+      /* No independent clock-reset signal. Detect backwards progress,
+       * allowing a natural wrap for intervals shorter than half a cycle. */
+      result->timestamp_disjoint.disjoint = query->end - query->start > INT64_MAX;
    } else if (query->type == PIPE_QUERY_GPU_FINISHED) {
       result->b = true;
    } else if (query->type == PIPE_QUERY_OCCLUSION_PREDICATE ||
@@ -8935,6 +8984,10 @@ ps5_get_query_result(struct pipe_context *base,
       result->b = query->value != 0;
    } else {
       result->u64 = query->end - query->start;
+#ifdef PS5_GPU_TIMER_QUERIES
+      /* Subtract in the raw clock domain, including one counter wrap. */
+      result->u64 = ps5_ticks_to_ns(result->u64);
+#endif
    }
    return true;
 }
@@ -11676,6 +11729,9 @@ struct ps5_deferred_slot {
 
 struct ps5_deferred_batch {
    struct ps5_context *owner;
+#ifdef PS5_GPU_TIMER_QUERIES
+   uint64_t *timestamp;
+#endif
    uint64_t sequence;
    unsigned count;
    struct ps5_batch_flush_cache flush_cache;
@@ -11757,9 +11813,14 @@ ps5_draw_batch_retire_one_locked(bool wait)
 {
    if (!ps5_inflight_count)
       return false;
+#ifdef PS5_GPU_TIMER_QUERIES
+   int status = ps5_agc_gate2_batch_retire_timestamp(
+      wait, ps5_inflight[ps5_inflight_head].timestamp);
+#else
    int status = ps5_agc_gate2_batch_retire
       ? ps5_agc_gate2_batch_retire(wait)
       : -1;
+#endif
    if (!status)
       return false;
    if (status < 0) {
@@ -11865,29 +11926,45 @@ ps5_memory_overlaps(const void *a, size_t a_size, const void *b, size_t b_size)
    return first <= second ? second - first < a_size : first - second < b_size;
 }
 
-static void
-ps5_draw_batch_drain_query(struct ps5_query *query)
+#ifdef PS5_GPU_TIMER_QUERIES
+/* Append at most one timer packet, always at the end. Full draw batches
+ * have already been submitted. A timer-only batch has no Gallium slots. */
+static bool
+ps5_queue_timestamp(struct ps5_context *context, struct ps5_query *query,
+                    uint64_t *destination)
 {
+   bool queued = false;
    simple_mtx_lock(&ps5_deferred_mutex);
-   const struct ps5_deferred_batch *batches[PS5_INFLIGHT_BATCH_CAPACITY + 1] = {&ps5_deferred};
-   for (unsigned i = 0; i < ps5_inflight_count; ++i)
-      batches[i + 1] = &ps5_inflight[(ps5_inflight_head + i) % PS5_INFLIGHT_BATCH_CAPACITY];
-   bool pending = false;
-   for (unsigned i = 0; i <= ps5_inflight_count; ++i)
-      for (unsigned slot = 0; slot < batches[i]->count; ++slot)
-         pending |= batches[i]->slots[slot].occlusion_query == query;
-   if (pending) {
+   if (ps5_deferred.owner && ps5_deferred.owner != context)
       ps5_draw_batch_flush_locked();
-      ps5_draw_batch_retire_locked(true);
+   if (!ps5_deferred.owner && ps5_agc_gate2_batch_begin())
+      goto out;
+   if (ps5_agc_gate2_batch_timestamp()) {
+      /* Close a newly opened empty batch. Preserve preceding draws. */
+      if (!ps5_deferred.owner && ps5_agc_gate2_batch_submit())
+         _Exit(EXIT_FAILURE);
+      goto out;
    }
+   ps5_deferred.owner = context;
+   ps5_deferred.timestamp = destination;
+   ps5_draw_batch_flush_locked();
+   query->sequence = ps5_submitted_sequence;
+   queued = true;
+out:
    simple_mtx_unlock(&ps5_deferred_mutex);
+   return queued;
 }
+#endif
 
 /* Complete only the batches contributing to this query. Availability probes
  * neither wait for retirement nor force submission when the FIFO is full. */
 static bool
 ps5_draw_batch_query_ready(const struct ps5_query *query, bool wait)
 {
+#ifdef PS5_GPU_TIMER_QUERIES
+   if (query->sequence)
+      return ps5_draw_batch_fence_finish(query->sequence, wait ? UINT64_MAX : 0);
+#endif
    simple_mtx_lock(&ps5_deferred_mutex);
    bool queued = false;
    for (unsigned slot = 0; slot < ps5_deferred.count; ++slot)
@@ -11912,6 +11989,37 @@ ps5_draw_batch_query_ready(const struct ps5_query *query, bool wait)
    bool ready = ps5_completed_sequence >= sequence;
    simple_mtx_unlock(&ps5_deferred_mutex);
    return ready;
+}
+
+#ifdef PS5_GPU_TIMER_QUERIES
+static void
+ps5_detach_timer(struct ps5_query *query)
+{
+   if (!query->sequence)
+      return;
+   /* The GPU only writes its own command pages. Drop both host copies
+    * on deletion or reuse without waiting or touching a younger batch. */
+   simple_mtx_lock(&ps5_deferred_mutex);
+   for (unsigned i = 0; i < ps5_inflight_count; ++i) {
+      struct ps5_deferred_batch *batch =
+         &ps5_inflight[(ps5_inflight_head + i) % PS5_INFLIGHT_BATCH_CAPACITY];
+      if (batch->timestamp == &query->start || batch->timestamp == &query->end)
+         batch->timestamp = NULL;
+   }
+   query->sequence = 0;
+   simple_mtx_unlock(&ps5_deferred_mutex);
+}
+#endif
+
+static void
+ps5_draw_batch_drain_query(struct ps5_query *query)
+{
+#ifdef PS5_GPU_TIMER_QUERIES
+   ps5_detach_timer(query);
+#endif
+   /* Occlusion slots still hold a reference to the query object itself. */
+   if (query->buffer)
+      ps5_draw_batch_query_ready(query, true);
 }
 
 static bool
