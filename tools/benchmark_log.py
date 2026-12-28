@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Common validation and CLI for the native performance gates."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+
+
+def gate(text, tag):
+    lines = text.splitlines()
+    exits = [s for s in lines if s.startswith("[ps5-opengl-native] gate completed")]
+    records = [s for s in lines if s.startswith(f"[{tag}]")]
+    if (exits != ["[ps5-opengl-native] gate completed status=0"] or not records
+            or records[-1] != f"[{tag}] result=PASS"
+            or re.search(r"\[ps5-gallium\] draw(?:-rejected| dropped)", text)):
+        raise ValueError(f"incomplete or failed {tag} capture")
+    return records[:-1]
+
+
+def fields(line, names, skip=1):
+    values = line.split()[skip:]
+    if (len(names) != len(values) or
+            any(not re.fullmatch(k + r"=[0-9]+", v) for k, v in zip(names, values))):
+        raise ValueError("missing, duplicated or invalid counters")
+    return {k: int(v.split("=")[1]) for k, v in zip(names, values)}
+
+
+def run(check, description, *, optional_profile=False):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("log", type=Path)
+    if optional_profile:
+        parser.add_argument("--require-profile", action="store_true",
+                            help="require the candidate profiling counters")
+    args = vars(parser.parse_args())
+    try:
+        data = args.pop("log").read_bytes()
+        report = check(data.decode(), **args)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    print(json.dumps(dict(log_sha256=hashlib.sha256(data).hexdigest(), **report), indent=2))

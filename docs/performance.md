@@ -82,7 +82,7 @@ make test-runtime-profiles
 The second target checks the normal runtime against the installed SDK.
 It builds a separate control with `PS5_DEFERRED_DRAW_BATCH=0`,
 `PS5_MULTIDRAW_BATCH=0` and `PS5_GPU_PRESENT_BATCH=0`. It verifies the
-flags, manifests and both native links per profile, and compares app hashes.
+flags, manifests and five native links per profile, and compares app hashes.
 The control SDK, runtime flag records and hashes are under
 `build/regression-profiles/`. CI packages the normal showcase before
 building these test apps.

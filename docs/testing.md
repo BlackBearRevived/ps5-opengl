@@ -27,13 +27,14 @@ cache coherence. Uniform per-sample data does not establish independent MSAA
 sample isolation.
 
 `test-regressions` runs the public GL, framebuffer, conditional rendering,
-indirect drawing and [shadow texture](texture-shadow-lod.md) programs on a
-surfaceless llvmpipe pbuffer. The host uses OpenGL 4.5 with
+indirect drawing, [shadow texture](texture-shadow-lod.md), timer, startup
+and transfer programs on a surfaceless llvmpipe pbuffer. The host uses OpenGL 4.5 with
 `GL_ARB_indirect_parameters` and removes inherited version overrides.
 A missing extension or a failed pixel or timer check fails the job.
 The native regression program uses OpenGL 4.6 count commands and adds
 window swaps. The [profile checks](performance.md#synchronous-control)
-build both apps for each runtime. Only a PS5 run exercises presentation.
+link the regression and framebuffer apps plus the three performance programs
+for each runtime. Only a PS5 run exercises presentation.
 
 After fetching the pinned Mesa source, run
 `python3 tests/ps5/test_flush_completion.py` alone or through `make test`.
@@ -57,6 +58,23 @@ Compiler checks exercise real NIR/ACO paths and invalid-input rejection.
 They supplement, rather than replace, native shader/rendering checks.
 See [CI execution](ci-releases.md#cpu-and-software-opengl-ci-checks) for the
 software-renderer environment and required host packages.
+
+### Performance controls
+
+Use the [native test procedure](#native-tests) for each program. Keep the
+SDK flags, workload, dimensions and capture settings the same across runs.
+Host checks exercise the public GL results. The build jobs link the native
+apps without running them on a console. CI does not impose latency thresholds.
+
+| Native target | Measurements and checks |
+| --- | --- |
+| `egl_public_gl46_timers` | Four pairs of 64 groups with and without elapsed queries. Checks a 100 ms clock interval, timestamp ordering, buffer guards, reuse and pixels. Run `python3 tools/check-timers.py APP_LOG` on the native capture. |
+| `egl_public_gl46_startup` | Three cold and warm pairs in fresh contexts. Measures setup, linking, first completion and 32 steady frames. Checks compute output, pixels, linked geometry draws and native cache occupancy. |
+| `egl_public_gl46_transfers` | Three warmups and 32 samples per operation. Checks full and inset color reads, depth reads, four-sample resolves and mipmaps against an asymmetric pattern. |
+
+The startup program uses private temporary directories in title storage and
+removes its own test files. A warm context can also benefit from process and
+filesystem warmup. None of the three programs measure HDMI refresh.
 
 ## SDK consumers
 
