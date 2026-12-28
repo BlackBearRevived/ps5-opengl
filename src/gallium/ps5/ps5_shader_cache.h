@@ -3,13 +3,66 @@
  * directory through PS5_SHADER_CACHE_DIR. Missing/unwritable caches are misses. */
 #include "compiler/nir/nir_serialize.h"
 #include "util/mesa-blake3.h"
+#include <inttypes.h>
 #include <unistd.h>
 
+#ifdef PS5_DRAW_PROFILE
+/* Shared compiler work can run on several contexts/threads. Report lifetime
+ * totals at the existing profile boundary, never print on a hit by default. */
+static struct {
+   uint64_t hits, compute_hits, misses, bypass, read_bytes, writes, written_bytes;
+   uint64_t compilations, failures, lookup_ns, compile_ns, longest_ns, store_ns;
+} ps5_shader_stats;
+
+#define SHADER_ADD(field, value) \
+   ((void)__atomic_fetch_add(&ps5_shader_stats.field, (uint64_t)(value), __ATOMIC_RELAXED))
+#define SHADER_READ(field) __atomic_load_n(&ps5_shader_stats.field, __ATOMIC_RELAXED)
+#define SHADER_START(name) const uint64_t name = os_time_get_nano()
+#define SHADER_VERBOSE() ps5_profile_log()
+
+static void
+ps5_shader_profile_report(void)
+{
+   printf("[ps5-shader-summary] scope=process hits=%" PRIu64 " compute_hits=%" PRIu64
+          " misses=%" PRIu64 " bypass=%" PRIu64 " read_bytes=%" PRIu64
+          " writes=%" PRIu64 " written_bytes=%" PRIu64 " compilations=%" PRIu64
+          " failures=%" PRIu64 " lookup_ns=%" PRIu64 " compile_ns=%" PRIu64
+          " longest_ns=%" PRIu64 " store_ns=%" PRIu64 "\n",
+          SHADER_READ(hits), SHADER_READ(compute_hits), SHADER_READ(misses), SHADER_READ(bypass),
+          SHADER_READ(read_bytes), SHADER_READ(writes), SHADER_READ(written_bytes),
+          SHADER_READ(compilations), SHADER_READ(failures), SHADER_READ(lookup_ns),
+          SHADER_READ(compile_ns), SHADER_READ(longest_ns), SHADER_READ(store_ns));
+}
+#else
+#define SHADER_ADD(field, value) ((void)0)
+#define SHADER_START(name) ((void)0)
+#define SHADER_VERBOSE() false
+#endif
+
 #ifdef PS5_SHADER_CACHE_BUILD_ID
-/* ponytail: direct-mapped slots bound disk use to 4 GiB. Collisions recompile;
- * add associative eviction only if measured collision misses justify it. */
 #define PS5_SHADER_CACHE_SLOTS 65536u
 #define PS5_SHADER_CACHE_LIMIT (64u * 1024u)
+
+/* Bound the number of possible names for a stable budget in a private
+ * directory. Do not scan, truncate or delete files when the setting changes. */
+static unsigned
+ps5_shader_cache_slots(const char *budget)
+{
+   if (!budget)
+      return PS5_SHADER_CACHE_SLOTS;
+   uint64_t bytes = 0;
+   for (; *budget; ++budget) {
+      if (*budget < '0' || *budget > '9')
+         return 0;
+      unsigned digit = *budget - '0';
+      if (bytes > (UINT64_MAX - digit) / 10)
+         return 0;
+      bytes = bytes * 10 + digit;
+   }
+   uint64_t slots = bytes / PS5_SHADER_CACHE_LIMIT;
+   return slots > PS5_SHADER_CACHE_SLOTS ? PS5_SHADER_CACHE_SLOTS : (unsigned)slots;
+}
+
 struct ps5_shader_cache_record {
    uint8_t key[BLAKE3_KEY_LEN];
    uint8_t digest[BLAKE3_KEY_LEN];
@@ -67,13 +120,13 @@ ps5_shader_cache_read(const char *path, const uint8_t *key, PsbcShaderOutput *ou
    return true;
 }
 
-static void
+static size_t
 ps5_shader_cache_write(const char *path, const uint8_t *key, const PsbcShaderOutput *out)
 {
    struct ps5_shader_cache_record record = {0};
    if (!out->machine_code_size || out->size > PS5_SHADER_CACHE_LIMIT - sizeof(record) ||
        out->machine_code_size > PS5_SHADER_CACHE_LIMIT - sizeof(record) - out->size)
-      return;
+      return 0;
    memcpy(record.key, key, sizeof(record.key));
    record.wrapper_size = out->size;
    record.code_size = out->machine_code_size;
@@ -81,26 +134,47 @@ ps5_shader_cache_write(const char *path, const uint8_t *key, const PsbcShaderOut
    ps5_shader_cache_digest(&record, out, record.digest);
    char temporary[4096];
    if (snprintf(temporary, sizeof(temporary), "%s.XXXXXX", path) >= (int)sizeof(temporary))
-      return;
+      return 0;
    int fd = mkstemp(temporary);
    if (fd < 0)
-      return;
+      return 0;
    FILE *file = fdopen(fd, "wb");
    if (!file) {
       close(fd);
       unlink(temporary);
-      return;
+      return 0;
    }
    bool written = fwrite(&record, sizeof(record), 1, file) == 1 &&
       fwrite(out->data, 1, out->size, file) == out->size &&
       fwrite(out->machine_code, 1, out->machine_code_size, file) == out->machine_code_size;
    if (fclose(file))
       written = false;
-   if (written)
-      rename(temporary, path); /* Atomic replacement; readers never see partial records. */
+   if (written && !rename(temporary, path))
+      return sizeof(record) + out->size + out->machine_code_size;
    unlink(temporary);
+   return 0;
 }
 #endif
+
+static PsbcResult
+ps5_compile_nir_measured(const nir_shader *nir, const PsbcCompileOptions *options,
+                         PsbcShaderOutput *out)
+{
+   SHADER_START(start);
+   PsbcResult result = psbc_compile_nir(nir, options, out);
+#ifdef PS5_DRAW_PROFILE
+   const uint64_t elapsed = os_time_get_nano() - start;
+   SHADER_ADD(compilations, 1);
+   SHADER_ADD(compile_ns, elapsed);
+   if (result != PSBC_RESULT_OK)
+      SHADER_ADD(failures, 1);
+   uint64_t peak = SHADER_READ(longest_ns);
+   while (elapsed > peak &&
+          !__atomic_compare_exchange_n(&ps5_shader_stats.longest_ns, &peak, elapsed, true,
+                                       __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {}
+#endif
+   return result;
+}
 
 static PsbcResult
 ps5_compile_cached_nir(const nir_shader *nir, const PsbcCompileOptions *options,
@@ -108,7 +182,10 @@ ps5_compile_cached_nir(const nir_shader *nir, const PsbcCompileOptions *options,
 {
 #ifdef PS5_SHADER_CACHE_BUILD_ID
    const char *directory = getenv("PS5_SHADER_CACHE_DIR");
-   if (directory && directory[0]) {
+   unsigned slots = directory && directory[0] ?
+      ps5_shader_cache_slots(getenv("PS5_SHADER_CACHE_MAX_BYTES")) : 0;
+   if (slots) {
+      SHADER_START(start);
       struct blob blob;
       uint8_t key[BLAKE3_KEY_LEN];
       char path[4096];
@@ -126,19 +203,39 @@ ps5_compile_cached_nir(const nir_shader *nir, const PsbcCompileOptions *options,
       if (valid)
          _mesa_blake3_compute(blob.data, blob.size, key);
       blob_finish(&blob);
-      if (valid && snprintf(path, sizeof(path), "%s/%03x.bin", directory,
-                           (key[0] | (unsigned)key[1] << 8) % PS5_SHADER_CACHE_SLOTS) < (int)sizeof(path)) {
-         if (ps5_shader_cache_read(path, key, out)) {
-            printf("[ps5-shader-cache] hit stage=%u bytes=%zu\n", options->stage, out->machine_code_size);
+      int n = valid ? snprintf(path, sizeof(path), "%s/%03x.bin", directory,
+                               (key[0] | (unsigned)key[1] << 8) % slots) : -1;
+      if (n > 0 && (size_t)n < sizeof(path)) {
+         bool hit = ps5_shader_cache_read(path, key, out);
+         SHADER_ADD(lookup_ns, os_time_get_nano() - start);
+         if (hit) {
+            SHADER_ADD(hits, 1);
+            if (options->stage == PSBC_STAGE_COMPUTE)
+               SHADER_ADD(compute_hits, 1);
+            SHADER_ADD(read_bytes, sizeof(struct ps5_shader_cache_record) +
+                       out->size + out->machine_code_size);
+            if (SHADER_VERBOSE())
+               printf("[ps5-shader-cache] hit stage=%u bytes=%zu\n", options->stage,
+                      out->machine_code_size);
             return PSBC_RESULT_OK;
          }
-         PsbcResult result = psbc_compile_nir(nir, options, out);
-         if (result == PSBC_RESULT_OK)
-            ps5_shader_cache_write(path, key, out);
-         printf("[ps5-shader-cache] miss stage=%u result=%d\n", options->stage, result);
+         SHADER_ADD(misses, 1);
+         PsbcResult result = ps5_compile_nir_measured(nir, options, out);
+         if (result == PSBC_RESULT_OK) {
+            SHADER_START(store);
+            size_t written = ps5_shader_cache_write(path, key, out);
+            SHADER_ADD(store_ns, os_time_get_nano() - store);
+            if (written) {
+               SHADER_ADD(writes, 1);
+               SHADER_ADD(written_bytes, written);
+            }
+         }
+         if (SHADER_VERBOSE())
+            printf("[ps5-shader-cache] miss stage=%u result=%d\n", options->stage, result);
          return result;
       }
    }
 #endif
-   return psbc_compile_nir(nir, options, out);
+   SHADER_ADD(bypass, 1);
+   return ps5_compile_nir_measured(nir, options, out);
 }
