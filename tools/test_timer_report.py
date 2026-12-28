@@ -24,6 +24,18 @@ class TimerCapture(unittest.TestCase):
         self.assertEqual(report.check(example().replace("pending=61", "pending=0"))
                          ["summary"]["on"]["pending"], 0)
 
+    def test_require_gpu_clock(self):
+        cpu = "[ps5-timer-source] gpu=0 frequency_hz=1000000000\n"
+        gpu = "[ps5-timer-source] gpu=1 frequency_hz=27000000\n"
+        self.assertEqual(report.check(gpu + example(), True)["timer_source"]["frequency_hz"],
+                         27000000)
+        self.assertIsNone(report.check(example())["timer_source"])
+        self.assertEqual(report.check(cpu + example())["timer_source"]["gpu"], 0)
+        for tag in ("", cpu, gpu * 2, gpu.replace("27000000", "0"),
+                    gpu.replace("27000000", "4294967296")):
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                report.check(tag + example(), require_profile=True)
+
     def test_bad(self):
         for before, after in (("clock_delta=101", "clock_delta=50"), ("status=0", "status=1"),
                               ("pending=61", "pending=65"), ("pending=0", "pending=1"),

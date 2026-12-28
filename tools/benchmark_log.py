@@ -19,6 +19,20 @@ def gate(text, tag):
     return records[:-1]
 
 
+def timer_source(text):
+    tag = "[ps5-timer-source]"
+    if tag not in text:
+        return None
+    lines = [s for s in text.splitlines() if s.startswith(tag + " ")]
+    if len(lines) != 1 or text.count(tag) != 1:
+        raise ValueError("ambiguous timer source")
+    source = fields(lines[0], ("gpu", "frequency_hz"))
+    if (source["gpu"] not in (0, 1) or not 0 < source["frequency_hz"] < 1 << 32 or
+            (not source["gpu"] and source["frequency_hz"] != 1_000_000_000)):
+        raise ValueError("invalid timer source or frequency")
+    return source
+
+
 def fields(line, names, skip=1):
     values = line.split()[skip:]
     if (len(names) != len(values) or

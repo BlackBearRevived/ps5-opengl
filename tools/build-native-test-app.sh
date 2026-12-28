@@ -115,8 +115,8 @@ if [[ $gate_object =~ ^egl_public_core33_(imgui(_tv|_lifecycle|_benchmark)?|nano
     if [[ $gate_object == egl_public_core33_imgui_tv.o ]]; then
         static_libraries+=("$sdk/target/lib/libScePad.so" "$sdk/target/lib/libSceUserService.so")
     fi
-elif [[ $gate_object =~ ^egl_public_gl46_(regressions|framebuffers|endurance|contracts|condition|shadow|indirect|legacy|timers|startup|transfers|pbuffers)\.o$ && -n ${PS5_OPENGL_PREFIX:-} ]]; then
-    # Compile against installed headers. Endurance additionally links diagnostic counters.
+elif [[ $gate_object =~ ^egl_public_gl46_(regressions|framebuffers|endurance|contracts|condition|shadow|indirect|legacy|timers|clock|startup|transfers|pbuffers)\.o$ && -n ${PS5_OPENGL_PREFIX:-} ]]; then
+    # Compile against installed headers. Endurance and clock use diagnostic hooks.
     prefix=$(realpath -e -- "$PS5_OPENGL_PREFIX")
     (cd "$prefix" && sha256sum --check --strict manifest.sha256 >/dev/null)
     public_headers="$prefix/include"
