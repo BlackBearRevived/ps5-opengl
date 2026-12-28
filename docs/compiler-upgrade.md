@@ -62,3 +62,57 @@ fixtures and 2,652, 424 and 432 bytes for the private-array fixtures.
 The host and target ABI probes agreed on all 1,872 bytes. Both SDK
 profiles linked, the consumer checks passed and the capability and link
 audits retained 344 behavioral commands and 657 exported core commands.
+
+## Focused hardware comparison
+
+The [comparison record](../validation/2026-12-28-compiler.json) identifies
+both compiler inputs, the driver file, the shader cache identities and
+the per-build outcome digests. The comparison selected every case in 17
+families from the 64×64 main configuration of the [October
+run](../validation/2026-10-01-gl46-conformance). These include compute,
+image access, shader storage, atomic counters, SPIR-V, indirect drawing,
+shader draw parameters, transform feedback, geometry and tessellation.
+
+The PS5 used firmware 6.02. Both runs used the same driver source, settings,
+CTS revision and ordered list of 670 cases. The runner required an explicit
+case list. The full 19,714-entry session was checked against the
+[pinned inventory](../conformance/vk-gl-cts/gl46-4.6.8.1-inventory.json)
+before selecting the families. An earlier check with the 4.6.0.x list
+covered 667 cases. This record uses the complete selection from
+`main/gl46-main.txt`, which adds transform feedback geometry, a negative
+atomic-counter offset and SPIR-V capabilities validation.
+
+Both 670-case runs completed without a failed case, warning, waiver or
+device loss. Each recorded 668 passes and the same two unsupported cases
+as the October capture. Neither unsupported case counts as a pass.
+
+- `KHR-GL46.draw_elements_base_vertex_tests.valid_active_tf`
+- `KHR-GL46.tessellation_shader.tessellation_shader_tessellation.max_in_out_attributes`
+
+Run `python3 -m unittest discover -s tools -p test_compiler_upgrade.py` to
+reconstruct the selected case list from the retained CSV and check both
+outcome digests, the build identities and the compiler comparison records.
+The tested compiler snapshots predate the final documentation and test
+packaging. The hashes in the capture identify those snapshots. This check
+covers the selected families and leaves the full qualification unchanged.
+
+## Files written by the SPIR-V capabilities test
+
+The [CTS test](https://github.com/KhronosGroup/VK-GL-CTS/blob/067e8832315e79817ede1c4863804e440f5d1c80/external/openglcts/modules/gl/gl4cGlSpirvTests.cpp)
+calls `commonUtils::writeSpirV` when the package directory is writable.
+On this PS5 it regenerated eight `.nspv` files in
+`gl_cts/data/spirv/spirv_validation_capabilities/`. The original inputs
+and the generated files have different hashes. Both launches generated
+the same eight outputs. These files come from the CTS reference compiler.
+The six machine code comparisons above measure the PS5 compiler separately.
+
+A subsequent install check detected the changed files and stopped before
+launch. To reproduce this comparison, keep the original candidate intact.
+After closing each test under the shared lock, archive its result files
+and the eight outputs. Compare the complete inventory against the frozen
+candidate and the recorded results. Investigate any additional change.
+Each output here had a one-byte count of 1 followed by a four-byte shader
+type. After removing this header, all eight modules passed
+`spirv-val --target-env opengl4.5`. Each entry point and stage matched
+the original. The saved post-run inventory was used only to verify the
+closed installation. The next launch restored and verified every input.

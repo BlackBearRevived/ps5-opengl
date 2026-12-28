@@ -140,3 +140,9 @@ See [native submission and preparation](native-submission-performance.md) for
 the implementation, validation coverage and remaining qualification limits.
 
 See [Transfer and staging costs](transfer-costs.md) for per-path timing, byte counts and the offscreen comparison.
+
+See [PS5 startup and frame time](native-workload-results.md) for the
+paired measurements, including the ImGui grid and the compute showcase.
+[Compiler update validation](compiler-upgrade.md) compares shader output
+and the affected conformance tests. [Timer queries](timer-queries.md)
+covers clock calibration and the cost of enabling elapsed queries.
