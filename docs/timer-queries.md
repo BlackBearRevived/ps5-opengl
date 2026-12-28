@@ -1,7 +1,6 @@
 # Timer queries
 
-Native GPU timestamps require a verified clock frequency. Until one is
-qualified, the default build uses the host clock. Set
+The default build uses the host clock. For GPU timestamps, set
 `PS5_GPU_TIMER_FREQUENCY_HZ` to a measured integer frequency when building a
 deferred native SDK to enable this path. The build rejects zero and values
 above the unsigned 32-bit range. A wrong frequency invalidates all clock
@@ -81,3 +80,54 @@ results and checking the center pixel happen after that interval.
 `gpu_sum_ns` is the sum of the elapsed-query values, which in the host-clock
 control includes synchronization. The pending count records the results that
 were unavailable at the time of each poll.
+
+## Measured on one PS5
+
+On 28 December 2026 the GPU timer build reduced median completion time
+with timers enabled by **15.9%** on the 512 × 512 workload. Each timer check
+passed, including the query-buffer guards and pixel checks. The CPU
+and GPU builds used the same source tree and dynamic display settings.
+Only the clock setting differed. Both ran twice on a firmware 6.02 PS5,
+in CPU, GPU, GPU, CPU order.
+
+| Measurement | CPU clock | GPU clock |
+| --- | ---: | ---: |
+| Total for 64 groups, timers off | 8.024 ms | 8.005 ms |
+| Total for 64 groups, timers on | 10.655 ms | 8.963 ms |
+| Submission p50 per group, timers on | 144.57 µs | 131.71 µs |
+| Submission p95 per group, timers on | 158.17 µs | 143.73 µs |
+| Elapsed queries still pending at first probe | 0 of 512 | 512 of 512 |
+| Blocking retirements per launch | 280 | 20 |
+| Command submissions per launch | 533 | 1,098 |
+
+Times are medians of eight round statistics per mode. Submission p95
+is the median of the eight per-round percentiles. Each round has just
+64 samples. The queue counters cover the whole launch including setup
+and correctness checks. A blocking retirement can find a ready marker.
+The GPU path submitted more command lists and allowed the CPU to keep
+issuing work while earlier queries were pending.
+These offscreen times cannot predict a game's displayed frame rate.
+
+Two separate raw clock captures bracketed the rate between 99,768,127
+and 99,769,817 Hz relative to the console monotonic clock. The comparison
+used the midpoint rounded to the nearest kHz, **99,769,000 Hz**. A final
+raw measurement with GPU timing enabled also contained that rate.
+This is an estimate for this device. The default SDK keeps the CPU clock.
+
+To reproduce with a verified rate for your device, build the deferred SDK
+with a positive value in `PS5_GPU_TIMER_FREQUENCY_HZ`. For the CPU control
+leave it unset. Use [the seven capture excerpts](../validation/2026-12-28-timer-queries.json)
+to check the workload and the binary hashes. Run the comparison against
+complete application logs from the same console. Enable profiling with
+`PS5_DRAW_PROFILE=1` and use the same batching flags for both SDKs.
+
+```sh
+python3 tools/compare-timers.py clock-a.log clock-b.log \
+  cpu-a.log gpu-a.log gpu-b.log cpu-b.log clock-gpu.log
+```
+
+The first two diagnostics use a CPU-timed build. The final one checks the
+configured GPU build. The comparator checks the common clock interval,
+the order of builds, packet and draw counts, query results, and native
+completion. The host regression also recomputes this comparison from the
+saved excerpts.
