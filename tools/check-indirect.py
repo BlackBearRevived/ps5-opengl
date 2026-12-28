@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import re
 
+from benchmark_log import queue_profile, summary
+
 COLUMNS = ("n", "indexed", "gpu", "span", "samples", "producer_ns", "submit_ns", "finish_ns",
            "p50_ns", "p95_ns", "p99_ns", "max_ns")
 PREFIX = "[ps5-indirect] "
@@ -54,21 +56,8 @@ def check(text):
 
 def profile(text, rows):
     """Audit lifetime totals including the zero, half and clamped controls."""
-    def summary(tag, keys):
-        lines = [line for line in text.splitlines() if line.startswith(tag + " ")]
-        if len(lines) != 1:
-            raise ValueError(f"missing or duplicate {tag}")
-        fields = lines[0].split()[1:]
-        if len(fields) != len(keys) or not all(
-                re.fullmatch(key + r"=[0-9]+", item) for key, item in zip(keys, fields)):
-            raise ValueError(f"bad {tag} fields")
-        return {key: int(field.split("=")[1]) for key, field in zip(keys, fields)}
-
-    cpu = summary("[ps5-indirect-summary]", ("calls", "records", "maps", "map_cycles",
-                                            "decode_cycles", "draw_cycles", "total_cycles"))
-    queue = summary("[ps5-queue-summary]", ("batches", "entries", "submissions", "retired",
-                                           "blocking", "wait_ns"))
-    reuse = summary("[ps5-descriptor-reuse]", ("hits", "misses", "retained"))
+    cpu = summary(text, "[ps5-indirect-summary]",
+                  ("calls", "records", "maps", "map_cycles", "decode_cycles", "draw_cycles", "total_cycles"))
     calls = sum(row["samples"] + 3 for row in rows)
     records = sum(row["n"] // 2 + row["n"] * (row["samples"] + 1) for row in rows)
     # The count-only control maps no commands.
@@ -77,12 +66,7 @@ def profile(text, rows):
             min(cpu[k] for k in ("map_cycles", "decode_cycles", "draw_cycles")) <= 0 or
             cpu["total_cycles"] != sum(cpu[k] for k in ("map_cycles", "decode_cycles", "draw_cycles"))):
         raise ValueError("invalid indirect command accounting")
-    if not (0 < queue["batches"] == queue["retired"] <= queue["submissions"] <= queue["entries"]
-            and queue["blocking"] <= queue["retired"] and (queue["blocking"] or not queue["wait_ns"])):
-        raise ValueError("inconsistent queue retirement")
-    if reuse["retained"] > 768 or not reuse["hits"] or not reuse["misses"]:
-        raise ValueError("invalid descriptor high-water count")
-    return dict(cpu=cpu, queue=queue, descriptors=reuse)
+    return dict(cpu=cpu, **queue_profile(text))
 
 
 def main():

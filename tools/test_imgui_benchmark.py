@@ -37,6 +37,31 @@ def receipt(case=-1):
 
 
 class BenchmarkTest(unittest.TestCase):
+    def test_release_queue_summary(self):
+        text = "\n".join(s for s in receipt(1).splitlines()
+                         if not s.startswith(("[ps5-multidraw-batch]", "[ps5-deferred-batch]")))
+        text += ("\n[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=242 "
+                 "reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 "
+                 "reject-vertex=0 reject-texture=0 profile=1"
+                 "\n[ps5-queue-summary] batches=121 entries=242 submissions=132 retired=121 blocking=90 wait_ns=400"
+                 "\n[ps5-descriptor-reuse] hits=240 misses=2 retained=2")
+        report = summarize(text, case=1, aggregate=True)
+        self.assertEqual(report["deferred_batches"], 121)
+        self.assertEqual(report["descriptors"]["hits"], 240)
+        self.assertEqual(report["queue"]["entries"], 242)
+        with self.assertRaises(ValueError):
+            summarize(text, case=1)
+        with self.assertRaises(ValueError):
+            summarize(receipt(1), case=1, aggregate=True)
+        for a, b in (("retired=121", "retired=119"), ("entries=242", "entries=178"),
+                     ("eligible=242", "eligible=179"), ("profile=1", "profile=0"),
+                     ("reject-input=0", "reject-input=1"), ("misses=2", "misses=0"),
+                     ("[ps5-queue-summary]", "[ps5-deferred-batch]\n[ps5-queue-summary]"),
+                     ("[ps5-queue-summary]", "[ps5-queue-summary]\n[ps5-queue-summary]"),
+                     ("phase=final", "phase=warmup"), ("status=0", "status=1")):
+            with self.subTest(a=a), self.assertRaises(ValueError):
+                summarize(text.replace(a, b, 1), case=1, aggregate=True)
+
     def test_selected_case(self):
         for case in range(12):
             text = receipt(case)

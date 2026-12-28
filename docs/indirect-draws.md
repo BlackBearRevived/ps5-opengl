@@ -100,3 +100,13 @@ capture format. The 892 lists include 16 zero-count controls. The checker
 requires 1,768 maps, 213,164 records, 160,076 eligible draws and matching
 submitted and retired batch counts. Historical captures without those
 additional counters can still be checked without the flag.
+
+The draw-heavy control uses the ImGui benchmark built with
+`PS5_IMGUI_BENCHMARK_CASE=1` for a 1920×1080 offscreen workload paced at
+60 FPS. Audit each 30-second capture with
+`python3 tools/summarize-imgui-benchmark.py APP_LOG --case 1 --queue-summary`.
+This mode requires the release profile's queue, eligibility and descriptor
+totals. The default mode still checks individual diagnostic batch records.
+Both check the preview lifecycle, warmup and final pixels, completed driver
+draws, frame and render timings, and cleanup. Preview frames are excluded
+from offscreen throughput.
