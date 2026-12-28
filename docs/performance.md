@@ -8,6 +8,8 @@ The [conditional rendering measurements](conditional-rendering.md) cover
 predicate setup, frame time through completion and readiness checks.
 The [indirect draw comparison](indirect-draws.md) measures command production,
 submission and completion for CPU and compute producers.
+The [timer query comparison](timer-queries.md#measured-on-one-ps5) covers
+GPU clock calibration, deferred query availability and submission costs.
 
 ## SDK 0.2.0 benchmarks
 
