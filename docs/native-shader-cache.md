@@ -59,13 +59,16 @@ PS5_OPENGL_PREFIX="$DYNAMIC_PREFIX" \
 ```
 
 The [managed test](testing.md) creates three exclusive temporary directories
-in title storage. Each pair starts a fresh EGL context with an empty cache,
+in title storage. It sets a 64 MiB budget for 1,024 possible record names.
+Each pair starts a fresh EGL context with an empty cache,
 then a fresh context with the populated cache. It measures EGL setup,
 program creation and the first completed 256×256 offscreen frame, then 32
 steady frames. All timings are from inside the application. The test checks
 a compute-written SSBO and rendered color before and after steady work and
-after eight linked geometry draws. It counts the files and their logical
-sizes outside the timed regions, then removes only its own temporary data.
+after eight linked geometry draws. Outside the timed regions it checks the
+known slot names, counts their logical bytes and deletes the test records.
+This works without directory enumeration. Removing each empty directory
+also checks that no unexpected files remain.
 A warm context may benefit from process and filesystem warmup. The compiler
 test separately verifies persisted output across process restarts.
 

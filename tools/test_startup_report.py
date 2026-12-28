@@ -30,6 +30,15 @@ class StartupCaptureTest(unittest.TestCase):
         self.assertEqual(rows[-1]["shader"]["process_longest_ns"], 4)
         self.assertEqual(rows[-1]["linked"]["geometry_reuse"], 7)
 
+    def test_directory_capacity(self):
+        for count in (1, 1024, 1025):
+            text = example(False).replace("files=3 bytes=600", f"files={count} bytes={65536*count}")
+            if count <= 1024:
+                self.assertEqual(check(text)["measurements"][0]["files"], count)
+            else:
+                with self.assertRaises(ValueError):
+                    check(text)
+
     def test_bad_capture(self):
         with self.assertRaises(ValueError):
             check(example(False), True)
