@@ -30,6 +30,24 @@ class StartupCaptureTest(unittest.TestCase):
         self.assertEqual(rows[-1]["shader"]["process_longest_ns"], 4)
         self.assertEqual(rows[-1]["linked"]["geometry_reuse"], 7)
 
+    def test_second_slot_accounting(self):
+        logs = example(True).splitlines()
+        profile = []
+        for line in logs:
+            if line.startswith("[ps5-shader-summary]"):
+                i = sum(s.startswith("[ps5-shader-summary]") for s in profile)
+                profile.append(f"[ps5-shader-slots] scope=process second_probes={i+1} second_hits={(i+1)//2}")
+            profile.append(line)
+        full = "\n".join(profile)
+        rows = check(full, True)["measurements"]
+        self.assertEqual([r["shader"]["second_probes"] for r in rows], [1] * 6)
+        self.assertEqual([r["shader"]["second_hits"] for r in rows], [0, 1] * 3)
+        for old, new in (("[ps5-shader-slots]", ""), ("second_probes=2", "second_probes=0"),
+                         ("second_hits=2", "second_hits=0"), ("second_hits=0", "second_hits=1"),
+                         ("second_probes=1", "second_probes=4")):
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                check(full.replace(old, new, 1))
+
     def test_directory_capacity(self):
         for count in (1, 1024, 1025):
             text = example(False).replace("files=3 bytes=600", f"files={count} bytes={65536*count}")
