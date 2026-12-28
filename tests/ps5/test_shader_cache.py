@@ -16,6 +16,10 @@ code = r'''
 #include "compiler/nir/nir_builder.h"
 #include "psbc_compile.h"
 static unsigned compilations;
+#ifdef PS5_DRAW_PROFILE
+static uint64_t os_time_get_nano(void) { static uint64_t t; return ++t; }
+static bool ps5_profile_log(void) { return false; }
+#endif
 static PsbcResult counted(const nir_shader *nir, const PsbcCompileOptions *o, PsbcShaderOutput *out) {
     ++compilations; return psbc_compile_nir(nir,o,out);
 }
@@ -24,6 +28,15 @@ static PsbcResult counted(const nir_shader *nir, const PsbcCompileOptions *o, Ps
 #undef psbc_compile_nir
 int main(int argc, char **argv) {
     assert(argc==3);
+    assert(!unsetenv("PS5_SHADER_CACHE_MAX_BYTES"));
+    assert(ps5_shader_cache_slots(NULL)==65536);
+    assert(ps5_shader_cache_slots("4294967296")==65536);
+    assert(ps5_shader_cache_slots("18446744073709551615")==65536);
+    assert(ps5_shader_cache_slots("131071")==1);
+    assert(ps5_shader_cache_slots("131072")==2);
+    const char *bad_budgets[]={"", "0", "65535", "-1", " 65536", "65536B", "18446744073709551616"};
+    for (unsigned i=0; i<sizeof(bad_budgets)/sizeof(*bad_budgets); ++i)
+        assert(!ps5_shader_cache_slots(bad_budgets[i]));
     assert(!setenv("PS5_SHADER_CACHE_DIR",argv[1],1));
     psbc_init();
     nir_builder b=nir_builder_init_simple_shader(MESA_SHADER_FRAGMENT,
@@ -45,9 +58,45 @@ int main(int argc, char **argv) {
     assert(!memcmp(a.machine_code,cached.machine_code,a.machine_code_size));
     assert(!memcmp(&a.metadata,&cached.metadata,sizeof(a.metadata)));
     psbc_free_output(&cached);
+    nir_builder cs=nir_builder_init_simple_shader(MESA_SHADER_COMPUTE,
+        psbc_get_nir_options(PSBC_STAGE_COMPUTE),"compute-cache-check");
+    cs.shader->info.num_ssbos=1;
+    cs.shader->info.workgroup_size[0]=cs.shader->info.workgroup_size[1]=
+        cs.shader->info.workgroup_size[2]=1;
+    nir_def *zero=nir_imm_int(&cs,0);
+    nir_store_ssbo(&cs,nir_imm_int(&cs,911),zero,zero,.write_mask=1,.align_mul=4);
+    PsbcCompileOptions co={.target=PSBC_TARGET_PS5,.stage=PSBC_STAGE_COMPUTE,.optimise=true,
+        .address32_hi=2,.gallium_buffer_arrays=true,.descriptor_binding_count=1,
+        .descriptor_bindings={{.binding=PSBC_GALLIUM_SSBO_ARRAY_BINDING(PSBC_STAGE_COMPUTE),
+        .type=PSBC_DESCRIPTOR_STORAGE_BUFFER,.array_size=16,.stride=16}}};
+    PsbcShaderOutput first={0};
+    assert(ps5_compile_cached_nir(cs.shader,&co,&first)==PSBC_RESULT_OK);
+    assert(compilations==before*2);
+    assert(ps5_compile_cached_nir(cs.shader,&co,&cached)==PSBC_RESULT_OK);
+    assert(compilations==before*2 && first.machine_code_size==cached.machine_code_size);
+    assert(!memcmp(first.machine_code,cached.machine_code,first.machine_code_size));
+    assert(!memcmp(&first.metadata,&cached.metadata,sizeof(first.metadata)));
+    psbc_free_output(&first); psbc_free_output(&cached); ralloc_free(cs.shader);
+#ifdef PS5_DRAW_PROFILE
+    assert(SHADER_READ(hits)==4-before*2 && SHADER_READ(compute_hits)==2-before);
+    assert(SHADER_READ(misses)==before*2 && SHADER_READ(writes)==before*2);
+    assert(SHADER_READ(compilations)==compilations && !SHADER_READ(failures));
+    assert(SHADER_READ(read_bytes)>0 && SHADER_READ(lookup_ns)==4);
+    assert(SHADER_READ(longest_ns)==before && SHADER_READ(compile_ns)==compilations);
+    assert(SHADER_READ(store_ns)==before*2 && !!SHADER_READ(written_bytes)==!!before);
+    ps5_shader_profile_report();
+#endif
     if (!before) { psbc_free_output(&a); ralloc_free(b.shader); psbc_shutdown(); return 0; }
+    assert(!setenv("PS5_SHADER_CACHE_MAX_BYTES","0",1));
+    before=compilations;
+    assert(ps5_compile_cached_nir(b.shader,&o,&cached)==PSBC_RESULT_OK && compilations==before+1);
+    psbc_free_output(&cached);
+#ifdef PS5_DRAW_PROFILE
+    assert(SHADER_READ(bypass)==1);
+#endif
+    assert(!unsetenv("PS5_SHADER_CACHE_MAX_BYTES"));
     /* A changed compile option must miss even with identical input NIR. */
-    o.address32_hi=1;
+    before=compilations; o.address32_hi=1;
     assert(ps5_compile_cached_nir(b.shader,&o,&cached)==PSBC_RESULT_OK && compilations==before+1);
     psbc_free_output(&cached); o.address32_hi=0;
     nir_builder changed=nir_builder_init_simple_shader(MESA_SHADER_FRAGMENT,
@@ -98,12 +147,16 @@ with tempfile.TemporaryDirectory() as directory:
         subprocess.run(['clang-18', '-std=gnu11', '-O2', '-Wall', '-Werror',
             '-DHAVE_ENDIAN_H=1', '-DHAVE_FUNC_ATTRIBUTE_PACKED=1', '-DHAVE_PTHREAD=1',
             '-DHAVE_STRUCT_TIMESPEC=1', '-D_GNU_SOURCE',
+            *(['-DPS5_DRAW_PROFILE=1'] if version == 'changed' else []),
             f'-DPS5_SHADER_CACHE_BUILD_ID="{version}"',
             '-I', str(psbc / 'include/mesa'), '-I', str(psbc / 'include'),
             '-I', str(psbc / 'src'), '-I', str(psbc / 'libpsbc'),
             '-I', str(root / 'src/gallium/ps5'), '-x', 'c', '-c', '-o', obj, '-'],
             input=code, text=True, check=True)
         subprocess.run(['g++', '-o', exe, obj, str(psbc / 'libpsbc.a'), '-pthread', '-lm'], check=True)
-        subprocess.run([exe, str(cache), '1'], check=True, timeout=30)
-        subprocess.run([exe, str(cache), '0'], check=True, timeout=30)
+        for expect in ('1', '0'):
+            run = subprocess.run([exe, str(cache), expect], check=True, timeout=30,
+                                 stdout=subprocess.PIPE, text=True)
+            assert '[ps5-shader-cache]' not in run.stdout
+            assert ('[ps5-shader-summary]' in run.stdout) == (version == 'changed')
 print('PASS: real compiled output survives restart; option/build changes miss; corruption, truncation, oversized records and unavailable storage fall back')

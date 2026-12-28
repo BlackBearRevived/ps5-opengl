@@ -506,6 +506,8 @@ struct ps5_context {
    uint64_t batch_reject[7];
 #ifdef PS5_DRAW_PROFILE
    uint64_t batch_checks;
+   uint64_t geometry_reuse, geometry_compiles, geometry_compile_ns;
+   uint64_t tessellation_reuse, tessellation_compiles, tessellation_compile_ns;
    struct {
       unsigned key[16];
       uint64_t count;
@@ -14830,18 +14832,19 @@ ps5_select_shader_variant(struct ps5_shader *shader, uint32_t address32_hi,
    result = ps5_compile_cached_nir(package_nir, &options, &variant->output);
    ralloc_free(carrier);
    ralloc_free(variant_nir);
-   printf("[ps5-gallium] compile-shader stage=%u primitive=%u provoking-last=%u smooth=%u variant-attrs=%u result=%d bytes=%zu hash=%08x user-sgprs=%u scratch=%u/%u table=%u\n",
-          shader->stage, primitive_type, provoking_vtx_last,
-          poly_line_smooth, layout->count,
-          result,
-          variant->output.machine_code_size,
-          ps5_hash32(variant->output.machine_code,
-                     variant->output.machine_code_size),
-          variant->output.metadata.user_sgpr_count,
-          variant->output.metadata.scratch_bytes_per_wave,
-          variant->output.metadata.scratch_size_per_thread,
-          variant->output.metadata.scratch_buffer_table_user_data_dword);
-   if (variant->output.metadata.input_semantic_count)
+   if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+      printf("[ps5-gallium] compile-shader stage=%u primitive=%u provoking-last=%u smooth=%u variant-attrs=%u result=%d bytes=%zu hash=%08x user-sgprs=%u scratch=%u/%u table=%u\n",
+             shader->stage, primitive_type, provoking_vtx_last,
+             poly_line_smooth, layout->count,
+             result,
+             variant->output.machine_code_size,
+             ps5_hash32(variant->output.machine_code,
+                        variant->output.machine_code_size),
+             variant->output.metadata.user_sgpr_count,
+             variant->output.metadata.scratch_bytes_per_wave,
+             variant->output.metadata.scratch_size_per_thread,
+             variant->output.metadata.scratch_buffer_table_user_data_dword);
+   if (variant->output.metadata.input_semantic_count && SHADER_VERBOSE())
       printf("[ps5-gallium] input-semantics count=%u first=%08x\n",
              variant->output.metadata.input_semantic_count,
              variant->output.metadata.input_semantics[0]);
@@ -14866,16 +14869,17 @@ ps5_select_shader_variant(struct ps5_shader *shader, uint32_t address32_hi,
       result = ps5_compile_cached_nir(streamout_nir, &options,
                                 &variant->streamout_output);
       ralloc_free(streamout_nir);
-      printf("[ps5-gallium] compile-streamout result=%d bytes=%zu hash=%08x user-sgprs=%u mask=%x instance-base=%u/%u\n",
-             result, variant->streamout_output.machine_code_size,
-             ps5_hash32(variant->streamout_output.machine_code,
-                        variant->streamout_output.machine_code_size),
-             variant->streamout_output.metadata.user_sgpr_count,
-             variant->streamout_output.metadata
-                .streamout_enabled_stream_buffers_mask,
-             variant->streamout_output.metadata.start_instance_valid,
-             variant->streamout_output.metadata
-                .start_instance_user_data_dword);
+      if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+         printf("[ps5-gallium] compile-streamout result=%d bytes=%zu hash=%08x user-sgprs=%u mask=%x instance-base=%u/%u\n",
+                result, variant->streamout_output.machine_code_size,
+                ps5_hash32(variant->streamout_output.machine_code,
+                           variant->streamout_output.machine_code_size),
+                variant->streamout_output.metadata.user_sgpr_count,
+                variant->streamout_output.metadata
+                   .streamout_enabled_stream_buffers_mask,
+                variant->streamout_output.metadata.start_instance_valid,
+                variant->streamout_output.metadata
+                   .start_instance_user_data_dword);
       if (result != PSBC_RESULT_OK ||
           !ps5_stream_output_metadata_matches(
              &shader->stream_output,
@@ -15012,8 +15016,12 @@ ps5_select_tessellation_pipeline(struct ps5_context *context,
        context->tessellation_streamout == streamout &&
        context->tessellation_patch_vertices == context->patch_vertices &&
        context->tessellation_layout &&
-       !memcmp(context->tessellation_layout, layout, sizeof(*layout)))
+       !memcmp(context->tessellation_layout, layout, sizeof(*layout))) {
+#ifdef PS5_DRAW_PROFILE
+      ++context->tessellation_reuse;
+#endif
       return true;
+   }
 
    /* Separable programs may all declare XFB; only the last stage captures. */
    for (unsigned stage = 0; stage <= final_stage; ++stage) {
@@ -15048,9 +15056,14 @@ ps5_select_tessellation_pipeline(struct ps5_context *context,
       }
    }
 
+   SHADER_START(link_begin);
    result = psbc_compile_nir_tessellation_pipeline(
       inputs[0], inputs[1], inputs[2], inputs[3],
       &options, &output);
+#ifdef PS5_DRAW_PROFILE
+   ++context->tessellation_compiles;
+   context->tessellation_compile_ns += os_time_get_nano() - link_begin;
+#endif
 #ifndef PS5_RUNTIME_QUIET
    if (result == PSBC_RESULT_INVALID_ARGUMENT) {
       for (unsigned stage = 0; stage < 4; ++stage)
@@ -15062,9 +15075,10 @@ ps5_select_tessellation_pipeline(struct ps5_context *context,
 #endif
    for (unsigned stage = 0; stage < 4; ++stage)
       ralloc_free(carriers[stage]);
-   printf("[ps5-gallium] compile-tessellation result=%d hs=%zu final=%zu gs=%u patches=%u\n",
-          result, output.hs.machine_code_size, output.tes.machine_code_size,
-          context->gs != NULL, output.runtime.num_patches);
+   if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+      printf("[ps5-gallium] compile-tessellation result=%d hs=%zu final=%zu gs=%u patches=%u\n",
+             result, output.hs.machine_code_size, output.tes.machine_code_size,
+             context->gs != NULL, output.runtime.num_patches);
    if (context->gs && result == PSBC_RESULT_OK &&
        !ps5_geometry_ring_itemsize(&output.tes.metadata, &ring_itemsize))
       result = PSBC_RESULT_INTERNAL_ERROR;
@@ -15169,8 +15183,12 @@ ps5_select_geometry_pipeline(struct ps5_context *context,
        context->geometry_gs == context->gs && context->geometry_layout &&
        context->geometry_primitive_type == primitive_type &&
        context->geometry_provoking_vtx_last == provoking_vtx_last &&
-       !memcmp(context->geometry_layout, layout, sizeof(*layout)))
+       !memcmp(context->geometry_layout, layout, sizeof(*layout))) {
+#ifdef PS5_DRAW_PROFILE
+      ++context->geometry_reuse;
+#endif
       return true;
+   }
    if (!ps5_shader_compile_options(context->vs, address32_hi, layout,
                                    primitive_type,
                                    provoking_vtx_last, &options)) {
@@ -15333,18 +15351,23 @@ ps5_select_geometry_pipeline(struct ps5_context *context,
    result = psbc_compile_nir_geometry_pipeline(
       context->vs->nir, package_nir, &options, &output);
    const uint64_t compile_ns = os_time_get_nano() - compile_start;
+#ifdef PS5_DRAW_PROFILE
+   ++context->geometry_compiles;
+   context->geometry_compile_ns += compile_ns;
+#endif
    ralloc_free(carrier_nir);
-   printf("[ps5-gallium] compile-geometry result=%d bytes=%zu hash=%08x user-sgprs=%u textures=%u/%u/%u ubos=%u/%u descriptors=%u set0=%u/%u address32=%08x compile_ns=%llu\n",
-          result, output.machine_code_size,
-          ps5_hash32(output.machine_code, output.machine_code_size),
-          output.metadata.user_sgpr_count,
-          context->vs->nir->info.num_textures,
-          context->gs->nir->info.num_textures, merged_textures,
-          vertex_ubos, geometry_ubos,
-          output.metadata.descriptor_binding_count,
-          output.metadata.descriptor_set0_valid,
-          output.metadata.descriptor_set0_user_data_dword,
-          output.metadata.address32_hi, (unsigned long long)compile_ns);
+   if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+      printf("[ps5-gallium] compile-geometry result=%d bytes=%zu hash=%08x user-sgprs=%u textures=%u/%u/%u ubos=%u/%u descriptors=%u set0=%u/%u address32=%08x compile_ns=%llu\n",
+             result, output.machine_code_size,
+             ps5_hash32(output.machine_code, output.machine_code_size),
+             output.metadata.user_sgpr_count,
+             context->vs->nir->info.num_textures,
+             context->gs->nir->info.num_textures, merged_textures,
+             vertex_ubos, geometry_ubos,
+             output.metadata.descriptor_binding_count,
+             output.metadata.descriptor_set0_valid,
+             output.metadata.descriptor_set0_user_data_dword,
+             output.metadata.address32_hi, (unsigned long long)compile_ns);
    if (result != PSBC_RESULT_OK ||
        !ps5_geometry_ring_itemsize(&output.metadata, &ring_itemsize) ||
        ps5_agc_package_build(&output, ring_itemsize, &package,
@@ -15356,15 +15379,21 @@ ps5_select_geometry_pipeline(struct ps5_context *context,
    }
    if (context->gs->stream_output.num_outputs) {
       options.ps5_global_streamout = true;
+      SHADER_START(streamout_begin);
       result = psbc_compile_nir_geometry_pipeline(
          context->vs->nir, geometry_nir, &options, &streamout_output);
-      printf("[ps5-gallium] compile-geometry-streamout result=%d bytes=%zu hash=%08x user-sgprs=%u mask=%x\n",
-             result, streamout_output.machine_code_size,
-             ps5_hash32(streamout_output.machine_code,
-                        streamout_output.machine_code_size),
-             streamout_output.metadata.user_sgpr_count,
-             streamout_output.metadata
-                .streamout_enabled_stream_buffers_mask);
+#ifdef PS5_DRAW_PROFILE
+      ++context->geometry_compiles;
+      context->geometry_compile_ns += os_time_get_nano() - streamout_begin;
+#endif
+      if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+         printf("[ps5-gallium] compile-geometry-streamout result=%d bytes=%zu hash=%08x user-sgprs=%u mask=%x\n",
+                result, streamout_output.machine_code_size,
+                ps5_hash32(streamout_output.machine_code,
+                           streamout_output.machine_code_size),
+                streamout_output.metadata.user_sgpr_count,
+                streamout_output.metadata
+                   .streamout_enabled_stream_buffers_mask);
       if (result != PSBC_RESULT_OK ||
           !ps5_stream_output_metadata_matches(
              &context->gs->stream_output, &streamout_output.metadata) ||
@@ -15758,8 +15787,8 @@ ps5_create_compute_state(struct pipe_context *base,
              sizeof(texture_binding_size));
       uint8_t *package = NULL;
       size_t package_size = 0;
-      const PsbcResult compile_result = psbc_compile_nir(nir, &options,
-                                                        &shader->output);
+      const PsbcResult compile_result = ps5_compile_cached_nir(nir, &options,
+                                                             &shader->output);
       const int package_result = compile_result == PSBC_RESULT_OK ?
          ps5_agc_package_build(&shader->output, 0, &package, &package_size) : -1;
       if (compile_result != PSBC_RESULT_OK || package_result) {
@@ -15769,14 +15798,15 @@ ps5_create_compute_state(struct pipe_context *base,
          free(shader);
          shader = NULL;
       } else {
-         printf("[ps5-gallium] compute compiled ubos=%u ssbos=%u images=%u textures=%x code=%zu user-sgprs=%u descriptors=%u grid=%u private=%u scratch=%u\n",
-                shader->ubos, shader->ssbos, shader->images, shader->textures,
-                shader->output.machine_code_size,
-                shader->output.metadata.user_sgpr_count,
-                shader->output.metadata.descriptor_set0_user_data_dword,
-                shader->output.metadata.compute_grid_size_user_data_dword,
-                shader->output.metadata.compute_private_stride,
-                shader->output.metadata.scratch_bytes_per_wave);
+         if (SHADER_VERBOSE())
+            printf("[ps5-gallium] compute compiled ubos=%u ssbos=%u images=%u textures=%x code=%zu user-sgprs=%u descriptors=%u grid=%u private=%u scratch=%u\n",
+                   shader->ubos, shader->ssbos, shader->images, shader->textures,
+                   shader->output.machine_code_size,
+                   shader->output.metadata.user_sgpr_count,
+                   shader->output.metadata.descriptor_set0_user_data_dword,
+                   shader->output.metadata.compute_grid_size_user_data_dword,
+                   shader->output.metadata.compute_private_stride,
+                   shader->output.metadata.scratch_bytes_per_wave);
       }
       free(package);
    }
@@ -17612,6 +17642,14 @@ static void
 ps5_context_profile_report(struct ps5_context *context)
 {
 #ifdef PS5_DRAW_PROFILE
+   ps5_shader_profile_report();
+   printf("[ps5-linked-summary] scope=context geometry_reuse=%" PRIu64
+          " geometry_compiles=%" PRIu64 " geometry_compile_ns=%" PRIu64
+          " tessellation_reuse=%" PRIu64 " tessellation_compiles=%" PRIu64
+          " tessellation_compile_ns=%" PRIu64 "\n",
+          context->geometry_reuse, context->geometry_compiles, context->geometry_compile_ns,
+          context->tessellation_reuse, context->tessellation_compiles,
+          context->tessellation_compile_ns);
 #ifdef PS5_NATIVE_TITLE_RUNTIME
    ps5_prepare_report();
 #endif
