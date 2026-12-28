@@ -2128,6 +2128,7 @@ static int runtime_video_wait_idle(void);
 
 #ifdef PS5_GPU_PRESENT_BATCH
 int ps5_agc_gate2_wait_present(void);
+int ps5_agc_gate2_prepare_present(void *framebuffer, size_t framebuffer_size);
 int ps5_agc_gate2_batch_present(unsigned buffer_index)
 {
 #ifdef PS5_ASYNC_NATIVE_PREP
@@ -2137,9 +2138,19 @@ int ps5_agc_gate2_batch_present(unsigned buffer_index)
 #endif
     if (ps5_agc_gate2_wait_present() != 0 ||
         buffer_index > 1 || runtime_gpu_present_buffer >= 0 ||
-        !runtime_video_registered || runtime_video_handle < 0 ||
         !runtime_batch_active || !runtime_batch_count || runtime_batch_faulted ||
-        !runtime_batch_api.set_flip || !runtime_batch_api.release_mem ||
+        !runtime_batch_api.set_flip || !runtime_batch_api.release_mem)
+        return -1;
+#if defined(PS5_RUNTIME_WRITES_SCANOUT) && !defined(PS5_ASYNC_NATIVE_PREP)
+    /* A window can request its first flip after drawing exclusively to an
+     * FBO. Acquire the window pool before appending that flip to the batch. */
+    const size_t bytes = runtime_framebuffer_size >= FRAMEBUFFER_POOL_BYTES
+        ? FRAMEBUFFER_POOL_BYTES : FRAMEBUFFER_BYTES;
+    if (runtime_framebuffer_size < bytes ||
+        ps5_agc_gate2_prepare_present(runtime_framebuffer, bytes) != 0)
+        return -1;
+#endif
+    if (!runtime_video_registered || runtime_video_handle < 0 ||
         !runtime_video_api.get_flip_status || runtime_video_wait_idle() != 0)
         return -1;
     struct runtime_batch_entry *entry = &runtime_batch_entries[runtime_batch_count - 1];
@@ -4292,18 +4303,23 @@ int main(void)
 #endif
     PS5_PROFILE_MARK(1);
 #ifdef PS5_GPU_PRESENT_BATCH
-    /* The first queued draw only initializes a new scanout pool. Gallium's
-     * CPU clear/transfer/blit writers flush the ranges they modify. A query or
-     * fence splitting a GPU batch does not dirty this GPU-written pool. Keep
-     * the conservative flush for new pools and nonbatched scanout writers.
-     * Offscreen draws do not access this display pool. */
-    if ((!runtime_batch_active
+    /* The first queued draw affecting scanout owns its initial flush.
+     * Leave the dirty flag intact when no enabled target can write the
+     * display pool. Asynchronous producers still acquire before dispatch. */
 #ifdef PS5_RUNTIME_WRITES_SCANOUT
-         && PS5_RUNTIME_WRITES_SCANOUT()
+    const int writes_display = PS5_RUNTIME_WRITES_SCANOUT();
+#else
+    const int writes_display = 1;
 #endif
-         ) || !runtime_video_registered ||
-        framebuffer != runtime_video_framebuffer ||
-        framebuffer_pool_bytes > runtime_video_framebuffer_size) {
+#ifdef PS5_ASYNC_NATIVE_PREP
+    const int prepare_scanout = 1;
+#else
+    const int prepare_scanout = writes_display;
+#endif
+    if (prepare_scanout &&
+        ((!runtime_batch_active && writes_display) || !runtime_video_registered ||
+         framebuffer != runtime_video_framebuffer ||
+         framebuffer_pool_bytes > runtime_video_framebuffer_size)) {
         const int registered_pool = runtime_video_registered &&
             framebuffer == runtime_video_framebuffer &&
             framebuffer_pool_bytes <= runtime_video_framebuffer_size;
@@ -4318,16 +4334,16 @@ int main(void)
     PS5_PROFILE_MARK(2);
 #ifdef AGC_RUNTIME_PACKAGES
 #ifdef PS5_ASYNC_NATIVE_PREP
-    if (!runtime_async_output) {
+    if (!runtime_async_output)
+#elif defined(PS5_GPU_PRESENT_BATCH)
+    if (prepare_scanout)
 #endif
-    if (runtime_video_acquire(&video, framebuffer, framebuffer_pool_bytes,
-                              &video_open_attempts) != 0)
-        goto receipt;
-    if (runtime_video_prepare_draw() != 0)
-        goto receipt;
-#ifdef PS5_ASYNC_NATIVE_PREP
+    {
+        if (runtime_video_acquire(&video, framebuffer, framebuffer_pool_bytes,
+                                  &video_open_attempts) != 0 ||
+            runtime_video_prepare_draw() != 0)
+            goto receipt;
     }
-#endif
     video_handle = runtime_video_handle;
     buffers_registered = runtime_video_registered;
 #ifdef PS5_ASYNC_NATIVE_PREP

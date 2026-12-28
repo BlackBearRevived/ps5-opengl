@@ -15,7 +15,7 @@ shutdown = runtime[runtime.index("int ps5_agc_gate2_shutdown_present(void)"):
                    runtime.index("static int runtime_video_acquire(")]
 acquire_wait = (
     runtime[runtime.index("static int runtime_video_acquire("):
-            runtime.index("int ps5_agc_gate2_prepare_present(")] +
+            runtime.rindex("int ps5_agc_gate2_prepare_present(")] +
     runtime[runtime.index("static int runtime_video_wait_idle(void)\n{"):
             runtime.index("static int runtime_video_prepare_draw(")]
 )

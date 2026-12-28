@@ -240,6 +240,50 @@ with tempfile.TemporaryDirectory() as tmp:
     c.write_text(code)
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", str(c), "-o", str(exe)], check=True)
     subprocess.run([str(exe)], check=True)
+    # Use the same production flip code with a lazy, initially absent presenter.
+    first = code[:code.index("int main(void)")].replace(
+        "int ps5_agc_gate2_batch_present(", r"""
+#define PS5_RUNTIME_WRITES_SCANOUT() 0
+#define FRAMEBUFFER_BYTES 64u
+static void *runtime_framebuffer = memory;
+static size_t runtime_framebuffer_size;
+static int acquisitions, fail_acquire;
+static int ps5_agc_gate2_prepare_present(void *pool, size_t size) {
+    assert(pool == memory && size <= runtime_framebuffer_size);
+    if (runtime_video_registered && runtime_video_framebuffer_size >= size) return 0;
+    ++acquisitions;
+    if (fail_acquire) return -1;
+    runtime_video_handle = 7;
+    runtime_video_registered = 1;
+    runtime_video_framebuffer_size = size;
+    return 0;
+}
+int ps5_agc_gate2_batch_present(""")
+    first += r"""
+int main(void) {
+    for (unsigned i = 0; i < 7; ++i) {
+        reset(); acquisitions=0; fail_acquire=(i==1);
+        runtime_video_registered=0; runtime_video_handle=-1;
+        runtime_framebuffer_size=FRAMEBUFFER_POOL_BYTES;
+        if (i==2) runtime_framebuffer_size=FRAMEBUFFER_BYTES-1;
+        if (i==3) runtime_batch_faulted=1;
+        if (i==4) runtime_batch_count=0;
+        if (i==5) runtime_framebuffer_size=FRAMEBUFFER_BYTES;
+        if (i==6) {
+            runtime_video_registered=1; runtime_video_handle=7;
+            runtime_video_framebuffer_size=FRAMEBUFFER_POOL_BYTES;
+        }
+        int ok=(i==0 || i>=5);
+        assert((ps5_agc_gate2_batch_present(1)==0)==ok);
+        assert(acquisitions==(i==0 || i==1 || i==5));
+        assert(tails==(unsigned)ok && flushes==(unsigned)ok);
+        if (!ok) assert(runtime_batch_entries[0].expected==17 && !releases);
+    }
+}
+"""
+    c.write_text(first)
+    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", str(c), "-o", str(exe)], check=True)
+    subprocess.run([str(exe)], check=True)
     broken = code.replace("   ps5_draw_batch_flush_locked();", "   if (0) ps5_draw_batch_flush_locked();")
     assert broken != code
     c.write_text(broken)
@@ -258,7 +302,7 @@ print("PASS: bounded GPU-flip tail, post-tail marker, exact flip/idle completion
 
 # Compile the real first-swap registration gate. A clear-only frame must not
 # depend on an application draw to open/register the native scanout pool.
-start = source.index("int ps5_agc_gate2_prepare_present(")
+start = source.rindex("int ps5_agc_gate2_prepare_present(")
 prepare = source[start:source.index("\nstatic int runtime_video_wait_idle", start)]
 a = screen_source.index("int\nps5_screen_prepare_present(")
 prepare_screen = screen_source[a:screen_source.index("\n}\n", a) + 3]
@@ -342,7 +386,7 @@ print("PASS: first clear-only swap registers scanout; reuse and failures are bou
 
 # Compile the actual scanout-flush gate, including the unchanged default path.
 start = source.rindex("    PS5_PROFILE_MARK(1);", 0, source.index("    /* The first queued draw"))
-flush_gate = source[start:source.index("    PS5_PROFILE_MARK(2);", start)]
+flush_gate = source[start:source.index("    video_handle = runtime_video_handle;", start)] + "\n#endif\n"
 code = limit + r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -350,6 +394,12 @@ code = limit + r'''
 #define PS5_PROFILE_MARK(i) ((void)0)
 static int flushes;
 static int writes_scanout;
+#define AGC_RUNTIME_PACKAGES 1
+static unsigned acquires, prepares;
+static int runtime_video_acquire(int *api, void *pool, size_t bytes, int *attempts) {
+    assert(api && pool && bytes && attempts); ++acquires; return 0;
+}
+static int runtime_video_prepare_draw(void) { ++prepares; return 0; }
 static int runtime_scanout_flush_needed = 1;
 #ifdef TEST_SCANOUT_CLASSIFICATION
 #define PS5_RUNTIME_WRITES_SCANOUT() writes_scanout
@@ -358,9 +408,20 @@ static void flush_gpu_data(const void *p, size_t n) { assert(p && n); ++flushes;
 static void run(int runtime_batch_active, unsigned runtime_batch_count,
                 int runtime_video_registered, void *framebuffer, size_t framebuffer_pool_bytes,
                 void *runtime_video_framebuffer, size_t runtime_video_framebuffer_size) {
+    int video=0, video_open_attempts=0;
+    acquires=prepares=0;
     (void)runtime_batch_active; (void)runtime_batch_count; (void)runtime_video_registered;
     (void)runtime_video_framebuffer; (void)runtime_video_framebuffer_size;
 ''' + flush_gate + r'''
+#if defined(PS5_GPU_PRESENT_BATCH) && defined(TEST_SCANOUT_CLASSIFICATION)
+    assert(acquires == (unsigned)writes_scanout);
+#else
+    assert(acquires == 1);
+#endif
+    assert(acquires == prepares);
+    return;
+receipt:
+    assert(0);
 }
 int main(void) {
     char pools[2];
@@ -374,12 +435,12 @@ int main(void) {
         run(active, queued ? 2 : 0, registered, pools, 64,
             pools + !same_pointer, larger_registration ? 128 : same_size ? 64 : 32);
 #ifdef PS5_GPU_PRESENT_BATCH
-        int reusable = active;
+        int skip = active && registered && same_pointer && (same_size || larger_registration);
 #ifdef TEST_SCANOUT_CLASSIFICATION
-        reusable |= !writes_scanout;
+        skip |= !writes_scanout;
+        if (!writes_scanout) assert(runtime_scanout_flush_needed);
 #endif
-        assert(flushes == !(reusable && registered && same_pointer &&
-                           (same_size || larger_registration)));
+        assert(flushes == !skip);
 #else
         assert(flushes == 1);
 #endif
