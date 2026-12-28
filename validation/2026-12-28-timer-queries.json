@@ -1,0 +1,199 @@
+{
+  "firmware": "6.02",
+  "date_utc": "2026-12-28",
+  "source": "b6ef9d7d5462268f0c602ad606ab6dfc04aac758",
+  "tree": "48c94ca009c36c53de004d409724c170e9861558",
+  "target": "dynamic 2160p120 SDK, 512x512 timer and 32x32 clock pbuffers",
+  "flags": {
+    "PS5_DRAW_PROFILE": 1,
+    "PS5_DEFERRED_DRAW_BATCH": 1,
+    "PS5_MULTIDRAW_BATCH": 1,
+    "PS5_GPU_PRESENT_BATCH": 1
+  },
+  "builds": {
+    "cpu_clock": {
+      "PS5_GPU_TIMER_FREQUENCY_HZ": null,
+      "sdk_manifest_sha256": "d07eb1174a140b8defdef02953657e15f4e5112f55f141735be4223455ea06b9",
+      "eboot_sha256": "42d0ba2f170edc02d8d1d87ca6888369e40ccbb73dfb9f77240fcfbda456bd76",
+      "gate_source_sha256": "97c41ffb8ae732ef007601d1075574f0699cbe9af2e6909def03fb0016f2c44f"
+    },
+    "cpu_timers": {
+      "PS5_GPU_TIMER_FREQUENCY_HZ": null,
+      "sdk_manifest_sha256": "d07eb1174a140b8defdef02953657e15f4e5112f55f141735be4223455ea06b9",
+      "eboot_sha256": "74158e58a7e75d8a861fd9330310e652ecb7858be8cf6cf4db82a5188af5d518",
+      "gate_source_sha256": "2bec354934f026c7432d324e4a73f789e34fc6b9effb21d9fa2ec2b6bcc0b4e0"
+    },
+    "gpu_timers": {
+      "PS5_GPU_TIMER_FREQUENCY_HZ": 99769000,
+      "sdk_manifest_sha256": "6c52dcf6bd12272c8e838dd677bbcdbd384a3a0ad3bba45c872447e8e664dde9",
+      "eboot_sha256": "2c09e5c4ee32f1ae534a0960c196b9383c7c3bfe845e7e24265455e4ddcaa73d",
+      "gate_source_sha256": "2bec354934f026c7432d324e4a73f789e34fc6b9effb21d9fa2ec2b6bcc0b4e0"
+    },
+    "gpu_clock": {
+      "PS5_GPU_TIMER_FREQUENCY_HZ": 99769000,
+      "sdk_manifest_sha256": "6c52dcf6bd12272c8e838dd677bbcdbd384a3a0ad3bba45c872447e8e664dde9",
+      "eboot_sha256": "4b8fac877e68a9c33f51f4c83a0f4bd6075f1533df5335369f67d0cc5da12b8c",
+      "gate_source_sha256": "97c41ffb8ae732ef007601d1075574f0699cbe9af2e6909def03fb0016f2c44f"
+    }
+  },
+  "captures": [
+    {
+      "utc": "2026-12-28T17:14:36Z",
+      "build": "cpu_clock",
+      "log_sha256": "3a50ba0a3d51137c348eda2789398f482df0a83c8ff55a328a034f10f60d5a7f",
+      "observations": [
+        "[ps5-clock] begin",
+        "[ps5-clock] sample=0 ticks=9990320 lower_ns=100116028 upper_ns=100146259",
+        "[ps5-clock] sample=1 ticks=9989908 lower_ns=100114264 upper_ns=100142409",
+        "[ps5-clock] sample=2 ticks=9989404 lower_ns=100109213 upper_ns=100136956",
+        "[ps5-clock] sample=3 ticks=9989692 lower_ns=100113543 upper_ns=100140004",
+        "[ps5-clock] sample=4 ticks=9990060 lower_ns=100114906 upper_ns=100143612",
+        "[ps5-clock] sample=5 ticks=9989256 lower_ns=100109694 upper_ns=100135834",
+        "[ps5-clock] sample=6 ticks=9989272 lower_ns=100109614 upper_ns=100134953",
+        "[ps5-clock] sample=7 ticks=9989640 lower_ns=100110014 upper_ns=100140164",
+        "[ps5-clock] sample=8 ticks=9988808 lower_ns=100104401 upper_ns=100133108",
+        "[ps5-clock] sample=9 ticks=199744320 lower_ns=2002048097 upper_ns=2002085944",
+        "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+        "[ps5-queue-summary] batches=21 entries=21 submissions=21 retired=21 blocking=21 wait_ns=26943",
+        "[ps5-clock] result=PASS",
+        "[ps5-opengl-native] gate completed status=0"
+      ]
+    },
+    {
+      "utc": "2026-12-28T17:15:53Z",
+      "build": "cpu_clock",
+      "log_sha256": "3a958b3e35ff02c88c91bb5dda7bdb7b78a3bf8999bf36663f78d1b08d1d9c39",
+      "observations": [
+        "[ps5-clock] begin",
+        "[ps5-clock] sample=0 ticks=9990004 lower_ns=100112179 upper_ns=100143051",
+        "[ps5-clock] sample=1 ticks=9989428 lower_ns=100109694 upper_ns=100137277",
+        "[ps5-clock] sample=2 ticks=9989452 lower_ns=100109614 upper_ns=100137598",
+        "[ps5-clock] sample=3 ticks=9987536 lower_ns=100089407 upper_ns=100118916",
+        "[ps5-clock] sample=4 ticks=9989420 lower_ns=100110255 upper_ns=100138560",
+        "[ps5-clock] sample=5 ticks=9989200 lower_ns=100109212 upper_ns=100135272",
+        "[ps5-clock] sample=6 ticks=9989228 lower_ns=100108572 upper_ns=100134631",
+        "[ps5-clock] sample=7 ticks=9985548 lower_ns=100070804 upper_ns=100097907",
+        "[ps5-clock] sample=8 ticks=9989572 lower_ns=100111939 upper_ns=100138400",
+        "[ps5-clock] sample=9 ticks=199734692 lower_ns=2001955082 upper_ns=2001989000",
+        "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+        "[ps5-queue-summary] batches=21 entries=21 submissions=21 retired=21 blocking=21 wait_ns=27102",
+        "[ps5-clock] result=PASS",
+        "[ps5-opengl-native] gate completed status=0"
+      ]
+    },
+    {
+      "utc": "2026-12-28T17:19:24Z",
+      "build": "cpu_timers",
+      "log_sha256": "230936ff3e54d9e66929c8173d4f1f0e1ba65f952320e5a530b3475b18193dc2",
+      "observations": [
+        "[ps5-timer] begin",
+        "[ps5-timer] clock_delta=100116750 lower_ns=100112339 wall_ns=100122844",
+        "[ps5-timer] round=0 timers=0 groups=64 draws=8 pending=0 total_ns=8086863 issue_p50_ns=121481 issue_p95_ns=134391 issue_p99_ns=195492 gpu_sum_ns=0",
+        "[ps5-timer] round=0 timers=1 groups=64 draws=8 pending=0 total_ns=10607012 issue_p50_ns=144574 issue_p95_ns=151872 issue_p99_ns=1344791 gpu_sum_ns=10397894",
+        "[ps5-timer] round=1 timers=1 groups=64 draws=8 pending=0 total_ns=10819664 issue_p50_ns=144574 issue_p95_ns=161975 issue_p99_ns=1442937 gpu_sum_ns=10604044",
+        "[ps5-timer] round=1 timers=0 groups=64 draws=8 pending=0 total_ns=7883352 issue_p50_ns=120840 issue_p95_ns=127655 issue_p99_ns=136877 gpu_sum_ns=0",
+        "[ps5-timer] round=2 timers=0 groups=64 draws=8 pending=0 total_ns=8424044 issue_p50_ns=120759 issue_p95_ns=204794 issue_p99_ns=266055 gpu_sum_ns=0",
+        "[ps5-timer] round=2 timers=1 groups=64 draws=8 pending=0 total_ns=9366303 issue_p50_ns=143933 issue_p95_ns=157725 issue_p99_ns=160531 gpu_sum_ns=9156935",
+        "[ps5-timer] round=3 timers=1 groups=64 draws=8 pending=0 total_ns=10853261 issue_p50_ns=148022 issue_p95_ns=156763 issue_p99_ns=1444140 gpu_sum_ns=10628098",
+        "[ps5-timer] round=3 timers=0 groups=64 draws=8 pending=0 total_ns=7961133 issue_p50_ns=121963 issue_p95_ns=131665 issue_p99_ns=139844 gpu_sum_ns=0",
+        "[ps5-descriptor-reuse] hits=12207 misses=144 retained=144",
+        "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+        "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=4117 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+        "[ps5-queue-summary] batches=533 entries=4117 submissions=533 retired=533 blocking=280 wait_ns=9317401",
+        "[ps5-timer] result=PASS",
+        "[ps5-opengl-native] gate completed status=0"
+      ]
+    },
+    {
+      "utc": "2026-12-28T17:22:52Z",
+      "build": "gpu_timers",
+      "log_sha256": "e778a6672ed997cd9232da26991cd454260ba5d7909958e208352152c557bf47",
+      "observations": [
+        "[ps5-timer] begin",
+        "[ps5-timer] clock_delta=100134992 lower_ns=100115227 wall_ns=100164059",
+        "[ps5-timer] round=0 timers=0 groups=64 draws=8 pending=0 total_ns=8094561 issue_p50_ns=120599 issue_p95_ns=138962 issue_p99_ns=196775 gpu_sum_ns=0",
+        "[ps5-timer] round=0 timers=1 groups=64 draws=8 pending=64 total_ns=9275693 issue_p50_ns=132387 issue_p95_ns=206557 issue_p99_ns=369335 gpu_sum_ns=9227242",
+        "[ps5-timer] round=1 timers=1 groups=64 draws=8 pending=64 total_ns=8635732 issue_p50_ns=131424 issue_p95_ns=142810 issue_p99_ns=155159 gpu_sum_ns=8593818",
+        "[ps5-timer] round=1 timers=0 groups=64 draws=8 pending=0 total_ns=7788654 issue_p50_ns=119556 issue_p95_ns=125651 issue_p99_ns=132626 gpu_sum_ns=0",
+        "[ps5-timer] round=2 timers=0 groups=64 draws=8 pending=0 total_ns=8130404 issue_p50_ns=119877 issue_p95_ns=187233 issue_p99_ns=201506 gpu_sum_ns=0",
+        "[ps5-timer] round=2 timers=1 groups=64 draws=8 pending=64 total_ns=8508960 issue_p50_ns=130862 issue_p95_ns=133990 issue_p99_ns=135353 gpu_sum_ns=8466405",
+        "[ps5-timer] round=3 timers=1 groups=64 draws=8 pending=64 total_ns=9990787 issue_p50_ns=131585 issue_p95_ns=144655 issue_p99_ns=1483912 gpu_sum_ns=9938725",
+        "[ps5-timer] round=3 timers=0 groups=64 draws=8 pending=0 total_ns=7969632 issue_p50_ns=121321 issue_p95_ns=133508 issue_p99_ns=135273 gpu_sum_ns=0",
+        "[ps5-descriptor-reuse] hits=12159 misses=192 retained=192",
+        "[ps5-timer-source] gpu=1 frequency_hz=99769000",
+        "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=4117 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+        "[ps5-queue-summary] batches=830 entries=4682 submissions=1098 retired=830 blocking=20 wait_ns=2825656",
+        "[ps5-timer] result=PASS",
+        "[ps5-opengl-native] gate completed status=0"
+      ]
+    },
+    {
+      "utc": "2026-12-28T17:24:09Z",
+      "build": "gpu_timers",
+      "log_sha256": "9c43627e5b6376fa1c85f7f0c85733a2945b58c5e53e5ebef083251bf6078ffc",
+      "observations": [
+        "[ps5-timer] begin",
+        "[ps5-timer] clock_delta=100132426 lower_ns=100112099 wall_ns=100161574",
+        "[ps5-timer] round=0 timers=0 groups=64 draws=8 pending=0 total_ns=8002749 issue_p50_ns=119957 issue_p95_ns=145135 issue_p99_ns=195893 gpu_sum_ns=0",
+        "[ps5-timer] round=0 timers=1 groups=64 draws=8 pending=64 total_ns=9308088 issue_p50_ns=132065 issue_p95_ns=205114 issue_p99_ns=341590 gpu_sum_ns=9261002",
+        "[ps5-timer] round=1 timers=1 groups=64 draws=8 pending=64 total_ns=8651128 issue_p50_ns=131825 issue_p95_ns=141448 issue_p99_ns=146258 gpu_sum_ns=8609454",
+        "[ps5-timer] round=1 timers=0 groups=64 draws=8 pending=0 total_ns=8347707 issue_p50_ns=125731 issue_p95_ns=141287 issue_p99_ns=206397 gpu_sum_ns=0",
+        "[ps5-timer] round=2 timers=0 groups=64 draws=8 pending=0 total_ns=7851759 issue_p50_ns=119396 issue_p95_ns=132546 issue_p99_ns=141687 gpu_sum_ns=0",
+        "[ps5-timer] round=2 timers=1 groups=64 draws=8 pending=64 total_ns=8569099 issue_p50_ns=130462 issue_p95_ns=141608 issue_p99_ns=148263 gpu_sum_ns=8525063",
+        "[ps5-timer] round=3 timers=1 groups=64 draws=8 pending=64 total_ns=10150917 issue_p50_ns=134952 issue_p95_ns=149226 issue_p99_ns=1471483 gpu_sum_ns=10102867",
+        "[ps5-timer] round=3 timers=0 groups=64 draws=8 pending=0 total_ns=8006357 issue_p50_ns=122443 issue_p95_ns=131664 issue_p99_ns=133268 gpu_sum_ns=0",
+        "[ps5-descriptor-reuse] hits=12159 misses=192 retained=192",
+        "[ps5-timer-source] gpu=1 frequency_hz=99769000",
+        "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=4117 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+        "[ps5-queue-summary] batches=830 entries=4682 submissions=1098 retired=830 blocking=20 wait_ns=2826938",
+        "[ps5-timer] result=PASS",
+        "[ps5-opengl-native] gate completed status=0"
+      ]
+    },
+    {
+      "utc": "2026-12-28T17:27:37Z",
+      "build": "cpu_timers",
+      "log_sha256": "1a8c22ceaad6f966d2f4e1f3d5f08586a1a1472b2118f095d10aee409cf616bc",
+      "observations": [
+        "[ps5-timer] begin",
+        "[ps5-timer] clock_delta=100114826 lower_ns=100110255 wall_ns=100121080",
+        "[ps5-timer] round=0 timers=0 groups=64 draws=8 pending=0 total_ns=8389644 issue_p50_ns=127655 issue_p95_ns=137278 issue_p99_ns=212732 gpu_sum_ns=0",
+        "[ps5-timer] round=0 timers=1 groups=64 draws=8 pending=0 total_ns=10072336 issue_p50_ns=153715 issue_p95_ns=170154 issue_p99_ns=196054 gpu_sum_ns=9840120",
+        "[ps5-timer] round=1 timers=1 groups=64 draws=8 pending=0 total_ns=10798976 issue_p50_ns=145697 issue_p95_ns=161413 issue_p99_ns=1439729 gpu_sum_ns=10588247",
+        "[ps5-timer] round=1 timers=0 groups=64 draws=8 pending=0 total_ns=7908290 issue_p50_ns=121400 issue_p95_ns=128939 issue_p99_ns=142168 gpu_sum_ns=0",
+        "[ps5-timer] round=2 timers=0 groups=64 draws=8 pending=0 total_ns=8484102 issue_p50_ns=121562 issue_p95_ns=209845 issue_p99_ns=263249 gpu_sum_ns=0",
+        "[ps5-timer] round=2 timers=1 groups=64 draws=8 pending=0 total_ns=9336072 issue_p50_ns=143933 issue_p95_ns=148824 issue_p99_ns=166465 gpu_sum_ns=9129509",
+        "[ps5-timer] round=3 timers=1 groups=64 draws=8 pending=0 total_ns=10703636 issue_p50_ns=144254 issue_p95_ns=158607 issue_p99_ns=1429306 gpu_sum_ns=10495719",
+        "[ps5-timer] round=3 timers=0 groups=64 draws=8 pending=0 total_ns=7855929 issue_p50_ns=120439 issue_p95_ns=125010 issue_p99_ns=136877 gpu_sum_ns=0",
+        "[ps5-descriptor-reuse] hits=12207 misses=144 retained=144",
+        "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+        "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=4117 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+        "[ps5-queue-summary] batches=533 entries=4117 submissions=533 retired=533 blocking=280 wait_ns=8196073",
+        "[ps5-timer] result=PASS",
+        "[ps5-opengl-native] gate completed status=0"
+      ]
+    },
+    {
+      "utc": "2026-12-28T17:31:06Z",
+      "build": "gpu_clock",
+      "log_sha256": "12961f4f46febb3be1ca62a38026263ad661bc17b4676315b4347fc23bb59153",
+      "observations": [
+        "[ps5-clock] begin",
+        "[ps5-clock] sample=0 ticks=9990412 lower_ns=100117472 upper_ns=100147622",
+        "[ps5-clock] sample=1 ticks=9989404 lower_ns=100109454 upper_ns=100139603",
+        "[ps5-clock] sample=2 ticks=9987604 lower_ns=100091091 upper_ns=100118915",
+        "[ps5-clock] sample=3 ticks=9989744 lower_ns=100111538 upper_ns=100144575",
+        "[ps5-clock] sample=4 ticks=9989432 lower_ns=100108651 upper_ns=100137679",
+        "[ps5-clock] sample=5 ticks=9989280 lower_ns=100109854 upper_ns=100135674",
+        "[ps5-clock] sample=6 ticks=9989668 lower_ns=100113382 upper_ns=100139281",
+        "[ps5-clock] sample=7 ticks=9989452 lower_ns=100111939 upper_ns=100137277",
+        "[ps5-clock] sample=8 ticks=9989280 lower_ns=100109935 upper_ns=100135834",
+        "[ps5-clock] sample=9 ticks=199740308 lower_ns=2002009928 upper_ns=2002045692",
+        "[ps5-timer-source] gpu=1 frequency_hz=99769000",
+        "[ps5-queue-summary] batches=21 entries=21 submissions=21 retired=21 blocking=21 wait_ns=26699",
+        "[ps5-clock] result=PASS",
+        "[ps5-opengl-native] gate completed status=0"
+      ]
+    }
+  ]
+}
