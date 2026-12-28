@@ -24,11 +24,15 @@ def check(text, require_profile=False):
 
     totals = [s for s in text.splitlines() if s.startswith("[ps5-shader-summary]")]
     linked = [s for s in text.splitlines() if s.startswith("[ps5-linked-summary]")]
+    slots = [s for s in text.splitlines() if s.startswith("[ps5-shader-slots]")]
+    if slots and (not totals or len(slots) != len(rows)):
+        raise ValueError("incomplete slot counters")
     if require_profile or totals or linked:
         if len(totals) != len(rows) or len(linked) != len(rows):
             raise ValueError("missing context report")
         previous = {}
-        for row, shader, link in zip(rows, totals, linked):
+        previous_slots = {}
+        for index, (row, shader, link) in enumerate(zip(rows, totals, linked)):
             if (not shader.startswith("[ps5-shader-summary] scope=process ") or
                     not link.startswith("[ps5-linked-summary] scope=context ")):
                 raise ValueError("incorrect report scope")
@@ -47,6 +51,17 @@ def check(text, require_profile=False):
             row["linked"] = fields(link, ("geometry_reuse", "geometry_compiles", "geometry_compile_ns",
                                           "tessellation_reuse", "tessellation_compiles",
                                           "tessellation_compile_ns"), 2)
+            if slots:
+                line = slots[index]
+                if not line.startswith("[ps5-shader-slots] scope=process "):
+                    raise ValueError("incorrect slot counter scope")
+                current = fields(line, ("second_probes", "second_hits"), 2)
+                probes = current["second_probes"] - previous_slots.get("second_probes", 0)
+                hits = current["second_hits"] - previous_slots.get("second_hits", 0)
+                if not (0 <= hits <= diff["hits"] and hits <= probes <= hits + diff["misses"]):
+                    raise ValueError("inconsistent second-slot activity")
+                row["shader"].update(second_probes=probes, second_hits=hits)
+                previous_slots = current
             previous = record
 
     summary = {label: {k: statistics.median(r[k] for r in rows[index::2])

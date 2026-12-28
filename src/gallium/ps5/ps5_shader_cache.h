@@ -13,6 +13,7 @@
  * totals at the existing profile boundary, never print on a hit by default. */
 static struct {
    uint64_t hits, compute_hits, misses, bypass, read_bytes, writes, written_bytes;
+   uint64_t second_probes, second_hits;
    uint64_t compilations, failures, lookup_ns, compile_ns, longest_ns, store_ns;
 } ps5_shader_stats;
 
@@ -25,6 +26,8 @@ static struct {
 static void
 ps5_shader_profile_report(void)
 {
+   printf("[ps5-shader-slots] scope=process second_probes=%" PRIu64 " second_hits=%" PRIu64 "\n",
+          SHADER_READ(second_probes), SHADER_READ(second_hits));
    printf("[ps5-shader-summary] scope=process hits=%" PRIu64 " compute_hits=%" PRIu64
           " misses=%" PRIu64 " bypass=%" PRIu64 " read_bytes=%" PRIu64
           " writes=%" PRIu64 " written_bytes=%" PRIu64 " compilations=%" PRIu64
@@ -86,8 +89,9 @@ ps5_shader_cache_digest(const struct ps5_shader_cache_record *record,
 }
 
 static bool
-ps5_shader_cache_read(const char *path, const uint8_t *key, PsbcShaderOutput *out)
+ps5_shader_cache_read(const char *path, const uint8_t *key, PsbcShaderOutput *out, bool *occupied)
 {
+   *occupied = false;
    struct ps5_shader_cache_record record;
    PsbcShaderOutput cached = {0};
    uint8_t digest[BLAKE3_KEY_LEN];
@@ -95,9 +99,14 @@ ps5_shader_cache_read(const char *path, const uint8_t *key, PsbcShaderOutput *ou
    if (!file)
       return false;
    bool valid = fread(&record, sizeof(record), 1, file) == 1 &&
-      !memcmp(record.key, key, sizeof(record.key)) && record.code_size &&
+      record.code_size &&
       record.wrapper_size <= PS5_SHADER_CACHE_LIMIT - sizeof(record) &&
       record.code_size <= PS5_SHADER_CACHE_LIMIT - sizeof(record) - record.wrapper_size;
+   if (valid && memcmp(record.key, key, sizeof(record.key))) {
+      *occupied = true;
+      fclose(file);
+      return false;
+   }
    if (valid) {
       cached.size = record.wrapper_size;
       cached.machine_code_size = record.code_size;
@@ -120,6 +129,36 @@ ps5_shader_cache_read(const char *path, const uint8_t *key, PsbcShaderOutput *ou
    }
    *out = cached;
    return true;
+}
+
+/* Pair adjacent slots. One read suffices on a primary hit or an empty
+ * slot. A different key can use the other slot without displacing the
+ * first. If both are taken, keep the original replacement policy. */
+static int
+ps5_shader_cache_lookup(const char *directory, unsigned slots, const uint8_t *key,
+                        PsbcShaderOutput *out, char *path, size_t capacity)
+{
+   if (!slots) return -1;
+   const unsigned first = (key[0] | (unsigned)key[1] << 8) % slots;
+   const unsigned second = first ^ 1u;
+   int n = snprintf(path, capacity, "%s/%03x.bin", directory, first);
+   if (n <= 0 || (size_t)n >= capacity)
+      return -1;
+   bool occupied;
+   if (ps5_shader_cache_read(path, key, out, &occupied))
+      return 1;
+   if (!occupied || second >= slots)
+      return 0;
+   SHADER_ADD(second_probes, 1);
+   /* Both names in a pair are the same length. */
+   snprintf(path, capacity, "%s/%03x.bin", directory, second);
+   if (ps5_shader_cache_read(path, key, out, &occupied)) {
+      SHADER_ADD(second_hits, 1);
+      return 1;
+   }
+   if (occupied)
+      snprintf(path, capacity, "%s/%03x.bin", directory, first);
+   return 0;
 }
 
 /* A native title does not load the module providing mkstemp. Reserve a
@@ -223,10 +262,8 @@ ps5_compile_cached_nir(const nir_shader *nir, const PsbcCompileOptions *options,
       if (valid)
          _mesa_blake3_compute(blob.data, blob.size, key);
       blob_finish(&blob);
-      int n = valid ? snprintf(path, sizeof(path), "%s/%03x.bin", directory,
-                               (key[0] | (unsigned)key[1] << 8) % slots) : -1;
-      if (n > 0 && (size_t)n < sizeof(path)) {
-         bool hit = ps5_shader_cache_read(path, key, out);
+      int hit = valid ? ps5_shader_cache_lookup(directory, slots, key, out, path, sizeof(path)) : -1;
+      if (hit >= 0) {
          SHADER_ADD(lookup_ns, os_time_get_nano() - start);
          if (hit) {
             SHADER_ADD(hits, 1);

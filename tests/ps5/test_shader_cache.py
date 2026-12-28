@@ -60,12 +60,47 @@ static void *replace_slot(void *data) {
     for (unsigned i=0; i<16; ++i) {
         PsbcShaderOutput found={0};
         assert(ps5_shader_cache_write(w->path,w->key,w->shader));
-        assert(ps5_shader_cache_read(w->path,w->key,&found));
+        bool occupied;
+        assert(ps5_shader_cache_read(w->path,w->key,&found,&occupied) && !occupied);
         assert(found.machine_code_size==w->shader->machine_code_size);
         assert(!memcmp(found.machine_code,w->shader->machine_code,found.machine_code_size));
         psbc_free_output(&found);
     }
     return NULL;
+}
+
+static void check_two_slots(const char *dir, const PsbcShaderOutput *shader, const PsbcShaderOutput *compute) {
+    char path[4096], a[4096], b[4096];
+    uint8_t first[BLAKE3_KEY_LEN]={0}, second[BLAKE3_KEY_LEN]={2}, other[BLAKE3_KEY_LEN]={4};
+    PsbcShaderOutput found={0};
+    snprintf(a,sizeof(a),"%s/000.bin",dir);
+    snprintf(b,sizeof(b),"%s/001.bin",dir);
+    assert(ps5_shader_cache_lookup(dir,0,first,&found,path,sizeof(path))==-1);
+    assert(ps5_shader_cache_lookup(dir,2,first,&found,path,4)==-1);
+    assert(ps5_shader_cache_lookup(dir,2,first,&found,path,sizeof(path))==0 && !strcmp(path,a));
+    assert(ps5_shader_cache_write(path,first,shader));
+    assert(ps5_shader_cache_lookup(dir,1,second,&found,path,sizeof(path))==0 && !strcmp(path,a));
+    assert(ps5_shader_cache_lookup(dir,2,second,&found,path,sizeof(path))==0 && !strcmp(path,b));
+    assert(ps5_shader_cache_write(path,second,compute));
+    for (unsigned i=0; i<32; ++i) {
+        assert(ps5_shader_cache_lookup(dir,2,i%2 ? second : first,&found,path,sizeof(path))==1);
+        assert(!strcmp(path,i%2 ? b : a));
+        const PsbcShaderOutput *expected=i%2 ? compute : shader;
+        assert(found.machine_code_size==expected->machine_code_size);
+        assert(!memcmp(found.machine_code,expected->machine_code,found.machine_code_size));
+        assert(!memcmp(&found.metadata,&expected->metadata,sizeof(found.metadata)));
+        psbc_free_output(&found);
+    }
+    assert(ps5_shader_cache_lookup(dir,2,other,&found,path,sizeof(path))==0 && !strcmp(path,a));
+    assert(!truncate(b,1));
+    assert(ps5_shader_cache_lookup(dir,2,second,&found,path,sizeof(path))==0 && !strcmp(path,b));
+    assert(!unlink(a) && !unlink(b));
+    /* The last unpaired slot of an odd-sized cache has no second filename. */
+    assert(ps5_shader_cache_lookup(dir,3,second,&found,path,sizeof(path))==0);
+    assert(ps5_shader_cache_write(path,second,compute));
+    other[0]=5;
+    assert(ps5_shader_cache_lookup(dir,3,other,&found,a,sizeof(a))==0 && !strcmp(a,path));
+    assert(!unlink(path));
 }
 
 int main(int argc, char **argv) {
@@ -119,6 +154,11 @@ int main(int argc, char **argv) {
     assert(compilations==before*2 && first.machine_code_size==cached.machine_code_size);
     assert(!memcmp(first.machine_code,cached.machine_code,first.machine_code_size));
     assert(!memcmp(&first.metadata,&cached.metadata,sizeof(first.metadata)));
+    char pair_dir[4096];
+    snprintf(pair_dir,sizeof(pair_dir),"%s/pair",argv[1]);
+    assert(!mkdir(pair_dir,0700));
+    check_two_slots(pair_dir,&a,&first);
+    assert(!rmdir(pair_dir));
     psbc_free_output(&first); psbc_free_output(&cached); ralloc_free(cs.shader);
 #ifdef PS5_DRAW_PROFILE
     assert(SHADER_READ(hits)==4-before*2 && SHADER_READ(compute_hits)==2-before);
@@ -160,16 +200,17 @@ int main(int argc, char **argv) {
     for (unsigned i=0; i<4; ++i) assert(!pthread_join(threads[i],NULL));
     /* Rename cannot replace the directory. No temporary file may leak. */
     assert(!ps5_shader_cache_write(argv[1],key,&a));
-    assert(!ps5_shader_cache_read(path,wrong,&cached));
-    assert(ps5_shader_cache_read(path,key,&cached)); psbc_free_output(&cached);
+    bool occupied;
+    assert(!ps5_shader_cache_read(path,wrong,&cached,&occupied) && occupied);
+    assert(ps5_shader_cache_read(path,key,&cached,&occupied)); psbc_free_output(&cached);
     FILE *f=fopen(path,"r+b"); assert(f); assert(!fseek(f,-1,SEEK_END));
     int value=fgetc(f); assert(!fseek(f,-1,SEEK_END)); fputc(value^1,f); fclose(f);
-    assert(!ps5_shader_cache_read(path,key,&cached));
+    assert(!ps5_shader_cache_read(path,key,&cached,&occupied));
     f=fopen(path,"wb"); assert(f); fputc(1,f); fclose(f);
-    assert(!ps5_shader_cache_read(path,key,&cached));
+    assert(!ps5_shader_cache_read(path,key,&cached,&occupied));
     struct ps5_shader_cache_record bad={0}; bad.code_size=UINT32_MAX;
     f=fopen(path,"wb"); assert(f); fwrite(&bad,sizeof(bad),1,f); fclose(f);
-    assert(!ps5_shader_cache_read(path,key,&cached)); unlink(path);
+    assert(!ps5_shader_cache_read(path,key,&cached,&occupied)); unlink(path);
     assert(!setenv("PS5_SHADER_CACHE_DIR","/nonexistent/cache",1)); before=compilations;
     assert(ps5_compile_cached_nir(b.shader,&o,&cached)==PSBC_RESULT_OK && compilations==before+1);
     psbc_free_output(&cached); psbc_free_output(&a); ralloc_free(b.shader); psbc_shutdown();

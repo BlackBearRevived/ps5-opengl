@@ -10,9 +10,16 @@ plus a build fingerprint of the driver, configuration and compiler archives
 (including thin archive object contents). GPU allocations and live pointers are
 never persisted. Loaded code and metadata pass through the normal package builder.
 
-There are 65,536 directly mapped slots, each limited to 64 KiB. Hash collisions,
-oversized shaders, stale builds, damaged records or unavailable storage fall back
-to compilation. Atomic file replacement prevents readers seeing partial writes.
+There are up to 65,536 slots, each limited to 64 KiB. Adjacent slots form
+pairs. A primary hit or an empty slot requires just one lookup. When a
+well-formed header has a different key, the driver also checks the paired
+slot. A hit there uses the same full record checks. A free paired slot can
+hold the new entry without displacing the first. If both are occupied by
+other keys the new entry replaces its primary slot. An odd budget leaves
+the final slot unpaired.
+
+Oversized shaders, stale builds, damaged records or unavailable storage fall
+back to compilation. Atomic replacement keeps partial writes out of view.
 The upper bound for record data is 4 GiB. Space is used as slots are populated.
 A writer creates a temporary file exclusively in the same directory. It tries
 up to 16 names if earlier files exist, then skips the store. Only a completed
@@ -45,6 +52,8 @@ With `PS5_DRAW_PROFILE=1`, the teardown log includes a process-wide
 `[ps5-shader-summary]` with hits, compute hits, misses, bypasses, actual
 record traffic, compiler calls and failures, total lookup, compilation and
 write times and the longest compilation. Times are in nanoseconds.
+The accompanying `[ps5-shader-slots]` line reports second lookups and hits
+on those lookups. Second hits are already included in overall hits.
 Counts are cumulative across contexts, so take differences between two
 reports from the same process. Byte traffic counts repeated access.
 `[ps5-linked-summary]` counts geometry and tessellation reuse, compiler
