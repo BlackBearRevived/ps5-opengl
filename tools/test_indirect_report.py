@@ -54,6 +54,14 @@ class IndirectReportTest(unittest.TestCase):
             "[ps5-descriptor-reuse] hits=93999 misses=1921 retained=768\n")
         rows = report.check(text)
         self.assertEqual(report.profile(text, rows)["queue"]["retired"], 500)
+        pause = "[ps5-queue-pauses] past_spin=5 full_sleeps=2 peak_wait_ns=3301\n"
+        detail = text.replace("wait_ns=9102", "wait_ns=9102000") + pause.replace("3301", "3301000")
+        self.assertEqual(report.profile(detail, rows)["pauses"]["past_spin"], 5)
+        for invalid in (detail + pause, detail.replace("past_spin=5", "past_spin=235"),
+                        detail.replace("past_spin=5", "past_spin=0"),
+                        detail.replace("3301000", "9102001"), detail.replace("3301000", "30")):
+            with self.assertRaises(ValueError):
+                report.profile(invalid, rows)
         for old, new in (("892", "891"), ("213164", "213165"), ("1768", "1784"),
                          ("total_cycles=96", "total_cycles=97"), ("wait_ns=9102", "wait_ns=-1"),
                          ("retired=500", "retired=499"), ("submissions=4200", "submissions=2"),

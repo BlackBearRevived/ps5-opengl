@@ -966,15 +966,25 @@ static void runtime_require_retirement(int completed)
 #ifndef PS5_RETIREMENT_WAIT_MS
 #define PS5_RETIREMENT_WAIT_MS 30000u
 #endif
-/* Completion publication is now prompt. Avoid yielding for a short GPU tail;
- * long waits still sleep, and never restart their 200us spin budget. */
+/* A zero deadline starts one 200 us spin. Negative values count short
+ * sleeps already requested. Check the marker between yields, even if a
+ * sleep is interrupted. Charge only full millisecond sleeps to the
+ * retirement timeout. Never restart the spin or short-sleep allowance. */
 static unsigned runtime_completion_pause(int64_t *spin_deadline)
 {
-    int64_t now = os_time_get_nano();
-    if (!*spin_deadline)
-        *spin_deadline = now + 200000;
-    if (now < *spin_deadline) {
-        __builtin_ia32_pause();
+    if (*spin_deadline >= 0) {
+        int64_t now = os_time_get_nano();
+        if (!*spin_deadline)
+            *spin_deadline = now + 200000;
+        if (now < *spin_deadline) {
+            __builtin_ia32_pause();
+            return 0;
+        }
+        *spin_deadline = 0;
+    }
+    if (*spin_deadline > -8) {
+        --*spin_deadline;
+        sceKernelUsleep(UINT32_C(50));
         return 0;
     }
     sceKernelUsleep(UINT32_C(1000));
@@ -1420,6 +1430,7 @@ static unsigned runtime_batch_count;
  * from the rolling steady-state frame report. Queue mutex protected. */
 static struct {
     uint64_t batches, entries, submissions, retired, blocking, wait_ns;
+    uint64_t past_spin, full_sleeps, peak_wait_ns;
 } runtime_queue_profile;
 #endif
 static int runtime_batch_active, runtime_batch_faulted;
@@ -1892,7 +1903,12 @@ int ps5_agc_gate2_batch_retire_timestamp(int wait, uint64_t *timestamp)
     ++runtime_queue_profile.retired;
     if (wait) {
         ++runtime_queue_profile.blocking;
-        runtime_queue_profile.wait_ns += os_time_get_nano() - wait_start;
+        const uint64_t elapsed = os_time_get_nano() - wait_start;
+        runtime_queue_profile.wait_ns += elapsed;
+        runtime_queue_profile.past_spin += waits != 0 || spin_deadline < 0;
+        runtime_queue_profile.full_sleeps += waits;
+        if (elapsed > runtime_queue_profile.peak_wait_ns)
+            runtime_queue_profile.peak_wait_ns = elapsed;
     }
 #endif
     if (timestamp) {
@@ -2351,6 +2367,10 @@ int ps5_agc_gate2_shutdown_present(void)
                runtime_queue_profile.batches, runtime_queue_profile.entries,
                runtime_queue_profile.submissions, runtime_queue_profile.retired,
                runtime_queue_profile.blocking, runtime_queue_profile.wait_ns);
+        printf("[ps5-queue-pauses] past_spin=%" PRIu64 " full_sleeps=%" PRIu64
+               " peak_wait_ns=%" PRIu64 "\n",
+               runtime_queue_profile.past_spin, runtime_queue_profile.full_sleeps,
+               runtime_queue_profile.peak_wait_ns);
         memset(&runtime_queue_profile, 0, sizeof(runtime_queue_profile));
     }
 #endif
