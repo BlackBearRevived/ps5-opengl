@@ -7016,6 +7016,46 @@ ps5_read_tiled_color(const struct ps5_resource *resource,
    return true;
 }
 
+/* Adjacent even/odd Z32 samples occupy two consecutive words. The
+ * other X bits only affect the local 64 KiB tile address. Compute the
+ * row including its layer XOR once, then add whole tiles separately. */
+static bool
+ps5_read_tiled_z32(const struct ps5_resource *resource,
+                   const struct pipe_box *box, unsigned layer,
+                   size_t layer_size, uint8_t *out, size_t stride)
+{
+   const unsigned first = box->x;
+   const unsigned end = first + box->width;
+   const unsigned pitch = resource->base.width0;
+   uint16_t columns[64];
+
+   if (!layer_size || layer > resource->allocation_size / layer_size)
+      return false;
+   const size_t base = (size_t)layer * layer_size;
+   const size_t size = MIN2(layer_size, resource->allocation_size - base);
+   for (unsigned i = 0; i < ARRAY_SIZE(columns); ++i)
+      columns[i] = ps5_tiled_depth_offset(2 * i, 0, 128, 0);
+
+   for (unsigned y = 0; y < (unsigned)box->height; ++y) {
+      const size_t row = ps5_tiled_depth_offset(0, (unsigned)box->y + y, pitch, layer);
+      for (unsigned x = first; x < end;) {
+         const bool pair = !(x & 1u) && end - x >= 2;
+         const size_t offset = (row & ~(size_t)0xffff) + ((size_t)(x >> 7) << 16) +
+            ((row ^ columns[(x >> 1) & 63]) & 0xffff) + (x & 1u) * 4;
+         const unsigned bytes = pair ? 8 : 4;
+         if (offset > size || size - offset < bytes)
+            return false;
+         uint8_t *dst = out + (size_t)y * stride + (size_t)(x - first) * 4;
+         if (pair)
+            memcpy(dst, resource->data + base + offset, 8);
+         else
+            memcpy(dst, resource->data + base + offset, 4);
+         x += pair ? 2 : 1;
+      }
+   }
+   return true;
+}
+
 static void *
 ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
                  unsigned level, unsigned usage, const struct pipe_box *box,
@@ -7143,6 +7183,17 @@ ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
             ps5_flush_gpu_data(resource->stencil_data,
                                resource->stencil_allocation_size);
          for (unsigned z = 0; z < (unsigned)box->depth; ++z) {
+            if (!packed && box->width >= 32 && box->height >= 8) {
+               if (!ps5_read_tiled_z32(resource, box, (unsigned)box->z + z, depth_layer_size,
+                                       (uint8_t *)transfer->staging + z * staging_layer_stride,
+                                       staging_stride)) {
+                  ps5_transfer_free_staging(transfer);
+                  free(transfer);
+                  *out_transfer = NULL;
+                  return NULL;
+               }
+               continue;
+            }
             const size_t depth_layer =
                ((size_t)(unsigned)box->z + z) * depth_layer_size;
             const size_t stencil_layer =

@@ -276,7 +276,7 @@
   "scope": "parsed GLSL + selected ST passes; not st_link_shader or a stable NIR format",
   "serialization_audited_sha256": "0aecf87e19e14164981710895204b7a64414719a4343c99911a70a6e2789f12e",
   "source_sha256": {
-    "src/gallium/ps5/ps5_screen.c": "56b40a0734aa6c0344100a62075ec5405c5c805408c08dbe36d5b460f1aeba7b",
+    "src/gallium/ps5/ps5_screen.c": "420e4d968e736484f79efbf3e09d500f85cd8ea49b488a4c6aed4636dfc0d459",
     "tests/ps5/glsl_handoff/abi.c": "f97e326a3d612d72dfc7348c46bafc40f5da203c8c97479c9e5762d06bfff4cf",
     "tests/ps5/glsl_handoff/backend.c": "11a0eaed07731552919177c95c66135e33ac54ec293176515943cd5ff38dc93a",
     "tests/ps5/glsl_handoff/check_target_abi.py": "df9d77a410bf3443f3bb752bf36ba69068d4ff1cf3f1cf503172823df8d28e86",
@@ -309,7 +309,7 @@
   }
 }
 PS5_GLSL_RECEIPT_END */
-#define PS5_GLSL_RECEIPT_SHA256 "d365616468ce7b1b604da2a014f4d3be96f2c5b61acaaf089c3cd5ab909179ba"
+#define PS5_GLSL_RECEIPT_SHA256 "24bc30592ffd0ba95ec04d074caa5c6ee18ed54444a8c1c7f6fd5ddff22e48a1"
 #define PS5_GLSL_DEFAULT_BYTES 16u
 #define PS5_GLSL_ADDEND_OFFSET 0u
 _Static_assert(PS5_GLSL_DEFAULT_BYTES > 0 && PS5_GLSL_DEFAULT_BYTES <= 64 &&

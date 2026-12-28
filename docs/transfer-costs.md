@@ -43,6 +43,20 @@ by presents only for a window workload with a matching measurement interval.
 Offscreen tests report zero presents and zero frame peaks. Their operation
 counts and times remain available.
 
+## Tiled depth reads
+
+For single-sample Z32 float reads of at least 32×8 pixels, the driver
+precomputes 64 column offsets per layer. A row address includes the
+layer XOR. Each aligned pair of floats then shares one eight-byte copy.
+An odd origin or a final pixel uses a four-byte copy. Small reads and
+packed depth/stencil continue to use the scalar address calculation.
+The staging size and cache maintenance rules are unchanged.
+
+Run `python3 tests/ps5/test_depth_subresources.py --fault-checks` to
+check the driver against AMD layout tables. The test covers misaligned
+subrectangles, multiple layers, short allocations and deliberate errors
+in the column index.
+
 ## Small color mip levels
 
 The CPU filter processes complete 2×2 footprints in groups of up to 32
