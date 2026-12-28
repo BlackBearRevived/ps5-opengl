@@ -8650,6 +8650,35 @@ ps5_texture_subdata(struct pipe_context *context,
    context->texture_unmap(context, transfer);
 }
 
+/* Filter complete 2x2 footprints in short rows. Keep Mesa's format
+ * conversions and the scalar addition order, including alpha. */
+static void
+ps5_mip_color_row(enum pipe_format format, unsigned bytes,
+                  const uint8_t *top, const uint8_t *bottom,
+                  uint8_t *output, unsigned width)
+{
+   enum { CHUNK = 32 };
+   float a[CHUNK * 8], b[CHUNK * 8], result[CHUNK * 4];
+   for (unsigned x = 0; x < width; x += CHUNK) {
+      unsigned count = MIN2(width - x, CHUNK);
+      size_t offset = (size_t)x * bytes;
+      util_format_unpack_rgba(format, a, top + 2 * offset, 2 * count);
+      util_format_unpack_rgba(format, b, bottom + 2 * offset, 2 * count);
+      for (unsigned i = 0; i < count; ++i) {
+         for (unsigned c = 0; c < 4; ++c) {
+            unsigned k = 8 * i + c;
+            float sum = 0.0f;
+            sum += a[k];
+            sum += a[k + 4];
+            sum += b[k];
+            sum += b[k + 4];
+            result[4 * i + c] = sum * 0.25f;
+         }
+      }
+      util_format_pack_rgba(format, output + offset, result, count);
+   }
+}
+
 static bool
 ps5_generate_mipmap(struct pipe_context *context,
                     struct pipe_resource *base,
@@ -8753,7 +8782,21 @@ ps5_generate_mipmap(struct pipe_context *context,
 
          if (src_z1 <= src_z0)
             src_z1 = src_z0 + 1u;
+         const bool rows = src_z1 == src_z0 + 1u &&
+            src_width == 2u * dst_width && src_height == 2u * dst_height &&
+            (format == PIPE_FORMAT_R8G8B8A8_UNORM || format == PIPE_FORMAT_B8G8R8A8_UNORM ||
+             format == PIPE_FORMAT_R8G8B8A8_SRGB || format == PIPE_FORMAT_R8_UNORM ||
+             format == PIPE_FORMAT_R8G8_UNORM);
          for (unsigned y = 0; y < dst_height; ++y) {
+            if (rows) {
+               const size_t pitch = resource->level_stride[level - 1];
+               const uint8_t *top = resource->data + (size_t)src_z0 * resource->layer_stride +
+                  resource->level_offset[level - 1] + (size_t)y * 2 * pitch;
+               uint8_t *output = resource->data + (size_t)layer * resource->layer_stride +
+                  resource->level_offset[level] + (size_t)y * resource->level_stride[level];
+               ps5_mip_color_row(format, format_size, top, top + pitch, output, dst_width);
+               continue;
+            }
             unsigned src_y0 = (unsigned)((uint64_t)y * src_height /
                                          dst_height);
             unsigned src_y1 = (unsigned)((uint64_t)(y + 1u) * src_height /
