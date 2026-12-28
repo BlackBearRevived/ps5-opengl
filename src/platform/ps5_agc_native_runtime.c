@@ -1852,10 +1852,18 @@ int ps5_agc_gate2_batch_retire_timestamp(int wait, uint64_t *timestamp)
 #if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
     const int64_t wait_start = wait ? os_time_get_nano() : 0;
 #endif
+#ifdef PS5_DRAW_GPU_TIMESTAMPS
+    const int probe_tail = 0; /* Observe timestamps for all draws in order. */
+#else
+    const int probe_tail = !wait;
+#endif
     do {
         complete = 1;
         for (unsigned i = 0; i < pending->attempted; ++i) {
-            struct runtime_batch_entry *entry = &pending->entries[i];
+            /* A pending tail rules out retirement. A completed tail does
+             * not prove the earlier markers, so still check every entry. */
+            unsigned index = probe_tail ? pending->attempted - 1 - i : i;
+            struct runtime_batch_entry *entry = &pending->entries[index];
 #ifdef PS5_DRAW_GPU_TIMESTAMPS
             if (!entry->ticks)
                 runtime_draw_gpu_observe(entry->memory, entry->bytes);
@@ -1864,6 +1872,8 @@ int ps5_agc_gate2_batch_retire_timestamp(int wait, uint64_t *timestamp)
                 continue;
             flush_gpu_data((const void *)entry->marker, sizeof(*entry->marker));
             complete &= *entry->marker == entry->expected;
+            if (!complete && probe_tail)
+                break;
         }
         if (complete || !wait)
             break;

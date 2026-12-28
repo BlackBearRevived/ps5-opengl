@@ -88,6 +88,13 @@ The remaining cycles cover decoding, loop and callback overhead, unmaps and
 count validation. These three parts sum to the total. Raw CPU cycles cannot
 be compared directly to the nanosecond frame samples.
 
+When the descriptor cache runs dry, the deferred draw path polls the
+oldest batch at most once per eight draws, only for the owning context.
+A nonblocking poll checks the newest submitted marker first. A pending
+marker ends the probe immediately. Every submitted marker must match
+before any resource can be recycled. Blocking waits and per-draw GPU
+diagnostics keep their original order.
+
 The shutdown `[ps5-queue-summary]` includes all deferred batches, including
 offscreen and warmup work. Entries count draws, dispatches and other ordered
 packets before combining. Submissions count actual GPU command lists after

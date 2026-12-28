@@ -231,7 +231,12 @@ static int submit(void *p) {
     return 0;
 }
 static int suspend_point(void) { ++suspends; return fail_suspend; }
-static void flush_gpu_data(const void *p, size_t n) { assert(p && n == 8); }
+static unsigned marker_reads;
+static const void *first_marker;
+static void flush_gpu_data(const void *p, size_t n) {
+    assert(p && n == 8);
+    if (!marker_reads++) first_marker = p;
+}
 static int sceKernelUsleep(uint32_t us) {
     assert(us == 1000 && !unmaps && !releases);
     if (++sleeps >= delay)
@@ -298,6 +303,23 @@ int main(void) {
     const struct runtime_batch_entry entry={d,memory[0],0,64,&markers[0],101,0,0,0,NULL};
     assert(runtime_batch_queue(&api, &entry) != 0);
     assert(ps5_agc_gate2_batch_end() == 0);
+    /* A probe of a busy batch visits its tail first. A ready tail alone
+     * never retires a batch with an incomplete earlier submission. */
+    for (unsigned n = 1; n <= PS5_MULTIDRAW_BATCH_CAPACITY; ++n) {
+        reset(); delay=5; queue(n);
+        assert(ps5_agc_gate2_batch_submit() == 0);
+        marker_reads = 0;
+        assert(!ps5_agc_gate2_batch_retire(0) && !unmaps && !sleeps);
+        assert(marker_reads == 1 && first_marker == &markers[n-1]);
+        for (unsigned i = 1; i < n; ++i) markers[i] = 101 + i;
+        marker_reads = 0;
+        assert(!ps5_agc_gate2_batch_retire(0) && !unmaps && !sleeps);
+        assert(marker_reads == n);
+        markers[0] = 101;
+        marker_reads = 0;
+        assert(ps5_agc_gate2_batch_retire(0) == 1);
+        assert(marker_reads == n && unmaps == n && releases == n && !sleeps);
+    }
     reset(); delay=5; queue(3);
     assert(ps5_agc_gate2_batch_submit() == 0 && runtime_pending[runtime_pending_head].count == 3);
     assert(ps5_agc_gate2_batch_begin() == 0); /* CPU may stage the next batch. */
