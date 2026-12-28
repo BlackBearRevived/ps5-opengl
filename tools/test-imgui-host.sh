@@ -49,16 +49,18 @@ if [[ ${1:-} == --lifecycle ]]; then
 fi
 if [[ ${1:-} == --benchmark ]]; then
     grid=()
-    if [[ ${PS5_IMGUI_BENCHMARK_GRID:-0} == 1 ]]; then grid=(--grid); fi
+    if [[ ${PS5_IMGUI_BENCHMARK_GRID:-0} != 0 ]]; then grid=(--grid "$PS5_IMGUI_BENCHMARK_GRID"); fi
     python3 "$root/tools/summarize-imgui-benchmark.py" "$root/build/imgui-host/check.log" --host \
         --case "${PS5_IMGUI_BENCHMARK_CASE:--1}" "${grid[@]}"
-    if [[ ${PS5_IMGUI_BENCHMARK_GRID:-0} == 1 ]]; then
+    if [[ ${PS5_IMGUI_BENCHMARK_GRID:-0} != 0 ]]; then
         log="$root/build/imgui-host/bad-clip.log"
         if PS5_TEST_IMGUI_BAD_CLIP=1 "$root/build/imgui-host/check" > "$log"; then
             echo "Corrupt grid clip escaped validation" >&2
             exit 1
         fi
-        grep -Fq '[ps5-imgui] FAIL grid pixel 313,102 ' "$log"
+        y=102
+        if [[ $PS5_IMGUI_BENCHMARK_GRID == 512 ]]; then y=132; fi
+        grep -Fq "[ps5-imgui] FAIL grid pixel 313,$y " "$log"
         grep -Fxq '[ps5-imgui] finished status=1' "$log"
     fi
 fi

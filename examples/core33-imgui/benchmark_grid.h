@@ -2,8 +2,11 @@
 // Opt-in load for the unmodified Dear ImGui OpenGL backend. A clipped
 // meter in each cell creates a real scissor change and a draw boundary.
 namespace benchmark_grid {
-constexpr int left = 120, top = 232, columns = 32, rows = 8;
-constexpr int cell_w = 52, cell_h = 20, width = columns * cell_w, height = rows * cell_h;
+constexpr int left = 120, top = 232, columns = 32;
+constexpr int rows = PS5_IMGUI_BENCHMARK_GRID / columns;
+// Keep the image area and original probes fixed when doubling the commands.
+constexpr int height = 160, cell_w = 52, cell_h = height / rows, width = columns * cell_w;
+static_assert(height % rows == 0 && cell_h > 4, "invalid meter height");
 constexpr ImU32 divider = IM_COL32(29, 44, 71, 255);
 constexpr ImU32 empty = IM_COL32(46, 68, 97, 255);
 
@@ -16,7 +19,7 @@ static void draw(ImDrawList* list, unsigned frame)
         ImU32 lit = IM_COL32(40 + i % columns, 160 + i / columns, 220, 255);
         int inset = 2;
 #ifdef PS5_IMGUI_HOST_REFERENCE
-        if (i == 166 && getenv("PS5_TEST_IMGUI_BAD_CLIP")) --inset;
+        if (i == PS5_IMGUI_BENCHMARK_GRID - 90 && getenv("PS5_TEST_IMGUI_BAD_CLIP")) --inset;
 #endif
         list->PushClipRect(ImVec2(x + inset, y + 2), ImVec2(x + cell_w - 2, y + cell_h - 2), true);
         // Deliberately overdraw. A stale or missing clip will erase the dividers.

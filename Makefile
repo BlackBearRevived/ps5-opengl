@@ -96,7 +96,8 @@ test-depth-targets:
 	bash tools/test-depth-targets-host.sh
 test-regressions:
 	bash tools/test-gl46-regressions-host.sh
-	PS5_IMGUI_BENCHMARK_CASE=1 PS5_IMGUI_BENCHMARK_GRID=1 bash tools/test-imgui-host.sh --benchmark
+	PS5_IMGUI_BENCHMARK_CASE=1 PS5_IMGUI_BENCHMARK_GRID=256 bash tools/test-imgui-host.sh --benchmark
+	PS5_IMGUI_BENCHMARK_CASE=1 PS5_IMGUI_BENCHMARK_GRID=512 bash tools/test-imgui-host.sh --benchmark
 test-runtime-profiles:
 	bash tools/test-runtime-profiles.sh
 test-staging:

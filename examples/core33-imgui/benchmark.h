@@ -16,8 +16,9 @@ static_assert(PS5_IMGUI_BENCHMARK_CASE >= -1 && PS5_IMGUI_BENCHMARK_CASE < 12,
 #define PS5_IMGUI_BENCHMARK_GRID 0
 #endif
 static_assert(PS5_IMGUI_BENCHMARK_GRID == 0 ||
-              (PS5_IMGUI_BENCHMARK_GRID == 1 && PS5_IMGUI_BENCHMARK_CASE == 1),
-              "the meter grid requires case 1 (1080p60)");
+              ((PS5_IMGUI_BENCHMARK_GRID == 256 || PS5_IMGUI_BENCHMARK_GRID == 512) &&
+               PS5_IMGUI_BENCHMARK_CASE == 1),
+              "use 256 or 512 meters with case 1 (1080p60)");
 #if PS5_IMGUI_BENCHMARK_GRID
 #include "benchmark_grid.h"
 #endif
@@ -105,7 +106,8 @@ static bool bench_case(unsigned id, GLuint fbo, int width, int height, int targe
     double render_sum = 0, start = 0, end = 0;
     const double budget_ms = 1000.0 / target;
     printf("[ps5-imgui-bench] begin case=%u width=%d height=%d target=%d mode=%s\n",
-           id, width, height, target, PS5_IMGUI_BENCHMARK_GRID ? "grid-completed" : "offscreen-completed");
+           id, width, height, target, PS5_IMGUI_BENCHMARK_GRID == 512 ? "grid-512-completed" :
+           PS5_IMGUI_BENCHMARK_GRID ? "grid-completed" : "offscreen-completed");
     const double warmup_start = bench_seconds();
     ok = check(warmup_start >= 0, "benchmark warm-up clock");
     while (frame < warmup_limit && ok) {
@@ -141,7 +143,8 @@ static bool bench_case(unsigned id, GLuint fbo, int width, int height, int targe
 #ifndef PS5_IMGUI_HOST_REFERENCE
         unsigned draws = 0;
         ok = check(ps5_egl_current_draw_status(&draws) == 0 && draws >= last_draws &&
-                   (PS5_IMGUI_BENCHMARK_GRID ? draws - last_draws == 259 : draws - last_draws >= 2),
+                   (PS5_IMGUI_BENCHMARK_GRID ? draws - last_draws == PS5_IMGUI_BENCHMARK_GRID + 3
+                                             : draws - last_draws >= 2),
                    "benchmark retired driver draws") && ok;
         last_draws = draws;
 #endif

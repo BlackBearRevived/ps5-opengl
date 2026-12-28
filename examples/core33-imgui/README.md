@@ -32,32 +32,42 @@ Acceptance criteria, native run procedures and benchmarks are in
 ## Draw-heavy ImGui benchmark
 
 Use case 1 with a dynamic, profiled SDK that enables deferred drawing,
-multidraw, GPU clears and batched presentation. This optional scene draws
-a grid of 32×8 animated meters through the original Dear ImGui OpenGL
-renderer. Individual clip rectangles keep the draws separate.
+multidraw, GPU clears and batched presentation. The optional grid draws
+256 or 512 animated meters through the unmodified Dear ImGui OpenGL
+renderer. Each meter has its own clip rectangle. Both grids cover the
+same 1664×160 pixels and leave the original image probes visible.
 
 ```sh
-PS5_IMGUI_BENCHMARK_CASE=1 PS5_IMGUI_BENCHMARK_GRID=1 \
-  bash tools/test-imgui-host.sh --benchmark
-PS5_IMGUI_BENCHMARK_CASE=1 PS5_IMGUI_BENCHMARK_GRID=1 \
-  PS5_OPENGL_PREFIX=/path/to/sdk \
+export PS5_IMGUI_BENCHMARK_CASE=1
+export PS5_IMGUI_BENCHMARK_GRID=512  # or 256
+bash tools/test-imgui-host.sh --benchmark
+PS5_OPENGL_PREFIX=/path/to/sdk \
   bash tools/build-native-test-app.sh egl_public_core33_imgui_benchmark
 ```
 
 Run the verified folder under the [native test protocol](../../docs/testing.md).
-Allow 30 seconds for the measured interval plus startup and cleanup. The
-benchmark completes offscreen work at 1920×1080, paced at 60 frames/s.
-The TV shows a single preview outside measurement. The renderer submits
-258 ImGui commands per frame. The PS5 gate also counts one GPU color
-clear and requires all 259 draws to retire each measured frame.
+Allow 30 seconds for the measured interval plus startup and cleanup.
+The benchmark completes offscreen work at 1920×1080, paced at 60 frames/s.
+The TV shows a single preview outside measurement.
+
+| Meters | Layout | ImGui commands per frame | Required PS5 draws including GPU clear |
+| ---: | ---: | ---: | ---: |
+| 256 | 32×8 | 258 | 259 |
+| 512 | 32×16 | 514 | 515 |
+
+The smaller scene crosses one 256-draw batch boundary and finishes
+before the next descriptor refill check. The larger one crosses two
+boundaries, leaving enough work for the driver to reuse descriptors
+from the first batch during the second.
 
 ```sh
-python3 tools/summarize-imgui-benchmark.py APP_LOG --case 1 --grid --queue-summary
+python3 tools/summarize-imgui-benchmark.py APP_LOG --case 1 \
+  --grid "$PS5_IMGUI_BENCHMARK_GRID" --queue-summary
 ```
 
-After warmup and again after measurement, the program reads the 1664×160
-grid in one call and checks all 266,240 pixels against the expected fill
-widths, colors and clip margins. The three original image probes run as
-well. The host test also moves a single clip edge by one pixel and requires
-the first affected pixel to fail. Omit the grid option to keep the original
-scene.
+After warmup and again after measurement, the program reads the grid in
+one call and compares all 266,240 pixels with the expected fill widths,
+colors and clip margins. The three original image probes also run.
+The host test moves one clip edge by one pixel and requires the first
+affected pixel to fail. Unset both variables to restore the original
+benchmark matrix.
