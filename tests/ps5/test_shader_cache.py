@@ -15,6 +15,8 @@ code = r'''
 #include <dirent.h>
 #include <sys/stat.h>
 #include <pthread.h>
+#include <errno.h>
+#include <unistd.h>
 #include "compiler/nir/nir_builder.h"
 #include "psbc_compile.h"
 static unsigned compilations;
@@ -25,9 +27,26 @@ static bool ps5_profile_log(void) { return false; }
 static PsbcResult counted(const nir_shader *nir, const PsbcCompileOptions *o, PsbcShaderOutput *out) {
     ++compilations; return psbc_compile_nir(nir,o,out);
 }
+/* Script short reads, interrupted operations and a hard error on the
+ * final EOF probe without changing the driver or the other threads. */
+static _Thread_local size_t remaining;
+static _Thread_local int scripted, interrupted;
+static ssize_t read_test(int fd, void *dst, size_t n) {
+    if (!scripted) return read(fd,dst,n);
+    if (interrupted) { interrupted=0; errno=EINTR; return -1; }
+    interrupted=1;
+    if (!remaining) { errno=EIO; return -1; }
+    if (n>37) n=37;
+    if (n>remaining) n=remaining;
+    ssize_t result=read(fd,dst,n);
+    if (result>0) remaining-=result;
+    return result;
+}
+#define read read_test
 #define psbc_compile_nir counted
 #include "ps5_shader_cache.h"
 #undef psbc_compile_nir
+#undef read
 
 static void check_temporary_files(const char *dir) {
     char path[512], stale[17][544], tmp[544], other[544];
@@ -203,7 +222,24 @@ int main(int argc, char **argv) {
     bool occupied;
     assert(!ps5_shader_cache_read(path,wrong,&cached,&occupied) && occupied);
     assert(ps5_shader_cache_read(path,key,&cached,&occupied)); psbc_free_output(&cached);
-    FILE *f=fopen(path,"r+b"); assert(f); assert(!fseek(f,-1,SEEK_END));
+    struct stat st;
+    assert(!stat(path,&st) && st.st_size>(off_t)sizeof(struct ps5_shader_cache_record));
+    scripted=interrupted=1; remaining=st.st_size+1;
+    assert(ps5_shader_cache_read(path,key,&cached,&occupied) && !occupied && remaining==1);
+    assert(cached.machine_code_size==a.machine_code_size &&
+           !memcmp(cached.machine_code,a.machine_code,a.machine_code_size));
+    psbc_free_output(&cached);
+    remaining=st.st_size;
+    assert(!ps5_shader_cache_read(path,key,&cached,&occupied) && !occupied && !remaining);
+    remaining=st.st_size-1;
+    assert(!ps5_shader_cache_read(path,key,&cached,&occupied) && !occupied && !remaining);
+    scripted=0;
+    FILE *f=fopen(path,"ab"); assert(f); fputc(1,f); assert(!fclose(f));
+    assert(!ps5_shader_cache_read(path,key,&cached,&occupied) && !occupied);
+    assert(!truncate(path,st.st_size-1));
+    assert(!ps5_shader_cache_read(path,key,&cached,&occupied) && !occupied);
+    assert(ps5_shader_cache_write(path,key,&a));
+    f=fopen(path,"r+b"); assert(f); assert(!fseek(f,-1,SEEK_END));
     int value=fgetc(f); assert(!fseek(f,-1,SEEK_END)); fputc(value^1,f); fclose(f);
     assert(!ps5_shader_cache_read(path,key,&cached,&occupied));
     f=fopen(path,"wb"); assert(f); fputc(1,f); fclose(f);

@@ -88,6 +88,33 @@ ps5_shader_cache_digest(const struct ps5_shader_cache_record *record,
    _mesa_blake3_final(&hash, digest);
 }
 
+/* Native stdio has reported ferror after a complete read followed by
+ * EOF in a new context. Use the byte counts from the same open descriptor
+ * for both the payload and the required end-of-record check. */
+static ssize_t
+ps5_shader_cache_read_some(int fd, void *data, size_t size)
+{
+   ssize_t n;
+   do {
+      n = read(fd, data, size);
+   } while (n < 0 && errno == EINTR);
+   return n;
+}
+
+static bool
+ps5_shader_cache_read_exact(int fd, void *data, size_t size)
+{
+   uint8_t *dst = data;
+   while (size) {
+      ssize_t n = ps5_shader_cache_read_some(fd, dst, size);
+      if (n <= 0)
+         return false;
+      dst += n;
+      size -= n;
+   }
+   return true;
+}
+
 static bool
 ps5_shader_cache_read(const char *path, const uint8_t *key, PsbcShaderOutput *out, bool *occupied)
 {
@@ -95,16 +122,16 @@ ps5_shader_cache_read(const char *path, const uint8_t *key, PsbcShaderOutput *ou
    struct ps5_shader_cache_record record;
    PsbcShaderOutput cached = {0};
    uint8_t digest[BLAKE3_KEY_LEN];
-   FILE *file = fopen(path, "rb");
-   if (!file)
+   int fd = open(path, O_RDONLY);
+   if (fd < 0)
       return false;
-   bool valid = fread(&record, sizeof(record), 1, file) == 1 &&
+   bool valid = ps5_shader_cache_read_exact(fd, &record, sizeof(record)) &&
       record.code_size &&
       record.wrapper_size <= PS5_SHADER_CACHE_LIMIT - sizeof(record) &&
       record.code_size <= PS5_SHADER_CACHE_LIMIT - sizeof(record) - record.wrapper_size;
    if (valid && memcmp(record.key, key, sizeof(record.key))) {
       *occupied = true;
-      fclose(file);
+      close(fd);
       return false;
    }
    if (valid) {
@@ -113,16 +140,18 @@ ps5_shader_cache_read(const char *path, const uint8_t *key, PsbcShaderOutput *ou
       cached.metadata = record.metadata;
       cached.data = malloc(cached.size ? cached.size : 1);
       cached.machine_code = malloc(cached.machine_code_size);
+      uint8_t extra;
       valid = cached.data && cached.machine_code &&
-         fread(cached.data, 1, cached.size, file) == cached.size &&
-         fread(cached.machine_code, 1, cached.machine_code_size, file) == cached.machine_code_size &&
-         fgetc(file) == EOF && !ferror(file);
+         ps5_shader_cache_read_exact(fd, cached.data, cached.size) &&
+         ps5_shader_cache_read_exact(fd, cached.machine_code, cached.machine_code_size) &&
+         ps5_shader_cache_read_some(fd, &extra, 1) == 0;
       if (valid) {
          ps5_shader_cache_digest(&record, &cached, digest);
          valid = !memcmp(record.digest, digest, sizeof(digest));
       }
    }
-   fclose(file);
+   if (close(fd))
+      valid = false;
    if (!valid) {
       psbc_free_output(&cached);
       return false;
