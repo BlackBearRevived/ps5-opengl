@@ -116,8 +116,26 @@ static struct ps5_context ctx;
 #define BUFFER(q, flags, i) ps5_get_query_result_resource(&ctx.base, (struct pipe_query *)(q), \
    flags, PIPE_QUERY_TYPE_U64, i, &buffer, 8)
 
+static void check_units(void)
+{
+   const uint32_t hz[] = {1, 19200000, 27000000, 100000000, 1000000000,
+                          2230000000u, UINT32_MAX, PS5_GPU_TIMER_FREQUENCY_HZ};
+   for (unsigned i = 0; i < sizeof(hz) / sizeof(hz[0]); ++i) {
+      assert(ps5_scale_ticks(hz[i], hz[i]) == UINT64_C(1000000000));
+      uint64_t sample = UINT64_MAX;
+      for (unsigned k = 0; k < 10000; ++k) {
+         const __uint128_t exact = (__uint128_t)sample * 1000000000 / hz[i];
+         assert(ps5_scale_ticks(sample, hz[i]) == (uint64_t)exact);
+         sample = sample * UINT64_C(6364136223846793005) + 1;
+      }
+   }
+   assert(ps5_ticks_to_ns(0) == 0);
+   assert(ps5_ticks_to_ns(PS5_GPU_TIMER_FREQUENCY_HZ) == UINT64_C(1000000000));
+}
+
 int main(void)
 {
+   check_units();
    struct ps5_query a = {.type = PIPE_QUERY_TIMESTAMP};
    struct ps5_query b = {.type = PIPE_QUERY_TIME_ELAPSED};
    struct ps5_query done = {.type = PIPE_QUERY_GPU_FINISHED};
@@ -169,7 +187,7 @@ int main(void)
       assert(BEGIN(&disjoint));
       clock_value = i == 0 ? 122 : 23;
       assert(END(&disjoint) && READ(&disjoint, true));
-      assert(result.timestamp_disjoint.frequency == UINT64_C(1000000000));
+      assert(result.timestamp_disjoint.frequency == PS5_GPU_TIMER_FREQUENCY_HZ);
       assert(result.timestamp_disjoint.disjoint == (i == 1));
    }
    assert(END(&a));

@@ -8713,10 +8713,22 @@ ps5_fence_finish(struct pipe_screen *screen, struct pipe_context *context,
 }
 
 #ifdef PS5_GPU_TIMER_QUERIES
+/* Local clock probe value pending the paired native captures. */
+#define PS5_GPU_TIMER_FREQUENCY_HZ UINT32_C(1000000000)
+
+static uint64_t
+ps5_scale_ticks(uint64_t ticks, uint32_t hz)
+{
+   /* Split first so long uptimes cannot overflow the fractional term.
+    * Whole nanoseconds wrap modulo 2^64 as required by the result type. */
+   const uint64_t ns = UINT64_C(1000000000);
+   return (ticks / hz) * ns + ((ticks % hz) * ns) / hz;
+}
+
 static uint64_t
 ps5_ticks_to_ns(uint64_t ticks)
 {
-   return ticks;
+   return ps5_scale_ticks(ticks, PS5_GPU_TIMER_FREQUENCY_HZ);
 }
 #endif
 
@@ -8965,7 +8977,11 @@ ps5_get_query_result(struct pipe_context *base,
        !ps5_draw_batch_query_ready(query, wait))
       return false;
    if (query->type == PIPE_QUERY_TIMESTAMP_DISJOINT) {
+#ifdef PS5_GPU_TIMER_QUERIES
+      result->timestamp_disjoint.frequency = PS5_GPU_TIMER_FREQUENCY_HZ;
+#else
       result->timestamp_disjoint.frequency = UINT64_C(1000000000);
+#endif
       /* No independent clock-reset signal. Detect backwards progress,
        * allowing a natural wrap for intervals shorter than half a cycle. */
       result->timestamp_disjoint.disjoint = query->end - query->start > INT64_MAX;

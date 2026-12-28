@@ -11,6 +11,7 @@ SOURCE = (HERE.parents[1] / "src/gallium/ps5/ps5_screen.c").read_text()
 
 
 def production():
+    yield next(s for s in SOURCE.splitlines() if s.startswith("#define PS5_GPU_TIMER_FREQUENCY_HZ "))
     for name in ("ps5_query", "ps5_deferred_batch"):
         start = SOURCE.index(f"struct {name} {{")
         yield SOURCE[start:SOURCE.index("\n};", start) + 3]
@@ -19,7 +20,7 @@ def production():
     for name in """
         ps5_draw_batch_retire_one_locked ps5_draw_batch_retire_locked
         ps5_draw_batch_flush_locked ps5_draw_batch_fence_submit ps5_draw_batch_fence_finish
-        ps5_screen_submit_lock ps5_screen_submit_unlock ps5_ticks_to_ns ps5_get_timestamp
+        ps5_screen_submit_lock ps5_screen_submit_unlock ps5_scale_ticks ps5_ticks_to_ns ps5_get_timestamp
         ps5_queue_timestamp ps5_draw_batch_query_ready ps5_detach_timer ps5_draw_batch_drain_query
         ps5_begin_query ps5_end_query ps5_destroy_query ps5_get_query_result
         ps5_get_query_result_resource
@@ -38,4 +39,4 @@ with tempfile.TemporaryDirectory() as tmp:
                     "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-no-pie",
                     "-I", tmp, str(HERE / "deferred_timers.c"), "-o", str(exe)], check=True)
     subprocess.run([exe], check=True, timeout=20)
-print("PASS: delayed GPU timestamps, wrap, disjoint, query-buffer guards, reuse and bounded waits")
+print("PASS: delayed GPU timestamps, unit conversion, wrap, disjoint, query-buffer guards, reuse and bounded waits")
