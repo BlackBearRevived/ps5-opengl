@@ -9,6 +9,7 @@ out="$root/build/regression-profiles"
 control="$out/synchronous-sdk"
 stage="$root/build/native-app/PPSA99005"
 lib=libps5_opengl_core33.a
+gates=(regressions framebuffers timers startup transfers)
 mkdir -p "$out"
 
 link_profile() {
@@ -26,7 +27,7 @@ link_profile() {
         fi
     done
     cp "$config" "$out/$profile-config.txt"
-    for gate in regressions framebuffers; do
+    for gate in "${gates[@]}"; do
         echo "Linking $profile $gate"
         PS5_OPENGL_PREFIX="$sdk" bash tools/build-native-test-app.sh "egl_public_gl46_$gate"
         grep -Fxq "egl_public_gl46_$gate.o" "$stage/selected-test.txt"
@@ -48,7 +49,7 @@ if cmp -s "$normal/lib/$lib" "$control/lib/$lib"; then
     echo "Deferred and synchronous archives are identical" >&2
     exit 1
 fi
-for gate in regressions framebuffers; do
+for gate in "${gates[@]}"; do
     if cmp -s "$out/deferred-$gate.sha256" "$out/synchronous-$gate.sha256"; then
         echo "Identical $gate executables across profiles" >&2
         exit 1
