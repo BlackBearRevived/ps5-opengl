@@ -22,7 +22,8 @@ case ${1:-} in
         demo_flags=(-DPS5_IMGUI_TV_DEMO -DPS5_IMGUI_PROFILE -DPS5_IMGUI_WINDOW_BENCHMARK
                     -DPS5_IMGUI_WINDOW_TARGET=${PS5_IMGUI_WINDOW_TARGET:-60}) ;;
     --benchmark) demo_flags=(-DPS5_IMGUI_TV_DEMO -DPS5_IMGUI_BENCHMARK
-                             -DPS5_IMGUI_BENCHMARK_CASE=${PS5_IMGUI_BENCHMARK_CASE:--1}) ;;
+                             -DPS5_IMGUI_BENCHMARK_CASE=${PS5_IMGUI_BENCHMARK_CASE:--1}
+                             -DPS5_IMGUI_BENCHMARK_GRID=${PS5_IMGUI_BENCHMARK_GRID:-0}) ;;
     --lifecycle) main_source="$root/examples/core33-imgui/lifecycle.cpp" ;;
     *) echo 'usage: test-imgui-host.sh [--tv-demo|--profile|--window-benchmark|--benchmark|--lifecycle]' >&2; exit 2 ;;
 esac
@@ -37,17 +38,31 @@ clang++-18 -std=c++11 -O2 -Wall -Wextra -Werror \
     "$imgui/imgui.cpp" "$imgui/imgui_draw.cpp" "$imgui/imgui_tables.cpp" \
     "$imgui/imgui_widgets.cpp" "$imgui/backends/imgui_impl_opengl3.cpp" \
     -l:libEGL.so.1 -l:libGL.so.1 -o "$root/build/imgui-host/check"
-EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 \
-    MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
-    "$root/build/imgui-host/check" | tee "$root/build/imgui-host/check.log"
+unset PS5_TEST_IMGUI_BAD_CLIP
+export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1
+export MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330
+"$root/build/imgui-host/check" | tee "$root/build/imgui-host/check.log"
 if [[ ${1:-} == --lifecycle ]]; then
     test "$(grep -cE '^\[ps5-imgui-lifecycle\] session=[012] PASS$' "$root/build/imgui-host/check.log")" = 3
     test "$(grep -cE '^\[ps5-imgui\] frame=.* PASS$' "$root/build/imgui-host/check.log")" = 18
     test "$(grep -cE '^\[ps5-imgui-lifecycle\] settle_after=[01] seconds=0$' "$root/build/imgui-host/check.log")" = 2
 fi
 if [[ ${1:-} == --benchmark ]]; then
+    grid=()
+    if [[ ${PS5_IMGUI_BENCHMARK_GRID:-0} != 0 ]]; then grid=(--grid "$PS5_IMGUI_BENCHMARK_GRID"); fi
     python3 "$root/tools/summarize-imgui-benchmark.py" "$root/build/imgui-host/check.log" --host \
-        --case "${PS5_IMGUI_BENCHMARK_CASE:--1}"
+        --case "${PS5_IMGUI_BENCHMARK_CASE:--1}" "${grid[@]}"
+    if [[ ${PS5_IMGUI_BENCHMARK_GRID:-0} != 0 ]]; then
+        log="$root/build/imgui-host/bad-clip.log"
+        if PS5_TEST_IMGUI_BAD_CLIP=1 "$root/build/imgui-host/check" > "$log"; then
+            echo "Corrupt grid clip escaped validation" >&2
+            exit 1
+        fi
+        y=102
+        if [[ $PS5_IMGUI_BENCHMARK_GRID == 512 ]]; then y=132; fi
+        grep -Fq "[ps5-imgui] FAIL grid pixel 313,$y " "$log"
+        grep -Fxq '[ps5-imgui] finished status=1' "$log"
+    fi
 fi
 if [[ ${1:-} == --window-benchmark ]]; then
     python3 "$root/tools/summarize-imgui-profile.py" "$root/build/imgui-host/check.log" \

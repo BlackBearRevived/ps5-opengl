@@ -13,7 +13,7 @@ from opengl_receipts import normalize_log_tags
 import re
 
 
-def summarize(text, host=False, case=-1, aggregate=False):
+def summarize(text, host=False, case=-1, aggregate=False, grid=0):
     def require(ok, message):
         if not ok:
             raise ValueError(message)
@@ -32,6 +32,9 @@ def summarize(text, host=False, case=-1, aggregate=False):
     require(not (aggregate and host), "queue summaries require native captures")
     begins, results, probes = records("begin"), records("result"), records("probe")
     require(case in range(-1, 12), "invalid selected case")
+    require(grid in (0, 256, 512) and (not grid or case == 1), "use 256 or 512 meters with case 1")
+    mode = {0: "offscreen-completed", 256: "grid-completed", 512: "grid-512-completed"}[grid]
+    probe_samples = "266243" if grid else "3"
     expected = list(enumerate((w, h, fps) for w, h in ((1920, 1080), (2560, 1440), (3840, 2160))
                              for fps in (30, 60, 90, 120)))
     if case >= 0:
@@ -44,14 +47,15 @@ def summarize(text, host=False, case=-1, aggregate=False):
     report = []
     for position, (begin, result, (i, (width, height, target))) in enumerate(zip(begins, results, expected)):
         require(begin == dict(case=str(i), width=str(width), height=str(height), target=str(target),
-                              mode="offscreen-completed"), "wrong matrix order or workload")
+                              mode=mode), "wrong matrix order or workload")
         require(set(result) == set(timings + ["case", "warmup", "frames", "seconds", "fps",
                                             "render_misses", "frame_misses", "driver_draws", "status"]), "unexpected fields")
         require(result["case"] == str(i) and result["status"] == "0", "failed/wrong case")
         count, warmup = int(result["frames"]), int(result["warmup"])
         require((warmup == 2 if host else 2 <= warmup <= 30) and 2 <= count <= 8192, "invalid sample count")
         driver_draws = int(result["driver_draws"])
-        require(driver_draws == 0 if host else 2 * count <= driver_draws <= 8 * count,
+        draws_ok = driver_draws == (grid + 3) * count if grid else 2 * count <= driver_draws <= 8 * count
+        require(driver_draws == 0 if host else draws_ok,
                 "missing/invalid retired driver draws")
         seconds, fps = float(result["seconds"]), float(result["fps"])
         require(math.isfinite(seconds) and math.isfinite(fps) and seconds > 0 and fps > 0,
@@ -70,7 +74,7 @@ def summarize(text, host=False, case=-1, aggregate=False):
                 "render time exceeds measured wall time")
         misses = {key: int(result[key]) for key in ("render_misses", "frame_misses")}
         require(all(0 <= v <= count for v in misses.values()), "invalid missed-budget count")
-        require(probes[position * 2:position * 2 + 2] == [dict(case=str(i), phase=phase, samples="3", status="0")
+        require(probes[position * 2:position * 2 + 2] == [dict(case=str(i), phase=phase, samples=probe_samples, status="0")
                                           for phase in ("warmup", "final")], "missing/failed pixels")
         report.append(dict(width=width, height=height, target_fps=target, frames=count, seconds=seconds,
                            achieved_fps=fps, target_met=fps >= target * 0.99,
@@ -114,7 +118,7 @@ def summarize(text, host=False, case=-1, aggregate=False):
                              for method in ("unregister=00000000", "unregister=80290009", "method=close")],
                 "preview lifecycle mismatch")
         require(re.findall(r"\[ps5-gpu-present\] frames=(\d+)", text) == [str(cases)], "preview flip coverage mismatch")
-    return dict(mode="host-reference" if host else "PS5", workload="imgui-offscreen-completed",
+    return dict(mode="host-reference" if host else "PS5", workload="imgui-" + mode,
                 display_fps_measured=False, deferred_batches=batches, cases=report, **profile)
 
 
@@ -126,5 +130,7 @@ if __name__ == "__main__":
                         help="require exactly this matrix case; default: all twelve")
     parser.add_argument("--queue-summary", action="store_true",
                         help="require profiled queue and descriptor totals instead of diagnostic batch lines")
+    parser.add_argument("--grid", type=int, choices=(256, 512), default=0,
+                        help="require the specified number of meters with case 1")
     args = parser.parse_args()
-    print(json.dumps(summarize(args.receipt.read_text(), args.host, args.case, args.queue_summary), indent=2))
+    print(json.dumps(summarize(args.receipt.read_text(), args.host, args.case, args.queue_summary, args.grid), indent=2))
