@@ -1414,6 +1414,13 @@ static struct runtime_pending_batch {
 static unsigned runtime_pending_head, runtime_pending_batches, runtime_pending_peak;
 static agc_api_t runtime_batch_api;
 static unsigned runtime_batch_count;
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+/* Include offscreen work and the first thirty frames, which are excluded
+ * from the rolling steady-state frame report. Queue mutex protected. */
+static struct {
+    uint64_t batches, entries, submissions, retired, blocking, wait_ns;
+} runtime_queue_profile;
+#endif
 static int runtime_batch_active, runtime_batch_faulted;
 static int runtime_batch_fixed_framebuffer;
 static int runtime_batch_append(const agc_api_t *, const struct runtime_batch_entry *);
@@ -1788,6 +1795,11 @@ int ps5_agc_gate2_batch_submit(void)
         result = 1;
     BATCH_SUBMIT_MARK(2);
     runtime_require_retirement(result == 0);
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+    ++runtime_queue_profile.batches;
+    runtime_queue_profile.entries += runtime_batch_count;
+    runtime_queue_profile.submissions += groups;
+#endif
 #if !defined(PS5_NATIVE_TITLE_RUNTIME) || defined(AGC_RUNTIME_DIAGNOSTICS)
     printf("[ps5-command-groups] draws=%u submissions=%u\n", runtime_batch_count, groups);
 #endif
@@ -1830,6 +1842,9 @@ int ps5_agc_gate2_batch_retire(int wait)
         return -1;
     if (!pending->count)
         return 1;
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+    const int64_t wait_start = wait ? os_time_get_nano() : 0;
+#endif
     do {
         complete = 1;
         for (unsigned i = 0; i < pending->attempted; ++i) {
@@ -1855,6 +1870,13 @@ int ps5_agc_gate2_batch_retire(int wait)
             runtime_require_retirement(0);
         return 0;
     }
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+    ++runtime_queue_profile.retired;
+    if (wait) {
+        ++runtime_queue_profile.blocking;
+        runtime_queue_profile.wait_ns += os_time_get_nano() - wait_start;
+    }
+#endif
 #if !defined(PS5_NATIVE_TITLE_RUNTIME) || defined(AGC_RUNTIME_DIAGNOSTICS)
     printf("[ps5-multidraw-batch] draws=%u attempted=%u waits=%u result=0\n",
            pending->count, pending->attempted, waits);
@@ -2279,6 +2301,17 @@ int ps5_agc_gate2_shutdown_present(void)
 #endif
 #ifdef PS5_DRAW_PROFILE
     runtime_profile_report(true);
+#endif
+#if defined(PS5_DRAW_PROFILE) && defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_MULTIDRAW_BATCH)
+    if (runtime_queue_profile.batches) {
+        printf("[ps5-queue-summary] batches=%" PRIu64 " entries=%" PRIu64
+               " submissions=%" PRIu64 " retired=%" PRIu64 " blocking=%" PRIu64
+               " wait_ns=%" PRIu64 "\n",
+               runtime_queue_profile.batches, runtime_queue_profile.entries,
+               runtime_queue_profile.submissions, runtime_queue_profile.retired,
+               runtime_queue_profile.blocking, runtime_queue_profile.wait_ns);
+        memset(&runtime_queue_profile, 0, sizeof(runtime_queue_profile));
+    }
 #endif
     if (runtime_video_registered) {
         int drain_rc = runtime_video_wait_idle();

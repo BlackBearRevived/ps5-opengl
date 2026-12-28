@@ -77,3 +77,26 @@ once and collect its complete application log. Run
 sample counts, timings, exit status and batch totals. The checker requires
 160,076 eligible draws with zero rejections for this workload. It rejects
 the historical baseline even though the pixel comparisons passed.
+
+## Separating map, decode and submission cost
+
+In a profiled native build, `[ps5-indirect-summary]` records the CPU cycles
+inside Gallium's indirect helper. The map total includes any synchronization
+needed to read the count or parameter buffer. Draw time covers the recursive
+draw callbacks, including empty records and any maps inside the draw.
+The remaining cycles cover decoding, loop and callback overhead, unmaps and
+count validation. These three parts sum to the total. Raw CPU cycles cannot
+be compared directly to the nanosecond frame samples.
+
+The shutdown `[ps5-queue-summary]` includes all deferred batches, including
+offscreen and warmup work. Entries count draws, dispatches and other ordered
+packets before combining. Submissions count actual GPU command lists after
+combining. Blocking counts retirements requested with a wait and `wait_ns`
+measures the CPU time polling their markers, including already-ready checks.
+It overlaps the CPU measurements above.
+
+Use `python3 tools/check-indirect.py --require-profile LOG` for the new
+capture format. The 892 lists include 16 zero-count controls. The checker
+requires 1,768 maps, 213,164 records, 160,076 eligible draws and matching
+submitted and retired batch counts. Historical captures without those
+additional counters can still be checked without the flag.

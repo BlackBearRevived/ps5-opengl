@@ -44,3 +44,22 @@ class IndirectReportTest(unittest.TestCase):
                       "[ps5-gallium] draw dropped status=-1 mode=4", example()):
             with self.assertRaises(ValueError):
                 report.check(extra + "\n" + example())
+
+    def test_lifetime_counters(self):
+        text = example() + (
+            "\n[ps5-indirect-summary] calls=892 records=213164 maps=1768 map_cycles=1 "
+            "decode_cycles=5 draw_cycles=90 total_cycles=96\n"
+            "[ps5-queue-summary] batches=500 entries=160076 submissions=4200 retired=500 "
+            "blocking=234 wait_ns=9102\n"
+            "[ps5-descriptor-reuse] hits=93999 misses=1921 retained=768\n")
+        rows = report.check(text)
+        self.assertEqual(report.profile(text, rows)["queue"]["retired"], 500)
+        for old, new in (("892", "891"), ("213164", "213165"), ("1768", "1784"),
+                         ("total_cycles=96", "total_cycles=97"), ("wait_ns=9102", "wait_ns=-1"),
+                         ("retired=500", "retired=499"), ("submissions=4200", "submissions=2"),
+                         ("retained=768", "retained=769"), ("maps=1768", "maps=1768 maps=1")):
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                report.profile(text.replace(old, new, 1), rows)
+        for broken in (example(), text + text):
+            with self.assertRaises(ValueError):
+                report.profile(broken, rows)
