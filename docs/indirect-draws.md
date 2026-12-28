@@ -77,3 +77,43 @@ once and collect its complete application log. Run
 sample counts, timings, exit status and batch totals. The checker requires
 160,076 eligible draws with zero rejections for this workload. It rejects
 the historical baseline even though the pixel comparisons passed.
+
+## Separating map, decode and submission cost
+
+In a profiled native build, `[ps5-indirect-summary]` records the CPU cycles
+inside Gallium's indirect helper. The map total includes any synchronization
+needed to read the count or parameter buffer. Draw time covers the recursive
+draw callbacks, including empty records and any maps inside the draw.
+The remaining cycles cover decoding, loop and callback overhead, unmaps and
+count validation. These three parts sum to the total. Raw CPU cycles cannot
+be compared directly to the nanosecond frame samples.
+
+When the descriptor cache runs dry, the deferred draw path polls the
+oldest batch at most once per eight draws, only for the owning context.
+A nonblocking poll checks the newest submitted marker first. A pending
+marker ends the probe immediately. Every submitted marker must match
+before any resource can be recycled. Blocking waits and per-draw GPU
+diagnostics keep their original order.
+
+The shutdown `[ps5-queue-summary]` includes all deferred batches, including
+offscreen and warmup work. Entries count draws, dispatches and other ordered
+packets before combining. Submissions count actual GPU command lists after
+combining. Blocking counts retirements requested with a wait and `wait_ns`
+measures the CPU time polling their markers, including already-ready checks.
+It overlaps the CPU measurements above.
+
+Use `python3 tools/check-indirect.py --require-profile LOG` for the new
+capture format. The 892 lists include 16 zero-count controls. The checker
+requires 1,768 maps, 213,164 records, 160,076 eligible draws and matching
+submitted and retired batch counts. Historical captures without those
+additional counters can still be checked without the flag.
+
+The draw-heavy control uses the ImGui benchmark built with
+`PS5_IMGUI_BENCHMARK_CASE=1` for a 1920×1080 offscreen workload paced at
+60 FPS. Audit each 30-second capture with
+`python3 tools/summarize-imgui-benchmark.py APP_LOG --case 1 --queue-summary`.
+This mode requires the release profile's queue, eligibility and descriptor
+totals. The default mode still checks individual diagnostic batch records.
+Both check the preview lifecycle, warmup and final pixels, completed driver
+draws, frame and render timings, and cleanup. Preview frames are excluded
+from offscreen throughput.

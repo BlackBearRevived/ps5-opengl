@@ -138,6 +138,17 @@ static void ps5_draw_batch_retire_locked(bool wait);
 static uint64_t ps5_draw_batch_fence_submit(void);
 static bool ps5_draw_batch_fence_finish(uint64_t sequence, uint64_t timeout);
 struct ps5_query;
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_GPU_TIMER_FREQUENCY_HZ)
+_Static_assert(PS5_GPU_TIMER_FREQUENCY_HZ > 0 && PS5_GPU_TIMER_FREQUENCY_HZ <= UINT32_MAX,
+               "GPU timer frequency must be a positive 32-bit integer in Hz");
+#define PS5_GPU_TIMER_QUERIES 1
+struct ps5_context;
+int ps5_agc_gate2_batch_retire_timestamp(int wait, uint64_t *timestamp);
+int ps5_agc_gate2_batch_timestamp(void);
+uint64_t ps5_agc_gate2_timestamp_now(void);
+static void ps5_detach_timer(struct ps5_query *);
+static bool ps5_queue_timestamp(struct ps5_context *, struct ps5_query *, uint64_t *);
+#endif
 static void ps5_draw_batch_drain_query(struct ps5_query *query);
 static bool ps5_draw_batch_query_ready(const struct ps5_query *query, bool wait);
 static void ps5_draw_batch_drain_buffer(struct pipe_resource *resource);
@@ -271,6 +282,45 @@ static void ps5_prepare_scope_end(struct ps5_prepare_scope *scope)
 }
 #endif
 
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+/* util_draw_indirect calls back into this context for maps and draws.
+ * Split out only its immediate children. Nested maps belong to the draw
+ * and counting them again would underflow the decoder's residual time. */
+struct ps5_indirect_profile {
+   uint64_t calls, maps, records, map_cycles, draw_cycles, total_cycles;
+   bool active, nested;
+};
+
+struct ps5_indirect_scope {
+   struct ps5_indirect_profile *profile;
+   uint64_t *cycles;
+   uint64_t start;
+};
+
+static inline struct ps5_indirect_scope
+ps5_indirect_enter(struct ps5_indirect_profile *profile, bool draw)
+{
+   if (!profile || !profile->active || profile->nested)
+      return (struct ps5_indirect_scope){0};
+   profile->nested = true;
+   if (draw)
+      ++profile->records;
+   else
+      ++profile->maps;
+   return (struct ps5_indirect_scope){profile,
+      draw ? &profile->draw_cycles : &profile->map_cycles, ps5_prepare_clock()};
+}
+
+static inline void
+ps5_indirect_leave(struct ps5_indirect_scope *scope)
+{
+   if (scope->profile) {
+      *scope->cycles += ps5_prepare_clock() - scope->start;
+      scope->profile->nested = false;
+   }
+}
+#endif
+
 static uint64_t ps5_texture_publication_epoch = 1;
 
 static void
@@ -380,6 +430,9 @@ struct ps5_context {
    bool deferred_blitter_draw;
    int last_draw_status;
    unsigned draw_calls;
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+   struct ps5_indirect_profile indirect_profile;
+#endif
    bool reported_large_color_fallback;
    bool legacy_primitive_conversion;
    unsigned legacy_first_index;
@@ -499,6 +552,8 @@ struct ps5_context {
    uint64_t batch_reject[7];
 #ifdef PS5_DRAW_PROFILE
    uint64_t batch_checks;
+   uint64_t geometry_reuse, geometry_compiles, geometry_compile_ns;
+   uint64_t tessellation_reuse, tessellation_compiles, tessellation_compile_ns;
    struct {
       unsigned key[16];
       uint64_t count;
@@ -627,6 +682,7 @@ struct ps5_query {
    uint64_t start;
    uint64_t end;
    uint64_t value;
+   uint64_t sequence;
    struct pipe_resource *buffer;
    bool active;
    bool ready;
@@ -6964,6 +7020,8 @@ ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
                  struct pipe_transfer **out_transfer)
 {
 #if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+   struct ps5_indirect_scope mapping __attribute__((cleanup(ps5_indirect_leave))) =
+      ps5_indirect_enter(context ? &((struct ps5_context *)context)->indirect_profile : NULL, false);
    ps5_map_caller_record((uintptr_t)__builtin_return_address(0), usage,
                          base ? base->target : UINT_MAX);
    struct ps5_prepare_scope scope __attribute__((cleanup(ps5_prepare_scope_end))) =
@@ -8810,13 +8868,35 @@ ps5_fence_finish(struct pipe_screen *screen, struct pipe_context *context,
 #endif
 }
 
+#ifdef PS5_GPU_TIMER_QUERIES
+static uint64_t
+ps5_scale_ticks(uint64_t ticks, uint32_t hz)
+{
+   /* Split first so long uptimes cannot overflow the fractional term.
+    * Whole nanoseconds wrap modulo 2^64 as required by the result type. */
+   const uint64_t ns = UINT64_C(1000000000);
+   return (ticks / hz) * ns + ((ticks % hz) * ns) / hz;
+}
+
+static uint64_t
+ps5_ticks_to_ns(uint64_t ticks)
+{
+   return ps5_scale_ticks(ticks, PS5_GPU_TIMER_FREQUENCY_HZ);
+}
+#endif
+
 static uint64_t
 ps5_get_timestamp(struct pipe_screen *screen)
 {
    /* GPU completion does not modify CPU texture storage. */
    ps5_screen_submit_lock(screen);
+#ifdef PS5_GPU_TIMER_QUERIES
+   const uint64_t timestamp = ps5_ticks_to_ns(ps5_agc_gate2_timestamp_now());
+#else
+   const uint64_t timestamp = os_time_get_nano();
+#endif
    ps5_screen_submit_unlock(screen);
-   return os_time_get_nano();
+   return timestamp;
 }
 
 static struct pipe_query *
@@ -8948,14 +9028,20 @@ ps5_begin_query(struct pipe_context *base, struct pipe_query *pipe_query)
       context->active_occlusion_query = query;
       return true;
    }
-   if (query->type != PIPE_QUERY_TIME_ELAPSED)
+   if (query->type != PIPE_QUERY_TIME_ELAPSED &&
+       query->type != PIPE_QUERY_TIMESTAMP_DISJOINT)
       return false;
+   query->ready = false;
+#ifdef PS5_GPU_TIMER_QUERIES
+   if (!ps5_queue_timestamp(context, query, &query->start))
+      return false;
+#else
    ps5_screen_submit_lock(base->screen);
    ps5_screen_submit_unlock(base->screen);
    query->start = os_time_get_nano();
+#endif
    query->end = 0;
    query->active = true;
-   query->ready = false;
    return true;
 }
 
@@ -8999,15 +9085,33 @@ ps5_end_query(struct pipe_context *base, struct pipe_query *pipe_query)
       query->ready = true;
       return true;
    }
-   if (query->type == PIPE_QUERY_TIME_ELAPSED) {
+   if (query->type == PIPE_QUERY_TIME_ELAPSED ||
+       query->type == PIPE_QUERY_TIMESTAMP_DISJOINT) {
       if (!query->active)
          return false;
    } else if (query->active) {
       return false;
    }
+#ifdef PS5_GPU_TIMER_QUERIES
+   if (query->type == PIPE_QUERY_GPU_FINISHED) {
+      query->sequence = ps5_draw_batch_fence_submit();
+   } else {
+      if (query->type == PIPE_QUERY_TIMESTAMP) {
+         ps5_detach_timer(query);
+         query->ready = false;
+      }
+      if (!ps5_queue_timestamp(context, query, &query->end)) {
+         /* A failed end cannot leave the start attached on reuse. */
+         ps5_detach_timer(query);
+         query->active = false;
+         return false;
+      }
+   }
+#else
    ps5_screen_submit_lock(base->screen);
    ps5_screen_submit_unlock(base->screen);
    query->end = os_time_get_nano();
+#endif
    query->active = false;
    query->ready = true;
    return true;
@@ -9026,8 +9130,14 @@ ps5_get_query_result(struct pipe_context *base,
        !ps5_draw_batch_query_ready(query, wait))
       return false;
    if (query->type == PIPE_QUERY_TIMESTAMP_DISJOINT) {
+#ifdef PS5_GPU_TIMER_QUERIES
+      result->timestamp_disjoint.frequency = PS5_GPU_TIMER_FREQUENCY_HZ;
+#else
       result->timestamp_disjoint.frequency = UINT64_C(1000000000);
-      result->timestamp_disjoint.disjoint = false;
+#endif
+      /* No independent clock-reset signal. Detect backwards progress,
+       * allowing a natural wrap for intervals shorter than half a cycle. */
+      result->timestamp_disjoint.disjoint = query->end - query->start > INT64_MAX;
    } else if (query->type == PIPE_QUERY_GPU_FINISHED) {
       result->b = true;
    } else if (query->type == PIPE_QUERY_OCCLUSION_PREDICATE ||
@@ -9043,6 +9153,10 @@ ps5_get_query_result(struct pipe_context *base,
       result->b = query->value != 0;
    } else {
       result->u64 = query->end - query->start;
+#ifdef PS5_GPU_TIMER_QUERIES
+      /* Subtract in the raw clock domain, including one counter wrap. */
+      result->u64 = ps5_ticks_to_ns(result->u64);
+#endif
    }
    return true;
 }
@@ -11784,6 +11898,9 @@ struct ps5_deferred_slot {
 
 struct ps5_deferred_batch {
    struct ps5_context *owner;
+#ifdef PS5_GPU_TIMER_QUERIES
+   uint64_t *timestamp;
+#endif
    uint64_t sequence;
    unsigned count;
    struct ps5_batch_flush_cache flush_cache;
@@ -11868,9 +11985,14 @@ ps5_draw_batch_retire_one_locked(bool wait)
 {
    if (!ps5_inflight_count)
       return false;
+#ifdef PS5_GPU_TIMER_QUERIES
+   int status = ps5_agc_gate2_batch_retire_timestamp(
+      wait, ps5_inflight[ps5_inflight_head].timestamp);
+#else
    int status = ps5_agc_gate2_batch_retire
       ? ps5_agc_gate2_batch_retire(wait)
       : -1;
+#endif
    if (!status)
       return false;
    if (status < 0) {
@@ -11976,29 +12098,45 @@ ps5_memory_overlaps(const void *a, size_t a_size, const void *b, size_t b_size)
    return first <= second ? second - first < a_size : first - second < b_size;
 }
 
-static void
-ps5_draw_batch_drain_query(struct ps5_query *query)
+#ifdef PS5_GPU_TIMER_QUERIES
+/* Append at most one timer packet, always at the end. Full draw batches
+ * have already been submitted. A timer-only batch has no Gallium slots. */
+static bool
+ps5_queue_timestamp(struct ps5_context *context, struct ps5_query *query,
+                    uint64_t *destination)
 {
+   bool queued = false;
    simple_mtx_lock(&ps5_deferred_mutex);
-   const struct ps5_deferred_batch *batches[PS5_INFLIGHT_BATCH_CAPACITY + 1] = {&ps5_deferred};
-   for (unsigned i = 0; i < ps5_inflight_count; ++i)
-      batches[i + 1] = &ps5_inflight[(ps5_inflight_head + i) % PS5_INFLIGHT_BATCH_CAPACITY];
-   bool pending = false;
-   for (unsigned i = 0; i <= ps5_inflight_count; ++i)
-      for (unsigned slot = 0; slot < batches[i]->count; ++slot)
-         pending |= batches[i]->slots[slot].occlusion_query == query;
-   if (pending) {
+   if (ps5_deferred.owner && ps5_deferred.owner != context)
       ps5_draw_batch_flush_locked();
-      ps5_draw_batch_retire_locked(true);
+   if (!ps5_deferred.owner && ps5_agc_gate2_batch_begin())
+      goto out;
+   if (ps5_agc_gate2_batch_timestamp()) {
+      /* Close a newly opened empty batch. Preserve preceding draws. */
+      if (!ps5_deferred.owner && ps5_agc_gate2_batch_submit())
+         _Exit(EXIT_FAILURE);
+      goto out;
    }
+   ps5_deferred.owner = context;
+   ps5_deferred.timestamp = destination;
+   ps5_draw_batch_flush_locked();
+   query->sequence = ps5_submitted_sequence;
+   queued = true;
+out:
    simple_mtx_unlock(&ps5_deferred_mutex);
+   return queued;
 }
+#endif
 
 /* Complete only the batches contributing to this query. Availability probes
  * neither wait for retirement nor force submission when the FIFO is full. */
 static bool
 ps5_draw_batch_query_ready(const struct ps5_query *query, bool wait)
 {
+#ifdef PS5_GPU_TIMER_QUERIES
+   if (query->sequence)
+      return ps5_draw_batch_fence_finish(query->sequence, wait ? UINT64_MAX : 0);
+#endif
    simple_mtx_lock(&ps5_deferred_mutex);
    bool queued = false;
    for (unsigned slot = 0; slot < ps5_deferred.count; ++slot)
@@ -12023,6 +12161,37 @@ ps5_draw_batch_query_ready(const struct ps5_query *query, bool wait)
    bool ready = ps5_completed_sequence >= sequence;
    simple_mtx_unlock(&ps5_deferred_mutex);
    return ready;
+}
+
+#ifdef PS5_GPU_TIMER_QUERIES
+static void
+ps5_detach_timer(struct ps5_query *query)
+{
+   if (!query->sequence)
+      return;
+   /* The GPU only writes its own command pages. Drop both host copies
+    * on deletion or reuse without waiting or touching a younger batch. */
+   simple_mtx_lock(&ps5_deferred_mutex);
+   for (unsigned i = 0; i < ps5_inflight_count; ++i) {
+      struct ps5_deferred_batch *batch =
+         &ps5_inflight[(ps5_inflight_head + i) % PS5_INFLIGHT_BATCH_CAPACITY];
+      if (batch->timestamp == &query->start || batch->timestamp == &query->end)
+         batch->timestamp = NULL;
+   }
+   query->sequence = 0;
+   simple_mtx_unlock(&ps5_deferred_mutex);
+}
+#endif
+
+static void
+ps5_draw_batch_drain_query(struct ps5_query *query)
+{
+#ifdef PS5_GPU_TIMER_QUERIES
+   ps5_detach_timer(query);
+#endif
+   /* Occlusion slots still hold a reference to the query object itself. */
+   if (query->buffer)
+      ps5_draw_batch_query_ready(query, true);
 }
 
 static bool
@@ -12135,6 +12304,21 @@ ps5_draw_batch_drain_buffer(struct pipe_resource *base)
    simple_mtx_unlock(&ps5_deferred_mutex);
 }
 
+#ifdef PS5_NATIVE_TITLE_RUNTIME
+/* One completed draw batch can refill all three descriptor classes. A
+ * miss storm can otherwise last until the next 256-draw submission, even
+ * if the preceding work finished shortly after its first completion poll.
+ * Never wait or submit here, and leave unrelated contexts alone. */
+static void
+ps5_refill_descriptors_locked(struct ps5_context *context)
+{
+   if (!context->descriptor_cache_count[0] && ps5_inflight_count &&
+       ps5_inflight[ps5_inflight_head].owner == context &&
+       ps5_deferred.count && !(ps5_deferred.count % 8))
+      ps5_draw_batch_retire_one_locked(false);
+}
+#endif
+
 static bool
 ps5_try_deferred_draw(struct pipe_context *base,
                       const struct pipe_draw_info *info, unsigned drawid_offset,
@@ -12171,6 +12355,9 @@ ps5_try_deferred_draw(struct pipe_context *base,
       handled = true;
       goto out;
    }
+#ifdef PS5_NATIVE_TITLE_RUNTIME
+   ps5_refill_descriptors_locked(context);
+#endif
    if (!ps5_batch_copy_descriptors(base, saved, storage)) {
       ps5_draw_batch_flush_locked();
       goto out; /* Allocation failure falls back only before this draw stages. */
@@ -12817,6 +13004,10 @@ ps5_draw_vbo(struct pipe_context *base, const struct pipe_draw_info *info,
    struct pipe_draw_start_count_bias uploaded_draw;
    unsigned uploaded_offset;
 
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+   struct ps5_indirect_scope decoded __attribute__((cleanup(ps5_indirect_leave))) =
+      ps5_indirect_enter(&context->indirect_profile, true);
+#endif
    if (ps5_empty_draw(info, indirect, draws, num_draws)) {
       context->last_draw_status = 0;
       return;
@@ -12892,7 +13083,23 @@ ps5_draw_vbo(struct pipe_context *base, const struct pipe_draw_info *info,
          ps5_draw_vbo(base, info, drawid_offset, NULL, &draw, 1);
          return;
       }
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+      struct ps5_indirect_profile *p = &context->indirect_profile;
+      const bool outer = !p->active;
+      uint64_t start = 0;
+      if (outer) {
+         p->active = true;
+         ++p->calls;
+         start = ps5_prepare_clock();
+      }
+#endif
       util_draw_indirect(base, info, drawid_offset, indirect);
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+      if (outer) {
+         p->total_cycles += ps5_prepare_clock() - start;
+         p->active = false;
+      }
+#endif
       return;
    }
 
@@ -14831,18 +15038,19 @@ ps5_select_shader_variant(struct ps5_shader *shader, uint32_t address32_hi,
    result = ps5_compile_cached_nir(package_nir, &options, &variant->output);
    ralloc_free(carrier);
    ralloc_free(variant_nir);
-   printf("[ps5-gallium] compile-shader stage=%u primitive=%u provoking-last=%u smooth=%u variant-attrs=%u result=%d bytes=%zu hash=%08x user-sgprs=%u scratch=%u/%u table=%u\n",
-          shader->stage, primitive_type, provoking_vtx_last,
-          poly_line_smooth, layout->count,
-          result,
-          variant->output.machine_code_size,
-          ps5_hash32(variant->output.machine_code,
-                     variant->output.machine_code_size),
-          variant->output.metadata.user_sgpr_count,
-          variant->output.metadata.scratch_bytes_per_wave,
-          variant->output.metadata.scratch_size_per_thread,
-          variant->output.metadata.scratch_buffer_table_user_data_dword);
-   if (variant->output.metadata.input_semantic_count)
+   if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+      printf("[ps5-gallium] compile-shader stage=%u primitive=%u provoking-last=%u smooth=%u variant-attrs=%u result=%d bytes=%zu hash=%08x user-sgprs=%u scratch=%u/%u table=%u\n",
+             shader->stage, primitive_type, provoking_vtx_last,
+             poly_line_smooth, layout->count,
+             result,
+             variant->output.machine_code_size,
+             ps5_hash32(variant->output.machine_code,
+                        variant->output.machine_code_size),
+             variant->output.metadata.user_sgpr_count,
+             variant->output.metadata.scratch_bytes_per_wave,
+             variant->output.metadata.scratch_size_per_thread,
+             variant->output.metadata.scratch_buffer_table_user_data_dword);
+   if (variant->output.metadata.input_semantic_count && SHADER_VERBOSE())
       printf("[ps5-gallium] input-semantics count=%u first=%08x\n",
              variant->output.metadata.input_semantic_count,
              variant->output.metadata.input_semantics[0]);
@@ -14867,16 +15075,17 @@ ps5_select_shader_variant(struct ps5_shader *shader, uint32_t address32_hi,
       result = ps5_compile_cached_nir(streamout_nir, &options,
                                 &variant->streamout_output);
       ralloc_free(streamout_nir);
-      printf("[ps5-gallium] compile-streamout result=%d bytes=%zu hash=%08x user-sgprs=%u mask=%x instance-base=%u/%u\n",
-             result, variant->streamout_output.machine_code_size,
-             ps5_hash32(variant->streamout_output.machine_code,
-                        variant->streamout_output.machine_code_size),
-             variant->streamout_output.metadata.user_sgpr_count,
-             variant->streamout_output.metadata
-                .streamout_enabled_stream_buffers_mask,
-             variant->streamout_output.metadata.start_instance_valid,
-             variant->streamout_output.metadata
-                .start_instance_user_data_dword);
+      if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+         printf("[ps5-gallium] compile-streamout result=%d bytes=%zu hash=%08x user-sgprs=%u mask=%x instance-base=%u/%u\n",
+                result, variant->streamout_output.machine_code_size,
+                ps5_hash32(variant->streamout_output.machine_code,
+                           variant->streamout_output.machine_code_size),
+                variant->streamout_output.metadata.user_sgpr_count,
+                variant->streamout_output.metadata
+                   .streamout_enabled_stream_buffers_mask,
+                variant->streamout_output.metadata.start_instance_valid,
+                variant->streamout_output.metadata
+                   .start_instance_user_data_dword);
       if (result != PSBC_RESULT_OK ||
           !ps5_stream_output_metadata_matches(
              &shader->stream_output,
@@ -15013,8 +15222,12 @@ ps5_select_tessellation_pipeline(struct ps5_context *context,
        context->tessellation_streamout == streamout &&
        context->tessellation_patch_vertices == context->patch_vertices &&
        context->tessellation_layout &&
-       !memcmp(context->tessellation_layout, layout, sizeof(*layout)))
+       !memcmp(context->tessellation_layout, layout, sizeof(*layout))) {
+#ifdef PS5_DRAW_PROFILE
+      ++context->tessellation_reuse;
+#endif
       return true;
+   }
 
    /* Separable programs may all declare XFB; only the last stage captures. */
    for (unsigned stage = 0; stage <= final_stage; ++stage) {
@@ -15049,9 +15262,14 @@ ps5_select_tessellation_pipeline(struct ps5_context *context,
       }
    }
 
+   SHADER_START(link_begin);
    result = psbc_compile_nir_tessellation_pipeline(
       inputs[0], inputs[1], inputs[2], inputs[3],
       &options, &output);
+#ifdef PS5_DRAW_PROFILE
+   ++context->tessellation_compiles;
+   context->tessellation_compile_ns += os_time_get_nano() - link_begin;
+#endif
 #ifndef PS5_RUNTIME_QUIET
    if (result == PSBC_RESULT_INVALID_ARGUMENT) {
       for (unsigned stage = 0; stage < 4; ++stage)
@@ -15063,9 +15281,10 @@ ps5_select_tessellation_pipeline(struct ps5_context *context,
 #endif
    for (unsigned stage = 0; stage < 4; ++stage)
       ralloc_free(carriers[stage]);
-   printf("[ps5-gallium] compile-tessellation result=%d hs=%zu final=%zu gs=%u patches=%u\n",
-          result, output.hs.machine_code_size, output.tes.machine_code_size,
-          context->gs != NULL, output.runtime.num_patches);
+   if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+      printf("[ps5-gallium] compile-tessellation result=%d hs=%zu final=%zu gs=%u patches=%u\n",
+             result, output.hs.machine_code_size, output.tes.machine_code_size,
+             context->gs != NULL, output.runtime.num_patches);
    if (context->gs && result == PSBC_RESULT_OK &&
        !ps5_geometry_ring_itemsize(&output.tes.metadata, &ring_itemsize))
       result = PSBC_RESULT_INTERNAL_ERROR;
@@ -15170,8 +15389,12 @@ ps5_select_geometry_pipeline(struct ps5_context *context,
        context->geometry_gs == context->gs && context->geometry_layout &&
        context->geometry_primitive_type == primitive_type &&
        context->geometry_provoking_vtx_last == provoking_vtx_last &&
-       !memcmp(context->geometry_layout, layout, sizeof(*layout)))
+       !memcmp(context->geometry_layout, layout, sizeof(*layout))) {
+#ifdef PS5_DRAW_PROFILE
+      ++context->geometry_reuse;
+#endif
       return true;
+   }
    if (!ps5_shader_compile_options(context->vs, address32_hi, layout,
                                    primitive_type,
                                    provoking_vtx_last, &options)) {
@@ -15334,18 +15557,23 @@ ps5_select_geometry_pipeline(struct ps5_context *context,
    result = psbc_compile_nir_geometry_pipeline(
       context->vs->nir, package_nir, &options, &output);
    const uint64_t compile_ns = os_time_get_nano() - compile_start;
+#ifdef PS5_DRAW_PROFILE
+   ++context->geometry_compiles;
+   context->geometry_compile_ns += compile_ns;
+#endif
    ralloc_free(carrier_nir);
-   printf("[ps5-gallium] compile-geometry result=%d bytes=%zu hash=%08x user-sgprs=%u textures=%u/%u/%u ubos=%u/%u descriptors=%u set0=%u/%u address32=%08x compile_ns=%llu\n",
-          result, output.machine_code_size,
-          ps5_hash32(output.machine_code, output.machine_code_size),
-          output.metadata.user_sgpr_count,
-          context->vs->nir->info.num_textures,
-          context->gs->nir->info.num_textures, merged_textures,
-          vertex_ubos, geometry_ubos,
-          output.metadata.descriptor_binding_count,
-          output.metadata.descriptor_set0_valid,
-          output.metadata.descriptor_set0_user_data_dword,
-          output.metadata.address32_hi, (unsigned long long)compile_ns);
+   if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+      printf("[ps5-gallium] compile-geometry result=%d bytes=%zu hash=%08x user-sgprs=%u textures=%u/%u/%u ubos=%u/%u descriptors=%u set0=%u/%u address32=%08x compile_ns=%llu\n",
+             result, output.machine_code_size,
+             ps5_hash32(output.machine_code, output.machine_code_size),
+             output.metadata.user_sgpr_count,
+             context->vs->nir->info.num_textures,
+             context->gs->nir->info.num_textures, merged_textures,
+             vertex_ubos, geometry_ubos,
+             output.metadata.descriptor_binding_count,
+             output.metadata.descriptor_set0_valid,
+             output.metadata.descriptor_set0_user_data_dword,
+             output.metadata.address32_hi, (unsigned long long)compile_ns);
    if (result != PSBC_RESULT_OK ||
        !ps5_geometry_ring_itemsize(&output.metadata, &ring_itemsize) ||
        ps5_agc_package_build(&output, ring_itemsize, &package,
@@ -15357,15 +15585,21 @@ ps5_select_geometry_pipeline(struct ps5_context *context,
    }
    if (context->gs->stream_output.num_outputs) {
       options.ps5_global_streamout = true;
+      SHADER_START(streamout_begin);
       result = psbc_compile_nir_geometry_pipeline(
          context->vs->nir, geometry_nir, &options, &streamout_output);
-      printf("[ps5-gallium] compile-geometry-streamout result=%d bytes=%zu hash=%08x user-sgprs=%u mask=%x\n",
-             result, streamout_output.machine_code_size,
-             ps5_hash32(streamout_output.machine_code,
-                        streamout_output.machine_code_size),
-             streamout_output.metadata.user_sgpr_count,
-             streamout_output.metadata
-                .streamout_enabled_stream_buffers_mask);
+#ifdef PS5_DRAW_PROFILE
+      ++context->geometry_compiles;
+      context->geometry_compile_ns += os_time_get_nano() - streamout_begin;
+#endif
+      if (result != PSBC_RESULT_OK || SHADER_VERBOSE())
+         printf("[ps5-gallium] compile-geometry-streamout result=%d bytes=%zu hash=%08x user-sgprs=%u mask=%x\n",
+                result, streamout_output.machine_code_size,
+                ps5_hash32(streamout_output.machine_code,
+                           streamout_output.machine_code_size),
+                streamout_output.metadata.user_sgpr_count,
+                streamout_output.metadata
+                   .streamout_enabled_stream_buffers_mask);
       if (result != PSBC_RESULT_OK ||
           !ps5_stream_output_metadata_matches(
              &context->gs->stream_output, &streamout_output.metadata) ||
@@ -15759,8 +15993,8 @@ ps5_create_compute_state(struct pipe_context *base,
              sizeof(texture_binding_size));
       uint8_t *package = NULL;
       size_t package_size = 0;
-      const PsbcResult compile_result = psbc_compile_nir(nir, &options,
-                                                        &shader->output);
+      const PsbcResult compile_result = ps5_compile_cached_nir(nir, &options,
+                                                             &shader->output);
       const int package_result = compile_result == PSBC_RESULT_OK ?
          ps5_agc_package_build(&shader->output, 0, &package, &package_size) : -1;
       if (compile_result != PSBC_RESULT_OK || package_result) {
@@ -15770,14 +16004,15 @@ ps5_create_compute_state(struct pipe_context *base,
          free(shader);
          shader = NULL;
       } else {
-         printf("[ps5-gallium] compute compiled ubos=%u ssbos=%u images=%u textures=%x code=%zu user-sgprs=%u descriptors=%u grid=%u private=%u scratch=%u\n",
-                shader->ubos, shader->ssbos, shader->images, shader->textures,
-                shader->output.machine_code_size,
-                shader->output.metadata.user_sgpr_count,
-                shader->output.metadata.descriptor_set0_user_data_dword,
-                shader->output.metadata.compute_grid_size_user_data_dword,
-                shader->output.metadata.compute_private_stride,
-                shader->output.metadata.scratch_bytes_per_wave);
+         if (SHADER_VERBOSE())
+            printf("[ps5-gallium] compute compiled ubos=%u ssbos=%u images=%u textures=%x code=%zu user-sgprs=%u descriptors=%u grid=%u private=%u scratch=%u\n",
+                   shader->ubos, shader->ssbos, shader->images, shader->textures,
+                   shader->output.machine_code_size,
+                   shader->output.metadata.user_sgpr_count,
+                   shader->output.metadata.descriptor_set0_user_data_dword,
+                   shader->output.metadata.compute_grid_size_user_data_dword,
+                   shader->output.metadata.compute_private_stride,
+                   shader->output.metadata.scratch_bytes_per_wave);
       }
       free(package);
    }
@@ -17613,8 +17848,24 @@ static void
 ps5_context_profile_report(struct ps5_context *context)
 {
 #ifdef PS5_DRAW_PROFILE
+   ps5_shader_profile_report();
+   printf("[ps5-linked-summary] scope=context geometry_reuse=%" PRIu64
+          " geometry_compiles=%" PRIu64 " geometry_compile_ns=%" PRIu64
+          " tessellation_reuse=%" PRIu64 " tessellation_compiles=%" PRIu64
+          " tessellation_compile_ns=%" PRIu64 "\n",
+          context->geometry_reuse, context->geometry_compiles, context->geometry_compile_ns,
+          context->tessellation_reuse, context->tessellation_compiles,
+          context->tessellation_compile_ns);
 #ifdef PS5_NATIVE_TITLE_RUNTIME
    ps5_prepare_report();
+   const struct ps5_indirect_profile *p = &context->indirect_profile;
+   if (p->calls && !p->active)
+      printf("[ps5-indirect-summary] calls=%" PRIu64 " records=%" PRIu64 " maps=%" PRIu64
+             " map_cycles=%" PRIu64 " decode_cycles=%" PRIu64 " draw_cycles=%" PRIu64
+             " total_cycles=%" PRIu64 "\n",
+             p->calls, p->records, p->maps, p->map_cycles,
+             p->total_cycles - p->map_cycles - p->draw_cycles,
+             p->draw_cycles, p->total_cycles);
    ps5_transfer_report();
 #endif
    printf("[ps5-cpu-flush-summary] calls=%" PRIu64 " bytes=%" PRIu64 "\n",

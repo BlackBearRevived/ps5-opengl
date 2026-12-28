@@ -231,7 +231,12 @@ static int submit(void *p) {
     return 0;
 }
 static int suspend_point(void) { ++suspends; return fail_suspend; }
-static void flush_gpu_data(const void *p, size_t n) { assert(p && n == 8); }
+static unsigned marker_reads;
+static const void *first_marker;
+static void flush_gpu_data(const void *p, size_t n) {
+    assert(p && n == 8);
+    if (!marker_reads++) first_marker = p;
+}
 static int sceKernelUsleep(uint32_t us) {
     assert(us == 1000 && !unmaps && !releases);
     if (++sleeps >= delay)
@@ -278,7 +283,7 @@ static void queue(unsigned n) {
     assert(ps5_agc_gate2_batch_begin() != 0);
     for (unsigned i = 0; i < n; ++i) {
         agc_submit_description_t d = {memory[i], 1, 0, {0}};
-        const struct runtime_batch_entry entry={d,memory[i],i*64,64,&markers[i],101+i,0,0,0};
+        const struct runtime_batch_entry entry={d,memory[i],i*64,64,&markers[i],101+i,0,0,0,NULL};
         assert(runtime_batch_queue(&api, &entry) == 0);
     }
     assert(!submits && !unmaps && !releases); /* Staging is not execution. */
@@ -295,9 +300,26 @@ int main(void) {
     reset(); queue(PS5_MULTIDRAW_BATCH_CAPACITY);
     const agc_api_t api = {submit, suspend_point};
     agc_submit_description_t d = {memory[0], 1, 0, {0}};
-    const struct runtime_batch_entry entry={d,memory[0],0,64,&markers[0],101,0,0,0};
+    const struct runtime_batch_entry entry={d,memory[0],0,64,&markers[0],101,0,0,0,NULL};
     assert(runtime_batch_queue(&api, &entry) != 0);
     assert(ps5_agc_gate2_batch_end() == 0);
+    /* A probe of a busy batch visits its tail first. A ready tail alone
+     * never retires a batch with an incomplete earlier submission. */
+    for (unsigned n = 1; n <= PS5_MULTIDRAW_BATCH_CAPACITY; ++n) {
+        reset(); delay=5; queue(n);
+        assert(ps5_agc_gate2_batch_submit() == 0);
+        marker_reads = 0;
+        assert(!ps5_agc_gate2_batch_retire(0) && !unmaps && !sleeps);
+        assert(marker_reads == 1 && first_marker == &markers[n-1]);
+        for (unsigned i = 1; i < n; ++i) markers[i] = 101 + i;
+        marker_reads = 0;
+        assert(!ps5_agc_gate2_batch_retire(0) && !unmaps && !sleeps);
+        assert(marker_reads == n);
+        markers[0] = 101;
+        marker_reads = 0;
+        assert(ps5_agc_gate2_batch_retire(0) == 1);
+        assert(marker_reads == n && unmaps == n && releases == n && !sleeps);
+    }
     reset(); delay=5; queue(3);
     assert(ps5_agc_gate2_batch_submit() == 0 && runtime_pending[runtime_pending_head].count == 3);
     assert(ps5_agc_gate2_batch_begin() == 0); /* CPU may stage the next batch. */
@@ -342,14 +364,17 @@ print(f"PASS: staged ownership, 1..{capacity} draws, all-marker retirement, shar
 # preserves the staged batch until the caller retires an entry and retries.
 native_fifo = code[:code.index("int main(void) {")]
 native_fifo = native_fifo.replace(" && !unmaps && !releases", "")
+native_fifo = native_fifo.replace("memory[PS5_MULTIDRAW_BATCH_CAPACITY][64]",
+                                  "memory[PS5_MULTIDRAW_BATCH_CAPACITY][0x4000]")
 native_fifo = native_fifo.replace("for (unsigned i = 0; i < submits; ++i) assert(markers[i] == 101 + i);",
-    "unsigned i=((uint8_t *)p-&memory[0][0])/64; assert(i<submits && markers[i]==101+i);")
+    "unsigned i=((uint8_t *)p-&memory[0][0])/sizeof(memory[0]); assert(i<submits && markers[i]==101+i);")
 native_fifo += r'''
 static void queue_one(unsigned i) {
     const agc_api_t api={submit,suspend_point};
     assert(ps5_agc_gate2_batch_begin()==0);
     agc_submit_description_t d={memory[i],1,0,{0}};
-    const struct runtime_batch_entry entry={d,memory[i],i*64,64,&markers[i],101+i,0,0,0};
+    const struct runtime_batch_entry entry={d,memory[i],i*64,64,&markers[i],101+i,0,0,0,
+        (const volatile uint64_t *)(memory[i]+0x3f80)};
     assert(runtime_batch_queue(&api,&entry)==0);
 }
 int main(void) {
@@ -361,16 +386,23 @@ int main(void) {
             assert(ps5_agc_gate2_batch_submit()==0);
         }
         assert(runtime_pending_batches==PS5_INFLIGHT_BATCH_CAPACITY && !sleeps);
+        assert(ps5_agc_gate2_batch_begin()==0);
+        assert(ps5_agc_gate2_batch_submit()==0 && !runtime_batch_active);
+        assert(runtime_pending_batches==PS5_INFLIGHT_BATCH_CAPACITY && !sleeps);
         queue_one(submits);
         assert(ps5_agc_gate2_batch_submit()==-1);
         assert(runtime_batch_active && runtime_batch_count==1); // Still caller-owned.
         unsigned freed=unmaps;
         markers[submits-1]=101+submits-1;
         assert(ps5_agc_gate2_batch_retire(0)==0 && unmaps==freed);
+        uint64_t timestamp = 23, ticks = (UINT64_C(1) << 46) + first;
+        memcpy(memory[first] + 0x3f80, &ticks, sizeof(ticks));
         markers[first]=(UINT64_C(1)<<32)|(101+first);
-        assert(ps5_agc_gate2_batch_retire(0)==0 && unmaps==freed); // Reject partial/stale upper word.
+        assert(!ps5_agc_gate2_batch_retire_timestamp(0, &timestamp) && unmaps==freed);
+        assert(timestamp == 23); // No publication on partial/stale upper word.
         markers[first]=101+first;
-        assert(ps5_agc_gate2_batch_retire(0)==1 && unmaps==freed+1);
+        assert(ps5_agc_gate2_batch_retire_timestamp(0, &timestamp)==1 && unmaps==freed+1);
+        assert(timestamp == ticks);
         assert(ps5_agc_gate2_batch_submit()==0 && runtime_pending_batches==PS5_INFLIGHT_BATCH_CAPACITY);
         for (unsigned i=first;i<submits;++i) markers[i]=101+i;
         while (runtime_pending_batches) assert(ps5_agc_gate2_batch_retire(0)==1);
@@ -1162,7 +1194,7 @@ struct pipe_query;
 enum { PIPE_QUERY_PRIMITIVES_GENERATED=1, PIPE_QUERY_PRIMITIVES_EMITTED,
        PIPE_QUERY_SO_OVERFLOW_PREDICATE, PIPE_QUERY_SO_OVERFLOW_ANY_PREDICATE,
        PIPE_QUERY_OCCLUSION_COUNTER, PIPE_QUERY_OCCLUSION_PREDICATE,
-       PIPE_QUERY_OCCLUSION_PREDICATE_CONSERVATIVE, PIPE_QUERY_TIME_ELAPSED };
+       PIPE_QUERY_OCCLUSION_PREDICATE_CONSERVATIVE, PIPE_QUERY_TIME_ELAPSED, PIPE_QUERY_TIMESTAMP_DISJOINT };
 #define PS5_ENABLE_TRANSFORM_FEEDBACK_CANDIDATE 1
 #define PS5_ENABLE_GLSL_460_CANDIDATE 1
 #define PS5_ENABLE_OCCLUSION_QUERY_CANDIDATE 1
@@ -1228,11 +1260,13 @@ int main(void) {
     assert(ps5_deferred.owner && ps5_inflight[ps5_inflight_head].owner && !freed);
     assert(ps5_end_query(&context.base,(struct pipe_query *)&successor));
     assert(!blocking_waits && !freed);
-    /* Reusing the first query must collect both batches before resetting it. */
+    /* Reuse collects the first counter without flushing the successor. */
     assert(ps5_begin_query(&context.base,(struct pipe_query *)&occlusion));
-    assert(!in_flight && blocking_waits==2 && probes>=2);
-    assert(occlusion.value==0 && successor.value==1);
+    assert(!in_flight && blocking_waits==1 && ps5_deferred.owner);
+    assert(occlusion.value==0 && successor.value==0);
     assert(ps5_end_query(&context.base,(struct pipe_query *)&occlusion));
+    drain();
+    assert(!in_flight && blocking_waits==2 && probes>=2 && successor.value==1);
     idle();
     assert(ps5_begin_query(&context.base,(struct pipe_query *)&occlusion));
     assert(ps5_try_deferred_draw(&context.base,&info,20,NULL,&draw,1));
@@ -1274,8 +1308,7 @@ int main(void) {
 with tempfile.TemporaryDirectory() as tmp:
     exe = Path(tmp) / "async"
     for before, after in ((None, None),
-        ("pending |= batches[i]->slots[slot].occlusion_query == query;",
-         "pending |= (false && query);"),
+        ("ps5_draw_batch_query_ready(query, true);", "(void)query;"),
         ("ps5_draw_batch_drain_query(query);", "ps5_draw_batch_drain();")):
         candidate = async_code if before is None else async_code.replace(before, after)
         assert before is None or candidate != async_code

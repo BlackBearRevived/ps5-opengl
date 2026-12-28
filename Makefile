@@ -143,6 +143,7 @@ test:
 	python3 tests/ps5/test_native_work_pool.py
 	python3 tests/ps5/test_multidraw_lifetime.py
 	python3 tests/ps5/test_indirect_command_span.py
+	python3 tests/ps5/test_indirect_profile.py
 	python3 tests/ps5/test_command_groups.py
 	python3 tests/ps5/test_submit_retirement.py
 	python3 tests/ps5/test_present_shutdown.py
@@ -159,6 +160,8 @@ test:
 	python3 tests/ps5/test_descriptor_reuse.py
 	python3 tests/ps5/test_used_buffer_retention.py
 	python3 tests/ps5/test_query_completion_scope.py
+	python3 tests/ps5/test_deferred_timers.py
+	python3 tests/ps5/test_timestamp_packets.py
 	python3 tests/ps5/test_identical_image_copy.py
 	python3 tests/ps5/test_staging_reuse.py
 	python3 tests/ps5/test_batch_texture_flush.py
