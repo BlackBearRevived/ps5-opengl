@@ -29,7 +29,7 @@ link_profile() {
     cp "$config" "$out/$profile-config.txt"
     local links=("${gates[@]}")
     if [[ $enabled == 1 ]] && grep -Fwq -- "-DPS5_DRAW_PROFILE=1" "$config"; then
-        links+=(clock)
+        links+=(clock showcase_benchmark)
     fi
     for gate in "${links[@]}"; do
         echo "Linking $profile $gate"

@@ -83,6 +83,47 @@ cc -std=c11 -O2 -DSHOWCASE_HOST_PREVIEW=120 -DSHOWCASE_WIDTH=1920 -DSHOWCASE_HEI
 EGL_PLATFORM=surfaceless MESA_GL_VERSION_OVERRIDE=4.6 ./showcase   # writes showcase.ppm
 ```
 
+## Timed hardware comparison
+
+The finite benchmark uses the same renderer with two indirect commands,
+262,144 particles, 8,192 input instances and compute bloom. It requests a
+1920×1080 window at 60 Hz and checks the accepted dimensions and refresh.
+Build against a dynamic SDK with draw profiling and deferred batching enabled.
+
+```sh
+PS5_OPENGL_PREFIX=/path/to/sdk bash tools/build-native-test-app.sh egl_public_gl46_showcase_benchmark
+```
+
+Use the native test title protocol to launch the verified folder. Allow
+time for setup, 30 seconds of animation and cleanup. The benchmark uses the
+standard test title metadata. It leaves the normal showcase package unchanged.
+Run `python3 tools/check-showcase.py APP_LOG` on the resulting application log.
+
+The first frame uses a fixed clock and step. Read back both indexed
+indirect commands and their count. Check every command field and bound the
+number of active instances. Compare checksums of all active instance data
+(sorted separately per command to ignore atomic append order), the full
+particle buffer, and the central 256×256 RGBA pixels before additive blending.
+Reject nonfinite records, invalid scales and uniform image samples. The
+first frame draws from a separate buffer containing the ordered records.
+It uses the GPU-generated commands and count without edits. Starting with
+the second frame, all draws use the original GPU buffers. None of the
+reads or sorting enter the timed interval.
+
+The same region is sampled again after particle blending, bloom and the
+composite pass. Compare this checksum and RGB totals separately. With
+the original atomic order, this sample varied on repeated launches of the
+same PS5 binary. Ordering the first frame gives a reproducible reference. These
+checksums only describe their sampled data. Equal channel sums alone do
+not establish pixel equality.
+
+After 20 seconds of warmup, the program samples ten seconds of CPU time
+between frame starts. This includes swap, HUD and diagnostic work. The
+nearest-rank percentiles and count of intervals over 1.5 refresh periods
+(25 ms at 60 Hz) describe application pacing. Display scanout times require
+separate instrumentation. Stage windows cover the entire animation and
+are averages of CPU time within each window.
+
 ## Releasing
 
 `sce_sys/param.json` holds the demo app's name and its content version. The

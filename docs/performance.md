@@ -86,7 +86,8 @@ It builds a separate control with `PS5_DEFERRED_DRAW_BATCH=0`,
 `PS5_MULTIDRAW_BATCH=0` and `PS5_GPU_PRESENT_BATCH=0`. It verifies the
 flags, manifests and five common links per profile, and compares app hashes.
 The profiled deferred build also links a
-[raw GPU clock diagnostic](timer-queries.md#establish-the-clock-rate).
+[raw GPU clock diagnostic](timer-queries.md#establish-the-clock-rate) and
+a [timed compute showcase](../examples/core46-showcase/README.md#timed-hardware-comparison).
 The control SDK, runtime flag records and hashes are under
 `build/regression-profiles/`. CI packages the normal showcase before
 building these test apps.

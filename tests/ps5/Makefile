@@ -2129,6 +2129,11 @@ egl_public_gl46_compute_cubes.o: ../../examples/core46-compute-cubes/main.c
 egl_public_gl46_showcase.o: ../../examples/core46-showcase/main.c
 	$(CC) $(CFLAGS) -DGL_GLEXT_PROTOTYPES=1 $(SHOWCASE_CFLAGS) -c -o $@ $<
 
+egl_public_gl46_showcase_benchmark.o: ../../examples/core46-showcase/main.c ../../examples/core46-showcase/benchmark.h
+	$(CC) $(CFLAGS) -DGL_GLEXT_PROTOTYPES=1 -DSHOWCASE_BENCHMARK=1 \
+	  -DSHOWCASE_SECONDS=30 -DSHOWCASE_WIDTH=1920 -DSHOWCASE_HEIGHT=1080 \
+	  -DSHOWCASE_REFRESH=60 -DSHOWCASE_COMPUTE_BLOOM=1 -c -o $@ $<
+
 PS5_CUBES_OBJECTS ?= 128
 PS5_CUBES_SECONDS ?= 30
 PS5_CUBES_SWAP_COMPLETED ?= 1
@@ -2220,7 +2225,7 @@ egl_public_packed_vertex.elf: egl_public_packed_vertex.o ps5_egl.o \
 
 .PHONY: clean
 clean:
-	rm -f egl_public_core33_cubes.o egl_public_core33_cubes_uv.o egl_public_core33_cubes_profile.o egl_public_gl46_compute_cubes.o egl_public_gl46_showcase.o egl_public_gl46_compat.o egl_public_gl46_regressions.o egl_public_gl46_framebuffers.o egl_public_gl46_indirect.o egl_public_gl46_shadow.o egl_public_gl46_condition.o egl_public_gl46_pbuffers.o egl_public_gl46_contracts.o egl_public_gl46_legacy.o egl_public_gl46_timers.o egl_public_gl46_clock.o egl_public_gl46_startup.o egl_public_gl46_transfers.o egl_public_gl46_endurance.o
+	rm -f egl_public_core33_cubes.o egl_public_core33_cubes_uv.o egl_public_core33_cubes_profile.o egl_public_gl46_compute_cubes.o egl_public_gl46_showcase.o egl_public_gl46_showcase_benchmark.o egl_public_gl46_compat.o egl_public_gl46_regressions.o egl_public_gl46_framebuffers.o egl_public_gl46_indirect.o egl_public_gl46_shadow.o egl_public_gl46_condition.o egl_public_gl46_pbuffers.o egl_public_gl46_contracts.o egl_public_gl46_legacy.o egl_public_gl46_timers.o egl_public_gl46_clock.o egl_public_gl46_startup.o egl_public_gl46_transfers.o egl_public_gl46_endurance.o
 	rm -f gallium_lifecycle.elf gallium_lifecycle.o gallium_gate2_triangle.elf \
 		gallium_gate2_triangle.o gallium_mrt_candidate.elf \
 		gallium_mrt_candidate.o gallium_packed_stencil_candidate.elf \

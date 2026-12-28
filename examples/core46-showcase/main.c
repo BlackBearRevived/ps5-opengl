@@ -1045,6 +1045,10 @@ stage_end(int stage)
    stage_mark = now;
 }
 
+#ifdef SHOWCASE_BENCHMARK
+#include "benchmark.h"
+#endif
+
 static void
 render(struct scene *s, float dt, GLsizei width, GLsizei height)
 {
@@ -1084,11 +1088,26 @@ render(struct scene *s, float dt, GLsizei width, GLsizei height)
    glUniformMatrix4fv(s->model_knot, 1, GL_FALSE, identity);
    glDrawElements(GL_TRIANGLES, KNOT_SEGMENTS * KNOT_SIDES * 6, GL_UNSIGNED_INT, NULL);
 
+#ifdef SHOWCASE_BENCHMARK
+   GLuint reference = 0;
+   if (!sampled_opaque) {
+      if (width < PROBE_SIDE || height < PROBE_SIDE || !(reference = prepare_reference(s)))
+         return;
+      glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, reference);
+   }
+#endif
    glUseProgram(s->instances);
    glBindBuffer(GL_DRAW_INDIRECT_BUFFER, s->command_buffer);
    glBindBuffer(GL_PARAMETER_BUFFER, s->count_buffer);
    glMultiDrawElementsIndirectCount(GL_TRIANGLES, GL_UNSIGNED_INT, NULL, 0, 2,
                                     sizeof(struct draw_elements_indirect));
+#ifdef SHOWCASE_BENCHMARK
+   if (reference) {
+      sample_opaque(width, height);
+      glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, s->visible_buffer);
+      glDeleteBuffers(1, &reference);
+   }
+#endif
 
    glEnable(GL_BLEND);
    glBlendFunc(GL_ONE, GL_ONE);
@@ -1150,6 +1169,7 @@ main(void)
    EGLConfig config = NULL;
    EGLint config_count = 0, width = 0, height = 0;
    int ok = 0;
+   unsigned frames = 0;
 
    /* One SDK for every display: ask for 4K before EGL starts. */
    const int display_modes = eglSetDisplayModePS5 != NULL;
@@ -1179,14 +1199,21 @@ main(void)
                  height > 0,
               "EGL surface"))
       return 1;
-   eglSwapInterval(display, 1);
+   EGLBoolean swap_interval = eglSwapInterval(display, 1);
+#if defined(SHOWCASE_BENCHMARK) && !defined(SHOWCASE_HOST_PREVIEW)
+   if (!check(swap_interval && eglGetDisplayModePS5 && width == SHOWCASE_WIDTH &&
+                 height == SHOWCASE_HEIGHT, "benchmark surface"))
+      goto cleanup;
+#else
+   (void)swap_interval;
+#endif
 #ifdef SHOWCASE_HOST_PREVIEW
    glEnable(GL_DEBUG_OUTPUT);
    glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
    glDebugMessageCallback(debug_message, NULL);
 #endif
    if (!setup(&s, width, height))
-      return 1;
+      goto cleanup;
 
    say(TAG " ready GL=%s GLSL=%s size=%dx%d particles=%u instances=%u display_modes=%d",
           glGetString(GL_VERSION), glGetString(GL_SHADING_LANGUAGE_VERSION), width, height,
@@ -1204,17 +1231,32 @@ main(void)
 
    const int64_t start = now_ns();
    int64_t previous = start, window_start = start, log_start = start;
-   unsigned frames = 0, window_frames = 0, profile_frames = 0;
+   unsigned window_frames = 0, profile_frames = 0;
    int settled = 0, refresh_hz = 60;
    for (;;) {
       const int64_t now = now_ns();
+#ifdef SHOWCASE_BENCHMARK
+      if (!check(now > 0 && now >= previous && start > 0, "monotonic clock"))
+         break;
+      if (settled) {
+         if (!check(samples < MAX_SAMPLES, "sample capacity"))
+            break;
+         intervals[samples++] = now - previous;
+      }
+      const float t = frames ? (float)(now - start) / 1e9f : 0.0f;
+#else
       const float t = (float)(now - start) / 1e9f;
+#endif
       float dt = (float)(now - previous) / 1e9f;
       previous = now;
       if (dt > 0.05f || frames == 0)
          dt = 1.0f / 60.0f;
       update_frame(&s, t, width, height, frames);
       render(&s, dt, width, height);
+#ifdef SHOWCASE_BENCHMARK
+      if (!frames && !check(sampled_opaque && verify_scene(width, height), "reference frame"))
+         break;
+#endif
       if (SHOWCASE_CAPTURE_FRAME > 0 && frames == SHOWCASE_CAPTURE_FRAME)
          capture_frame(width, height);
       stage_mark = now_ns();
@@ -1238,8 +1280,13 @@ main(void)
                                 stage_names[i], stage_ms[i] / (counted ? counted : 1));
                stage_ms[i] = 0.0;
             }
+            GLenum error = glGetError();
             say(TAG " frames=%u fps=%.2f size=%dx%d gl=%x cpu-ms%s", frames, fps, width, height,
-                glGetError(), profile);
+                error, profile);
+#ifdef SHOWCASE_BENCHMARK
+            if (!check(error == GL_NO_ERROR, "frame window"))
+               break;
+#endif
             profile_frames = frames;
             log_start = now;
          }
@@ -1264,6 +1311,11 @@ main(void)
       if (frames == 2 && eglGetDisplayModePS5) {
          EGLint mode_w = 0, mode_h = 0, mode_hz = 0;
          eglGetDisplayModePS5(display, &mode_w, &mode_h, &mode_hz);
+#ifdef SHOWCASE_BENCHMARK
+         if (!check(mode_w == width && mode_h == height && mode_hz == SHOWCASE_REFRESH,
+                    "benchmark display mode"))
+            break;
+#endif
          say(TAG " display %dx%d at %d Hz", mode_w, mode_h, mode_hz);
          refresh_hz = mode_hz;
       }
@@ -1273,13 +1325,17 @@ main(void)
       }
       if (SHOWCASE_SECONDS > 0 && t >= SHOWCASE_SECONDS) {
          ok = glGetError() == GL_NO_ERROR;
+#ifdef SHOWCASE_BENCHMARK
+         ok = ok && report_intervals(refresh_hz);
+#endif
          break;
       }
    }
-   eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-   eglDestroySurface(display, surface);
-   eglDestroyContext(display, context);
-   eglTerminate(display);
+cleanup:
+   ok &= eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+   ok &= eglDestroySurface(display, surface);
+   ok &= eglDestroyContext(display, context);
+   ok &= eglTerminate(display);
    say(TAG " frames=%u result=%s", frames, ok ? "PASS" : "FAIL");
    return ok ? 0 : 1;
 }
