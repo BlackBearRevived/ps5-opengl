@@ -13,6 +13,8 @@ code = r'''
 #include <string.h>
 #include <stddef.h>
 #include <dirent.h>
+#include <sys/stat.h>
+#include <pthread.h>
 #include "compiler/nir/nir_builder.h"
 #include "psbc_compile.h"
 static unsigned compilations;
@@ -26,8 +28,49 @@ static PsbcResult counted(const nir_shader *nir, const PsbcCompileOptions *o, Ps
 #define psbc_compile_nir counted
 #include "ps5_shader_cache.h"
 #undef psbc_compile_nir
+
+static void check_temporary_files(const char *dir) {
+    char path[512], stale[17][544], tmp[544], other[544];
+    assert(snprintf(path, sizeof(path), "%s/reserve.bin", dir) < sizeof(path));
+    /* An interrupted process can leave every candidate in a probe occupied. */
+    for (unsigned i=0; i<17; ++i) {
+        snprintf(stale[i], sizeof(stale[i]), "%s.%08x.%08x", path, (unsigned)getpid(), i);
+        int fd=open(stale[i], O_WRONLY|O_CREAT|O_EXCL, 0600);
+        assert(fd>=0 && write(fd,"x",1)==1 && !close(fd));
+    }
+    assert(ps5_shader_cache_create(path,tmp,sizeof(tmp))==-1);
+    int a=ps5_shader_cache_create(path,tmp,sizeof(tmp));
+    int b=ps5_shader_cache_create(path,other,sizeof(other));
+    assert(a>=0 && b>=0 && strcmp(tmp,other) && strcmp(tmp,stale[16]));
+    struct stat st;
+    assert(!fstat(a,&st) && !(st.st_mode & 0077));
+    assert(!close(a) && !close(b) && !unlink(tmp) && !unlink(other));
+    assert(ps5_shader_cache_create(path,tmp,strlen(path)+1)==-1);
+    assert(access(path,F_OK)==-1 && errno==ENOENT);
+    for (unsigned i=0; i<17; ++i) {
+        int fd=open(stale[i],O_RDONLY);
+        char c=0;
+        assert(fd>=0 && read(fd,&c,1)==1 && c=='x' && !close(fd) && !unlink(stale[i]));
+    }
+}
+
+struct writer { const char *path; uint8_t *key; const PsbcShaderOutput *shader; };
+static void *replace_slot(void *data) {
+    const struct writer *w=data;
+    for (unsigned i=0; i<16; ++i) {
+        PsbcShaderOutput found={0};
+        assert(ps5_shader_cache_write(w->path,w->key,w->shader));
+        assert(ps5_shader_cache_read(w->path,w->key,&found));
+        assert(found.machine_code_size==w->shader->machine_code_size);
+        assert(!memcmp(found.machine_code,w->shader->machine_code,found.machine_code_size));
+        psbc_free_output(&found);
+    }
+    return NULL;
+}
+
 int main(int argc, char **argv) {
     assert(argc==3);
+    check_temporary_files(argv[1]);
     assert(!unsetenv("PS5_SHADER_CACHE_MAX_BYTES"));
     assert(ps5_shader_cache_slots(NULL)==65536);
     assert(ps5_shader_cache_slots("4294967296")==65536);
@@ -111,7 +154,12 @@ int main(int argc, char **argv) {
     /* Exercise exact record parser independently, including a colliding slot. */
     char path[4096]; snprintf(path,sizeof(path),"%s/test.bin",argv[1]);
     uint8_t key[BLAKE3_KEY_LEN]={0}, wrong[BLAKE3_KEY_LEN]={1};
-    ps5_shader_cache_write(path,key,&a);
+    struct writer w={path,key,&a};
+    pthread_t threads[4];
+    for (unsigned i=0; i<4; ++i) assert(!pthread_create(&threads[i],NULL,replace_slot,&w));
+    for (unsigned i=0; i<4; ++i) assert(!pthread_join(threads[i],NULL));
+    /* Rename cannot replace the directory. No temporary file may leak. */
+    assert(!ps5_shader_cache_write(argv[1],key,&a));
     assert(!ps5_shader_cache_read(path,wrong,&cached));
     assert(ps5_shader_cache_read(path,key,&cached)); psbc_free_output(&cached);
     FILE *f=fopen(path,"r+b"); assert(f); assert(!fseek(f,-1,SEEK_END));
@@ -157,6 +205,8 @@ with tempfile.TemporaryDirectory() as directory:
         for expect in ('1', '0'):
             run = subprocess.run([exe, str(cache), expect], check=True, timeout=30,
                                  stdout=subprocess.PIPE, text=True)
+            assert not list(directory.glob('cache.*')), 'failed rename leaked a temporary file'
+            assert all(p.suffix == '.bin' for p in cache.iterdir()), 'unexpected temporary file'
             assert '[ps5-shader-cache]' not in run.stdout
             assert ('[ps5-shader-summary]' in run.stdout) == (version == 'changed')
 print('PASS: real compiled output survives restart; option/build changes miss; corruption, truncation, oversized records and unavailable storage fall back')

@@ -140,6 +140,9 @@ def main():
         commands = core_commands((4, 6))
         libraries = [sdk / 'lib' / name for name in
                      ('libps5_opengl_core33.a', 'libglapi_bridge.a', 'libglapi.a')]
+        imports = run(['nm', '-u', libraries[0]], name='driver-imports')
+        if re.search(r'\bU\s+mkstemp$', imports, re.MULTILINE):
+            raise ValueError('Native driver requires mkstemp, unavailable in the title runtime')
         symbols = set(re.findall(r'\b(gl[A-Za-z0-9_]+)$', run(['nm', '-g', '--defined-only', *libraries], name='installed-symbols'), re.MULTILINE))
         if len(commands) != 657 or commands - symbols:
             raise ValueError(f'GL surface mismatch: count={len(commands)}, missing={sorted(commands - symbols)}')

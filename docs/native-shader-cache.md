@@ -14,8 +14,10 @@ There are 65,536 directly mapped slots, each limited to 64 KiB. Hash collisions,
 oversized shaders, stale builds, damaged records or unavailable storage fall back
 to compilation. Atomic file replacement prevents readers seeing partial writes.
 The upper bound for record data is 4 GiB. Space is used as slots are populated.
-An interrupted write can leave a temporary file. The application may delete its
-cache directory when no context is using it.
+A writer creates a temporary file exclusively in the same directory. It tries
+up to 16 names if earlier files exist, then skips the store. Only a completed
+file replaces the slot. An interrupted write may leave temporary files. The
+application may delete its cache directory when no context is using it.
 
 Run `python3 tests/ps5/test_shader_cache.py` for real compiler/restart checks,
 input and build invalidation, corrupted-record rejection and storage fallback.
