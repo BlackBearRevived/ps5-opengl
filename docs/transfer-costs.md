@@ -43,6 +43,16 @@ The sanitizer test exercises real address equations and checks the bulk
 start and end alignments. The test also checks allocation bounds, untouched
 padding and the remaining format paths.
 
+For an optional host comparison run
+`python3 tests/ps5/test_native_srgb_transfer.py --benchmark`. After the
+sanitizer checks it compiles a separate optimized binary. It alternates
+the scalar loop and the current copy, checks their output after every
+pair, and prints median and nearest-rank p95 nanoseconds for 21 pairs
+after two warmups. The first two cases stay on the scalar path. Inset
+reads start at (3, 7) with width reduced by 9 and height by 11. The
+times cover only the CPU copy, excluding allocation, cache maintenance,
+GPU work and synchronization. Clock overhead dominates tiny reads.
+
 For a [managed PS5 check](testing.md), freeze the folder produced by
 
 ```sh
