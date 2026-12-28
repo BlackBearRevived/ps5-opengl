@@ -386,7 +386,7 @@ print("PASS: first clear-only swap registers scanout; reuse and failures are bou
 
 # Compile the actual scanout-flush gate, including the unchanged default path.
 start = source.rindex("    PS5_PROFILE_MARK(1);", 0, source.index("    /* The first queued draw"))
-flush_gate = source[start:source.index("    PS5_PROFILE_MARK(2);", start)]
+flush_gate = source[start:source.index("    video_handle = runtime_video_handle;", start)] + "\n#endif\n"
 code = limit + r'''
 #include <assert.h>
 #include <stdbool.h>
@@ -394,6 +394,12 @@ code = limit + r'''
 #define PS5_PROFILE_MARK(i) ((void)0)
 static int flushes;
 static int writes_scanout;
+#define AGC_RUNTIME_PACKAGES 1
+static unsigned acquires, prepares;
+static int runtime_video_acquire(int *api, void *pool, size_t bytes, int *attempts) {
+    assert(api && pool && bytes && attempts); ++acquires; return 0;
+}
+static int runtime_video_prepare_draw(void) { ++prepares; return 0; }
 static int runtime_scanout_flush_needed = 1;
 #ifdef TEST_SCANOUT_CLASSIFICATION
 #define PS5_RUNTIME_WRITES_SCANOUT() writes_scanout
@@ -402,9 +408,20 @@ static void flush_gpu_data(const void *p, size_t n) { assert(p && n); ++flushes;
 static void run(int runtime_batch_active, unsigned runtime_batch_count,
                 int runtime_video_registered, void *framebuffer, size_t framebuffer_pool_bytes,
                 void *runtime_video_framebuffer, size_t runtime_video_framebuffer_size) {
+    int video=0, video_open_attempts=0;
+    acquires=prepares=0;
     (void)runtime_batch_active; (void)runtime_batch_count; (void)runtime_video_registered;
     (void)runtime_video_framebuffer; (void)runtime_video_framebuffer_size;
 ''' + flush_gate + r'''
+#if defined(PS5_GPU_PRESENT_BATCH) && defined(TEST_SCANOUT_CLASSIFICATION)
+    assert(acquires == (unsigned)writes_scanout);
+#else
+    assert(acquires == 1);
+#endif
+    assert(acquires == prepares);
+    return;
+receipt:
+    assert(0);
 }
 int main(void) {
     char pools[2];

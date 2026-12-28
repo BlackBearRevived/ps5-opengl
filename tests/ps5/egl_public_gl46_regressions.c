@@ -167,6 +167,25 @@ int main(void)
    glBindBuffer(GL_DRAW_INDIRECT_BUFFER, buffers[2]);
    glBindBuffer(GL_PARAMETER_BUFFER, buffers[3]);
    glClearColor(0, 0, 0, 1);
+   // Render and finish an FBO before the first use of a window back buffer.
+   // A later window draw must still prepare its own display resources.
+   GLuint fbo, color;
+   glGenFramebuffers(1, &fbo);
+   glGenRenderbuffers(1, &color);
+   glBindRenderbuffer(GL_RENDERBUFFER, color);
+   glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, 64, 64);
+   glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+   glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, color);
+   CHECK(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
+   glClear(GL_COLOR_BUFFER_BIT);
+   glDrawArrays(GL_TRIANGLES, 0, 6);
+   glFinish();
+   CHECK(green(16, 255) && green(48, 255) && glGetError() == GL_NO_ERROR);
+   glBindFramebuffer(GL_FRAMEBUFFER, 0);
+   glDeleteFramebuffers(1, &fbo);
+   glDeleteRenderbuffers(1, &color);
+   report("offscreen PASS completed FBO before drawing to the default framebuffer");
+
    // Exercise both timer paths across a real draw. Test ordering, availability
    // and pixel completion without imposing an absolute performance threshold.
    GLuint timers[3];
