@@ -3,6 +3,7 @@
 #define _POSIX_C_SOURCE 200809L
 #define GL_GLEXT_PROTOTYPES 1
 #include <dirent.h>
+#include <errno.h>
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,24 +30,47 @@ static uint64_t now(void)
 static int scan(const char *dir, int cleanup, unsigned *files, uint64_t *bytes)
 {
    DIR *d = opendir(dir);
-   if (!d) return 0;
+   if (!d) {
+      printf("[ps5-startup] FAIL opendir errno=%d cleanup=%d\n", errno, cleanup);
+      return 0;
+   }
    int ok = 1;
    *files = 0;
    *bytes = 0;
-   for (struct dirent *e; (e = readdir(d));) {
+   for (;;) {
+      errno = 0;
+      struct dirent *e = readdir(d);
+      if (!e) {
+         if (errno) {
+            printf("[ps5-startup] FAIL readdir errno=%d cleanup=%d\n", errno, cleanup);
+            ok = 0;
+         }
+         break;
+      }
       if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
       char path[512];
-      struct stat st;
+      struct stat st = {0};
       int n = snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
       if (n <= 0 || (size_t)n >= sizeof(path) || stat(path, &st) || !S_ISREG(st.st_mode) ||
-          st.st_size <= 0 || st.st_size > 65536 || (cleanup && unlink(path))) {
+          st.st_size <= 0 || st.st_size > 65536) {
+         printf("[ps5-startup] FAIL stat errno=%d name=%.64s mode=%o size=%" PRId64 " cleanup=%d\n",
+                errno, e->d_name, (unsigned)st.st_mode, (int64_t)st.st_size, cleanup);
+         ok = 0;
+         break;
+      }
+      if (cleanup && unlink(path)) {
+         printf("[ps5-startup] FAIL unlink errno=%d\n", errno);
          ok = 0;
          break;
       }
       ++*files;
       *bytes += st.st_size;
    }
-   return !closedir(d) && ok;
+   if (closedir(d)) {
+      printf("[ps5-startup] FAIL closedir errno=%d\n", errno);
+      ok = 0;
+   }
+   return ok;
 }
 
 static GLuint build(GLenum stage, const char *source, const char *fs, int geometry)
@@ -91,10 +115,17 @@ static int verify(GLuint buffer)
    GLuint words[Words];
    glReadPixels(Size / 2, Size / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
    glGetNamedBufferSubData(buffer, 0, sizeof words, words);
-   if (glGetError() || pixel[0] || pixel[1] != 255 || pixel[2] || pixel[3] != 255)
+   GLenum error = glGetError();
+   if (error || pixel[0] || pixel[1] != 255 || pixel[2] || pixel[3] != 255) {
+      printf("[ps5-startup] FAIL readback gl=%x rgba=%u,%u,%u,%u\n",
+             error, pixel[0], pixel[1], pixel[2], pixel[3]);
       return 0;
+   }
    for (GLuint i = 0; i < Words; ++i)
-      if (words[i] != (i * 13u + 42u)) return 0;
+      if (words[i] != (i * 13u + 42u)) {
+         printf("[ps5-startup] FAIL word=%u actual=%u expected=%u\n", i, words[i], i * 13u + 42u);
+         return 0;
+      }
    return 1;
 }
 
@@ -154,7 +185,8 @@ static int run(unsigned pair, unsigned warm, const char *dir, unsigned *files, u
    geom = build(GL_VERTEX_SHADER, vs, fs, 1);
    CHECK(geom);
    for (int i = 0; i < 8; ++i) CHECK(frame(cs, geom));
-   CHECK(verify(buf) && scan(dir, 0, files, bytes));
+   CHECK(verify(buf));
+   CHECK(scan(dir, 0, files, bytes));
 #ifndef HOST_TEST
    CHECK(*files && *bytes);
 #endif
@@ -203,7 +235,12 @@ int main(void)
       ok = !setenv("PS5_SHADER_CACHE_DIR", dir, 1) &&
            run(i, 0, dir, &cold_files, &cold_bytes) && run(i, 1, dir, &files, &bytes) &&
            files == cold_files && bytes == cold_bytes;
-      ok &= scan(dir, 1, &files, &bytes) && !rmdir(dir);
+      if (!scan(dir, 1, &files, &bytes)) {
+         ok = 0;
+      } else if (rmdir(dir)) {
+         printf("[ps5-startup] FAIL rmdir errno=%d\n", errno);
+         ok = 0;
+      }
    }
    printf("[ps5-startup] result=%s\n", ok ? "PASS" : "FAIL");
    return !ok;
