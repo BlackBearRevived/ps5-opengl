@@ -192,6 +192,10 @@ int main(void)
       assert(result.timestamp_disjoint.disjoint == (i == 1));
    }
    assert(END(&a));
+   // The diagnostic samples the same queue without applying the GL scale.
+   assert(ps5_test_gpu_clock() == clock_value);
+   assert(!ps5_deferred_mutex && retired == submitted);
+   assert(END(&a));
    assert(ps5_get_timestamp(NULL) == ps5_ticks_to_ns(clock_value));
    assert(!ps5_deferred_mutex && retired == submitted);
    fail_append = true;
