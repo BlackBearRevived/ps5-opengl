@@ -1,0 +1,1277 @@
+{
+  "firmware": "6.02",
+  "date_utc": "2026-12-28",
+  "profile": "Dynamic 2160p120 capacity, PS5_DRAW_PROFILE=1, deferred draws, multidraw batching and GPU present batching",
+  "indirect": {
+    "gate": "egl_public_gl46_indirect",
+    "builds": {
+      "control": {
+        "source": "2ec7c6a499dfc6a8f9e852bb531c218c877df5f4",
+        "app_source": "2ec7c6a499dfc6a8f9e852bb531c218c877df5f4",
+        "tree": "826fee7039ff485a7605215579b29fe612603a50",
+        "test_git_object": "9bd40f81f975a46db4ba2f7ef9f3e074fb1f91b5",
+        "sdk_manifest_sha256": "ffb7fd45005799725cc3198e1c278ca05cabf2074bcf6005eeab2826072a2077",
+        "eboot_sha256": "3d8ac99568bd1c856f8b7a135baafff71ed7dad1f65c333774f4e418ae2d7a3f",
+        "runtime_driver_sha256": "bc47e1a8ce885c30641a70b60af049eebcaa685578d6dac34e34e77b724e36b4",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      },
+      "candidate": {
+        "source": "cacb617c9906e482014fb1580ec07e33068c0009",
+        "app_source": "cacb617c9906e482014fb1580ec07e33068c0009",
+        "tree": "9098a26b8c9726b0dbb7798bad5aaf8f84c8982f",
+        "test_git_object": "9bd40f81f975a46db4ba2f7ef9f3e074fb1f91b5",
+        "sdk_manifest_sha256": "4be62f238b37fe73f1321012670da884f1528f94e4e33dafdf8ac36b913415fa",
+        "eboot_sha256": "522677fd7ee90db770aa6035bf5f653329f403ff258cf5f6f6c12898358f30c9",
+        "runtime_driver_sha256": "bee3a4fb2b0d3b2bbc2f3eb93f87c01fdcec859e90cc09e6cff6365ef5a0900f",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T19:00:28Z",
+        "build": "control",
+        "log_sha256": "5052077eedaa6553f42a14dd37ade5b1eb42561ffb13cb6e64807d779fa69b19",
+        "observations": [
+          "[ps5-indirect] begin",
+          "[ps5-indirect] n=2 indexed=0 gpu=0 span=48 samples=100 producer_ns=1900 submit_ns=35423 finish_ns=38800 p50_ns=48913 p95_ns=57653 p99_ns=1358262 max_ns=1362751",
+          "[ps5-indirect] n=2 indexed=0 gpu=1 span=48 samples=100 producer_ns=8045 submit_ns=74040 finish_ns=12166 p50_ns=67035 p95_ns=74652 p99_ns=1384963 max_ns=1386727",
+          "[ps5-indirect] n=2 indexed=1 gpu=0 span=52 samples=100 producer_ns=1881 submit_ns=35651 finish_ns=38728 p50_ns=49074 p95_ns=58936 p99_ns=1361629 max_ns=1361950",
+          "[ps5-indirect] n=2 indexed=1 gpu=1 span=52 samples=100 producer_ns=7795 submit_ns=61040 finish_ns=25637 p50_ns=67596 p95_ns=73851 p99_ns=1378308 max_ns=1400920",
+          "[ps5-indirect] n=64 indexed=0 gpu=0 span=2032 samples=100 producer_ns=2222 submit_ns=739026 finish_ns=113500 p50_ns=786218 p95_ns=993418 p99_ns=2081854 max_ns=2093883",
+          "[ps5-indirect] n=64 indexed=0 gpu=1 span=2032 samples=100 producer_ns=9947 submit_ns=771222 finish_ns=124063 p50_ns=815085 p95_ns=2091878 p99_ns=2121306 max_ns=2124594",
+          "[ps5-indirect] n=64 indexed=1 gpu=0 span=2036 samples=100 producer_ns=2228 submit_ns=744797 finish_ns=126133 p50_ns=794156 p95_ns=2072553 p99_ns=2090676 max_ns=2107835",
+          "[ps5-indirect] n=64 indexed=1 gpu=1 span=2036 samples=100 producer_ns=9807 submit_ns=776402 finish_ns=125182 p50_ns=818694 p95_ns=2093401 p99_ns=2129004 max_ns=2189463",
+          "[ps5-indirect] n=1024 indexed=0 gpu=0 span=32752 samples=8 producer_ns=7437 submit_ns=14229760 finish_ns=346150 p50_ns=14632321 p95_ns=15548842 p99_ns=15548842 max_ns=15548842",
+          "[ps5-indirect] n=1024 indexed=0 gpu=1 span=32752 samples=8 producer_ns=32665 submit_ns=13818228 finish_ns=191843 p50_ns=13779870 p95_ns=15146872 p99_ns=15146872 max_ns=15146872",
+          "[ps5-indirect] n=1024 indexed=1 gpu=0 span=32756 samples=8 producer_ns=7858 submit_ns=13999678 finish_ns=349127 p50_ns=14344776 p95_ns=15228901 p99_ns=15228901 max_ns=15228901",
+          "[ps5-indirect] n=1024 indexed=1 gpu=1 span=32756 samples=8 producer_ns=32264 submit_ns=13923111 finish_ns=191984 p50_ns=14140223 p95_ns=14437311 p99_ns=14437311 max_ns=14437311",
+          "[ps5-indirect] n=8192 indexed=0 gpu=0 span=262128 samples=3 producer_ns=29454 submit_ns=102231615 finish_ns=234916 p50_ns=102868555 p95_ns=104178143 p99_ns=104178143 max_ns=104178143",
+          "[ps5-indirect] n=8192 indexed=0 gpu=1 span=262128 samples=3 producer_ns=37767 submit_ns=107296956 finish_ns=243790 p50_ns=107920639 p95_ns=108103702 p99_ns=108103702 max_ns=108103702",
+          "[ps5-indirect] n=8192 indexed=1 gpu=0 span=262132 samples=3 producer_ns=31192 submit_ns=106943872 finish_ns=237456 p50_ns=107418678 p95_ns=108265597 p99_ns=108265597 max_ns=108265597",
+          "[ps5-indirect] n=8192 indexed=1 gpu=1 span=262132 samples=3 producer_ns=38542 submit_ns=107428407 finish_ns=237322 p50_ns=107697483 p95_ns=108617531 p99_ns=108617531 max_ns=108617531",
+          "[ps5-descriptor-reuse] hits=434890 misses=45800 retained=768",
+          "[ps5-indirect-summary] calls=892 records=213164 maps=1768 map_cycles=27549541 decode_cycles=20862821 draw_cycles=4379476668 total_cycles=4427889030",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=160076 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1826 entries=160538 submissions=2918 retired=1826 blocking=1334 wait_ns=67476777",
+          "[ps5-indirect] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:04:29Z",
+        "build": "candidate",
+        "log_sha256": "71c6d032f6f6b3ddac1902129a1574e6f9069ff08d2cb099e9c894f40b83194c",
+        "observations": [
+          "[ps5-indirect] begin",
+          "[ps5-indirect] n=2 indexed=0 gpu=0 span=48 samples=100 producer_ns=1893 submit_ns=34888 finish_ns=38840 p50_ns=48032 p95_ns=62384 p99_ns=1361468 max_ns=1367644",
+          "[ps5-indirect] n=2 indexed=0 gpu=1 span=48 samples=100 producer_ns=8196 submit_ns=73649 finish_ns=11966 p50_ns=66474 p95_ns=73129 p99_ns=1380954 max_ns=1394585",
+          "[ps5-indirect] n=2 indexed=1 gpu=0 span=52 samples=100 producer_ns=1882 submit_ns=34982 finish_ns=38663 p50_ns=48512 p95_ns=52922 p99_ns=1361789 max_ns=1364917",
+          "[ps5-indirect] n=2 indexed=1 gpu=1 span=52 samples=100 producer_ns=7965 submit_ns=60786 finish_ns=25692 p50_ns=67597 p95_ns=74653 p99_ns=1378388 max_ns=1382477",
+          "[ps5-indirect] n=64 indexed=0 gpu=0 span=2032 samples=100 producer_ns=2237 submit_ns=741832 finish_ns=112873 p50_ns=787582 p95_ns=909544 p99_ns=2092840 max_ns=2104147",
+          "[ps5-indirect] n=64 indexed=0 gpu=1 span=2032 samples=100 producer_ns=10198 submit_ns=798388 finish_ns=86135 p50_ns=812519 p95_ns=2021796 p99_ns=2111283 max_ns=2117778",
+          "[ps5-indirect] n=64 indexed=1 gpu=0 span=2036 samples=100 producer_ns=2292 submit_ns=760289 finish_ns=138437 p50_ns=807468 p95_ns=2072152 p99_ns=2112004 max_ns=2120584",
+          "[ps5-indirect] n=64 indexed=1 gpu=1 span=2036 samples=100 producer_ns=10140 submit_ns=794186 finish_ns=111754 p50_ns=833127 p95_ns=2083859 p99_ns=2128202 max_ns=2128202",
+          "[ps5-indirect] n=1024 indexed=0 gpu=0 span=32752 samples=8 producer_ns=6835 submit_ns=12728738 finish_ns=102797 p50_ns=12888127 p95_ns=13203417 p99_ns=13203417 max_ns=13203417",
+          "[ps5-indirect] n=1024 indexed=0 gpu=1 span=32752 samples=8 producer_ns=25829 submit_ns=12637157 finish_ns=104411 p50_ns=12603389 p95_ns=13271013 p99_ns=13271013 max_ns=13271013",
+          "[ps5-indirect] n=1024 indexed=1 gpu=0 span=32756 samples=8 producer_ns=6995 submit_ns=12350414 finish_ns=104892 p50_ns=12327390 p95_ns=12775066 p99_ns=12775066 max_ns=12775066",
+          "[ps5-indirect] n=1024 indexed=1 gpu=1 span=32756 samples=8 producer_ns=22662 submit_ns=12475042 finish_ns=114605 p50_ns=12571636 p95_ns=12819649 p99_ns=12819649 max_ns=12819649",
+          "[ps5-indirect] n=8192 indexed=0 gpu=0 span=262128 samples=3 producer_ns=31806 submit_ns=99362472 finish_ns=100953 p50_ns=99685352 p95_ns=101273105 p99_ns=101273105 max_ns=101273105",
+          "[ps5-indirect] n=8192 indexed=0 gpu=1 span=262128 samples=3 producer_ns=42658 submit_ns=104074196 finish_ns=96516 p50_ns=104210137 p95_ns=105460389 p99_ns=105460389 max_ns=105460389",
+          "[ps5-indirect] n=8192 indexed=1 gpu=0 span=262132 samples=3 producer_ns=32074 submit_ns=104901362 finish_ns=101167 p50_ns=104663666 p95_ns=106265772 p99_ns=106265772 max_ns=106265772",
+          "[ps5-indirect] n=8192 indexed=1 gpu=1 span=262132 samples=3 producer_ns=38542 submit_ns=105053394 finish_ns=98360 p50_ns=105319904 p95_ns=106563259 p99_ns=106563259 max_ns=106563259",
+          "[ps5-descriptor-reuse] hits=477706 misses=2984 retained=768",
+          "[ps5-indirect-summary] calls=892 records=213164 maps=1768 map_cycles=31252509 decode_cycles=20128187 draw_cycles=4230059975 total_cycles=4281440671",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=160076 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1826 entries=160538 submissions=2918 retired=1826 blocking=1335 wait_ns=63238486",
+          "[ps5-indirect] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:05:42Z",
+        "build": "candidate",
+        "log_sha256": "aacc08e7992c5ef74354f28fb01480aa09027a0e1e3c07f441ce48a1a8cb4825",
+        "observations": [
+          "[ps5-indirect] begin",
+          "[ps5-indirect] n=2 indexed=0 gpu=0 span=48 samples=100 producer_ns=1875 submit_ns=34617 finish_ns=37809 p50_ns=47951 p95_ns=55729 p99_ns=1281925 max_ns=1361389",
+          "[ps5-indirect] n=2 indexed=0 gpu=1 span=48 samples=100 producer_ns=8332 submit_ns=74902 finish_ns=12148 p50_ns=67517 p95_ns=79383 p99_ns=1384723 max_ns=1389774",
+          "[ps5-indirect] n=2 indexed=1 gpu=0 span=52 samples=100 producer_ns=1974 submit_ns=35082 finish_ns=38563 p50_ns=48592 p95_ns=56531 p99_ns=1358582 max_ns=1361950",
+          "[ps5-indirect] n=2 indexed=1 gpu=1 span=52 samples=100 producer_ns=7846 submit_ns=74127 finish_ns=12553 p50_ns=67596 p95_ns=71846 p99_ns=1387770 max_ns=1392821",
+          "[ps5-indirect] n=64 indexed=0 gpu=0 span=2032 samples=100 producer_ns=2257 submit_ns=748228 finish_ns=112897 p50_ns=801053 p95_ns=840023 p99_ns=2096208 max_ns=2104868",
+          "[ps5-indirect] n=64 indexed=0 gpu=1 span=2032 samples=100 producer_ns=10095 submit_ns=797735 finish_ns=99088 p50_ns=811718 p95_ns=2108076 p99_ns=2146725 max_ns=2165488",
+          "[ps5-indirect] n=64 indexed=1 gpu=0 span=2036 samples=100 producer_ns=2253 submit_ns=748738 finish_ns=112909 p50_ns=798246 p95_ns=839542 p99_ns=2102221 max_ns=2104708",
+          "[ps5-indirect] n=64 indexed=1 gpu=1 span=2036 samples=100 producer_ns=9934 submit_ns=790378 finish_ns=86531 p50_ns=820137 p95_ns=1029501 p99_ns=2127400 max_ns=2128042",
+          "[ps5-indirect] n=1024 indexed=0 gpu=0 span=32752 samples=8 producer_ns=7146 submit_ns=12493956 finish_ns=256282 p50_ns=12577809 p95_ns=14012328 p99_ns=14012328 max_ns=14012328",
+          "[ps5-indirect] n=1024 indexed=0 gpu=1 span=32752 samples=8 producer_ns=25469 submit_ns=12768821 finish_ns=105143 p50_ns=12986515 p95_ns=13068225 p99_ns=13068225 max_ns=13068225",
+          "[ps5-indirect] n=1024 indexed=1 gpu=0 span=32756 samples=8 producer_ns=7006 submit_ns=12251154 finish_ns=262026 p50_ns=12352409 p95_ns=13613967 p99_ns=13613967 max_ns=13613967",
+          "[ps5-indirect] n=1024 indexed=1 gpu=1 span=32756 samples=8 producer_ns=22211 submit_ns=12521780 finish_ns=102918 p50_ns=12651821 p95_ns=12913466 p99_ns=12913466 max_ns=12913466",
+          "[ps5-indirect] n=8192 indexed=0 gpu=0 span=262128 samples=3 producer_ns=31406 submit_ns=98489813 finish_ns=100793 p50_ns=98238005 p95_ns=99720554 p99_ns=99720554 max_ns=99720554",
+          "[ps5-indirect] n=8192 indexed=0 gpu=1 span=262128 samples=3 producer_ns=36965 submit_ns=100450990 finish_ns=526310 p50_ns=101224351 p95_ns=102391210 p99_ns=102391210 max_ns=102391210",
+          "[ps5-indirect] n=8192 indexed=1 gpu=0 span=262132 samples=3 producer_ns=33410 submit_ns=102428309 finish_ns=101087 p50_ns=102455118 p95_ns=103179994 p99_ns=103179994 max_ns=103179994",
+          "[ps5-indirect] n=8192 indexed=1 gpu=1 span=262132 samples=3 producer_ns=36110 submit_ns=101107040 finish_ns=103973 p50_ns=101021402 p95_ns=103124346 p99_ns=103124346 max_ns=103124346",
+          "[ps5-descriptor-reuse] hits=477514 misses=3176 retained=768",
+          "[ps5-indirect-summary] calls=892 records=213164 maps=1768 map_cycles=35952304 decode_cycles=18411721 draw_cycles=4145726282 total_cycles=4200090307",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=160076 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1826 entries=160538 submissions=2918 retired=1826 blocking=1336 wait_ns=60781627",
+          "[ps5-indirect] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:09:08Z",
+        "build": "control",
+        "log_sha256": "33d64a415a0670636510f5e0020fb1b6cecd88b6676c8ee22f554d15edf495ec",
+        "observations": [
+          "[ps5-indirect] begin",
+          "[ps5-indirect] n=2 indexed=0 gpu=0 span=48 samples=100 producer_ns=1909 submit_ns=35327 finish_ns=38674 p50_ns=48833 p95_ns=58375 p99_ns=1360587 max_ns=1365639",
+          "[ps5-indirect] n=2 indexed=0 gpu=1 span=48 samples=100 producer_ns=8419 submit_ns=74498 finish_ns=12277 p50_ns=67195 p95_ns=81068 p99_ns=1384161 max_ns=1387690",
+          "[ps5-indirect] n=2 indexed=1 gpu=0 span=52 samples=100 producer_ns=1883 submit_ns=35403 finish_ns=38587 p50_ns=48913 p95_ns=56530 p99_ns=1332682 max_ns=1361629",
+          "[ps5-indirect] n=2 indexed=1 gpu=1 span=52 samples=100 producer_ns=7871 submit_ns=74276 finish_ns=12545 p50_ns=67516 p95_ns=75214 p99_ns=1385445 max_ns=1386166",
+          "[ps5-indirect] n=64 indexed=0 gpu=0 span=2032 samples=100 producer_ns=2205 submit_ns=746031 finish_ns=101343 p50_ns=795920 p95_ns=881719 p99_ns=2071912 max_ns=2102703",
+          "[ps5-indirect] n=64 indexed=0 gpu=1 span=2032 samples=100 producer_ns=9691 submit_ns=785177 finish_ns=111433 p50_ns=815566 p95_ns=2091557 p99_ns=2140310 max_ns=2188501",
+          "[ps5-indirect] n=64 indexed=1 gpu=0 span=2036 samples=100 producer_ns=2444 submit_ns=752388 finish_ns=125428 p50_ns=804099 p95_ns=1982024 p99_ns=2090274 max_ns=2115212",
+          "[ps5-indirect] n=64 indexed=1 gpu=1 span=2036 samples=100 producer_ns=9699 submit_ns=803888 finish_ns=99199 p50_ns=822062 p95_ns=2093803 p99_ns=2129405 max_ns=2136702",
+          "[ps5-indirect] n=1024 indexed=0 gpu=0 span=32752 samples=8 producer_ns=8820 submit_ns=13879430 finish_ns=353157 p50_ns=13985626 p95_ns=15460958 p99_ns=15460958 max_ns=15460958",
+          "[ps5-indirect] n=1024 indexed=0 gpu=1 span=32752 samples=8 producer_ns=30781 submit_ns=13696256 finish_ns=196293 p50_ns=13781955 p95_ns=14223295 p99_ns=14223295 max_ns=14223295",
+          "[ps5-indirect] n=1024 indexed=1 gpu=0 span=32756 samples=8 producer_ns=7547 submit_ns=13702841 finish_ns=193237 p50_ns=13852198 p95_ns=14047689 p99_ns=14047689 max_ns=14047689",
+          "[ps5-indirect] n=1024 indexed=1 gpu=1 span=32756 samples=8 producer_ns=31713 submit_ns=13701198 finish_ns=185408 p50_ns=13898785 p95_ns=13973759 p99_ns=13973759 max_ns=13973759",
+          "[ps5-indirect] n=8192 indexed=0 gpu=0 span=262128 samples=3 producer_ns=29347 submit_ns=101521626 finish_ns=240663 p50_ns=102090515 p95_ns=102518545 p99_ns=102518545 max_ns=102518545",
+          "[ps5-indirect] n=8192 indexed=0 gpu=1 span=262128 samples=3 producer_ns=36110 submit_ns=102515096 finish_ns=241893 p50_ns=103006954 p95_ns=103598883 p99_ns=103598883 max_ns=103598883",
+          "[ps5-indirect] n=8192 indexed=1 gpu=0 span=262132 samples=3 producer_ns=30390 submit_ns=103416247 finish_ns=283295 p50_ns=103511642 p95_ns=104194421 p99_ns=104194421 max_ns=104194421",
+          "[ps5-indirect] n=8192 indexed=1 gpu=1 span=262132 samples=3 producer_ns=36191 submit_ns=103275495 finish_ns=245608 p50_ns=103646915 p95_ns=104697745 p99_ns=104697745 max_ns=104697745",
+          "[ps5-descriptor-reuse] hits=434890 misses=45800 retained=768",
+          "[ps5-indirect-summary] calls=892 records=213164 maps=1768 map_cycles=33722350 decode_cycles=19270936 draw_cycles=4298650533 total_cycles=4351643819",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=160076 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1826 entries=160538 submissions=2918 retired=1826 blocking=1334 wait_ns=61752824",
+          "[ps5-indirect] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "completion": {
+    "gate": "egl_public_gl46_indirect",
+    "builds": {
+      "control": {
+        "source": "fa9a643b3eec498c053d22fa5187f261da1ebdba",
+        "app_source": "fa9a643b3eec498c053d22fa5187f261da1ebdba",
+        "tree": "3b80f075d358dd78052cd4f374b12ea4dfee03f0",
+        "test_git_object": "9bd40f81f975a46db4ba2f7ef9f3e074fb1f91b5",
+        "sdk_manifest_sha256": "50022728c01ade51a9af30f21ace625e68c7db88557a8d75bbe9fc89087268be",
+        "eboot_sha256": "ee9251b02f6d1a1f9e15d6fd96a20292ac254b33dd87e28a4131df2c2a5175ca",
+        "runtime_driver_sha256": "650f081dac9f752ceb653dfdb9bb8a1d14d05f47a5f97f8a72d8795c9e871ecd",
+        "shader_cache_header_sha256": "2f5b776a7d161373bea8ba8cd6b2e9da4ae094da7e79ef86b674cd4d8add4ef9"
+      },
+      "candidate": {
+        "source": "176e3f5e607d8180cf47ad9a340a3e0c2b1a85a0",
+        "app_source": "176e3f5e607d8180cf47ad9a340a3e0c2b1a85a0",
+        "tree": "70f4007f6809d641533d25444b4a68de897c1f99",
+        "test_git_object": "9bd40f81f975a46db4ba2f7ef9f3e074fb1f91b5",
+        "sdk_manifest_sha256": "5b1bb5f6b8bba4020aaec48048af15b5c84a761c5f88e265a546cdc806f4a53d",
+        "eboot_sha256": "26ac55cfc96d9be31e3a260a93476e05e2e50c5adb28fc29d750837cbd913fbb",
+        "runtime_driver_sha256": "650f081dac9f752ceb653dfdb9bb8a1d14d05f47a5f97f8a72d8795c9e871ecd",
+        "shader_cache_header_sha256": "2f5b776a7d161373bea8ba8cd6b2e9da4ae094da7e79ef86b674cd4d8add4ef9"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T19:12:34Z",
+        "build": "control",
+        "log_sha256": "fee37327ae48d22fe8b11e4d8aa15ada66929dc933404b3214ac976bc1c545df",
+        "observations": [
+          "[ps5-indirect] begin",
+          "[ps5-indirect] n=2 indexed=0 gpu=0 span=48 samples=100 producer_ns=1964 submit_ns=34814 finish_ns=25459 p50_ns=47951 p95_ns=57092 p99_ns=71125 max_ns=1362190",
+          "[ps5-indirect] n=2 indexed=0 gpu=1 span=48 samples=100 producer_ns=8391 submit_ns=60376 finish_ns=25293 p50_ns=66473 p95_ns=76177 p99_ns=1383039 max_ns=1398274",
+          "[ps5-indirect] n=2 indexed=1 gpu=0 span=52 samples=100 producer_ns=1853 submit_ns=34668 finish_ns=13926 p50_ns=48272 p95_ns=52281 p99_ns=57734 max_ns=224038",
+          "[ps5-indirect] n=2 indexed=1 gpu=1 span=52 samples=100 producer_ns=7941 submit_ns=73913 finish_ns=12868 p50_ns=67276 p95_ns=75855 p99_ns=1385605 max_ns=1391538",
+          "[ps5-indirect] n=64 indexed=0 gpu=0 span=2032 samples=100 producer_ns=2153 submit_ns=723501 finish_ns=123891 p50_ns=768577 p95_ns=2032782 p99_ns=2068945 max_ns=2071912",
+          "[ps5-indirect] n=64 indexed=0 gpu=1 span=2032 samples=100 producer_ns=9782 submit_ns=747301 finish_ns=123919 p50_ns=801935 p95_ns=2067181 p99_ns=2114250 max_ns=2117618",
+          "[ps5-indirect] n=64 indexed=1 gpu=0 span=2036 samples=100 producer_ns=2165 submit_ns=751324 finish_ns=137502 p50_ns=795039 p95_ns=2066058 p99_ns=2112326 max_ns=2132131",
+          "[ps5-indirect] n=64 indexed=1 gpu=1 span=2036 samples=100 producer_ns=10369 submit_ns=785238 finish_ns=99923 p50_ns=810194 p95_ns=2092439 p99_ns=2144800 max_ns=2181044",
+          "[ps5-indirect] n=1024 indexed=0 gpu=0 span=32752 samples=8 producer_ns=7206 submit_ns=12587612 finish_ns=114384 p50_ns=12670985 p95_ns=12904485 p99_ns=12904485 max_ns=12904485",
+          "[ps5-indirect] n=1024 indexed=0 gpu=1 span=32752 samples=8 producer_ns=26371 submit_ns=12856043 finish_ns=256232 p50_ns=13092842 p95_ns=14174703 p99_ns=14174703 max_ns=14174703",
+          "[ps5-indirect] n=1024 indexed=1 gpu=0 span=32756 samples=8 producer_ns=7397 submit_ns=12308677 finish_ns=255310 p50_ns=12418562 p95_ns=13622466 p99_ns=13622466 max_ns=13622466",
+          "[ps5-indirect] n=1024 indexed=1 gpu=1 span=32756 samples=8 producer_ns=23434 submit_ns=12693367 finish_ns=97565 p50_ns=12750690 p95_ns=13795426 p99_ns=13795426 max_ns=13795426",
+          "[ps5-indirect] n=8192 indexed=0 gpu=0 span=262128 samples=3 producer_ns=28573 submit_ns=98780459 finish_ns=107074 p50_ns=98589297 p95_ns=100103359 p99_ns=100103359 max_ns=100103359",
+          "[ps5-indirect] n=8192 indexed=0 gpu=1 span=262128 samples=3 producer_ns=39210 submit_ns=103670863 finish_ns=100231 p50_ns=103664314 p95_ns=105107172 p99_ns=105107172 max_ns=105107172",
+          "[ps5-indirect] n=8192 indexed=1 gpu=0 span=262132 samples=3 producer_ns=30764 submit_ns=103847592 finish_ns=100900 p50_ns=104550124 p95_ns=105332173 p99_ns=105332173 max_ns=105332173",
+          "[ps5-indirect] n=8192 indexed=1 gpu=1 span=262132 samples=3 producer_ns=38462 submit_ns=103901075 finish_ns=95420 p50_ns=104496239 p95_ns=105479633 p99_ns=105479633 max_ns=105479633",
+          "[ps5-descriptor-reuse] hits=477466 misses=3224 retained=768",
+          "[ps5-indirect-summary] calls=892 records=213164 maps=1768 map_cycles=27156507 decode_cycles=23617635 draw_cycles=4179264236 total_cycles=4230038378",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=160076 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1826 entries=160538 submissions=2918 retired=1826 blocking=1333 wait_ns=58901711",
+          "[ps5-queue-pauses] past_spin=34 full_sleeps=34 peak_wait_ns=1324664",
+          "[ps5-indirect] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:20:49Z",
+        "build": "candidate",
+        "log_sha256": "13b01fe0b964213f76662abe7e82cf7de478d9a10f9c964adcb04c31a70e6765",
+        "observations": [
+          "[ps5-indirect] begin",
+          "[ps5-indirect] n=2 indexed=0 gpu=0 span=48 samples=100 producer_ns=1911 submit_ns=35051 finish_ns=22202 p50_ns=48351 p95_ns=54526 p99_ns=68719 max_ns=1021483",
+          "[ps5-indirect] n=2 indexed=0 gpu=1 span=48 samples=100 producer_ns=8136 submit_ns=57653 finish_ns=12268 p50_ns=67115 p95_ns=74493 p99_ns=83312 max_ns=1054198",
+          "[ps5-indirect] n=2 indexed=1 gpu=0 span=52 samples=100 producer_ns=1890 submit_ns=35101 finish_ns=31274 p50_ns=48432 p95_ns=56451 p99_ns=953566 max_ns=1032949",
+          "[ps5-indirect] n=2 indexed=1 gpu=1 span=52 samples=100 producer_ns=8193 submit_ns=58043 finish_ns=12485 p50_ns=68238 p95_ns=81709 p99_ns=90770 max_ns=983555",
+          "[ps5-indirect] n=64 indexed=0 gpu=0 span=2032 samples=100 producer_ns=2269 submit_ns=745665 finish_ns=96341 p50_ns=797364 p95_ns=1273506 p99_ns=1750769 max_ns=1875859",
+          "[ps5-indirect] n=64 indexed=0 gpu=1 span=2032 samples=100 producer_ns=9521 submit_ns=764678 finish_ns=82341 p50_ns=798406 p95_ns=1285533 p99_ns=1916512 max_ns=1934234",
+          "[ps5-indirect] n=64 indexed=1 gpu=0 span=2036 samples=100 producer_ns=2196 submit_ns=739458 finish_ns=74986 p50_ns=789185 p95_ns=939613 p99_ns=1311994 max_ns=1788216",
+          "[ps5-indirect] n=64 indexed=1 gpu=1 span=2036 samples=100 producer_ns=9695 submit_ns=753390 finish_ns=106999 p50_ns=812359 p95_ns=1472446 p99_ns=1844425 max_ns=1852364",
+          "[ps5-indirect] n=1024 indexed=0 gpu=0 span=32752 samples=8 producer_ns=7928 submit_ns=12555668 finish_ns=200283 p50_ns=12751411 p95_ns=13705538 p99_ns=13705538 max_ns=13705538",
+          "[ps5-indirect] n=1024 indexed=0 gpu=1 span=32752 samples=8 producer_ns=22892 submit_ns=12739644 finish_ns=159639 p50_ns=12696885 p95_ns=13438039 p99_ns=13438039 max_ns=13438039",
+          "[ps5-indirect] n=1024 indexed=1 gpu=0 span=32756 samples=8 producer_ns=7527 submit_ns=12572588 finish_ns=100803 p50_ns=12716691 p95_ns=13084663 p99_ns=13084663 max_ns=13084663",
+          "[ps5-indirect] n=1024 indexed=1 gpu=1 span=32756 samples=8 producer_ns=22171 submit_ns=12467665 finish_ns=99570 p50_ns=12518313 p95_ns=13096128 p99_ns=13096128 max_ns=13096128",
+          "[ps5-indirect] n=8192 indexed=0 gpu=0 span=262128 samples=3 producer_ns=32208 submit_ns=97144970 finish_ns=103091 p50_ns=97286043 p95_ns=97472073 p99_ns=97472073 max_ns=97472073",
+          "[ps5-indirect] n=8192 indexed=0 gpu=1 span=262128 samples=3 producer_ns=39130 submit_ns=99238291 finish_ns=101274 p50_ns=98892960 p95_ns=100892063 p99_ns=100892063 max_ns=100892063",
+          "[ps5-indirect] n=8192 indexed=1 gpu=0 span=262132 samples=3 producer_ns=31272 submit_ns=103650068 finish_ns=101167 p50_ns=104734389 p95_ns=105028751 p99_ns=105028751 max_ns=105028751",
+          "[ps5-indirect] n=8192 indexed=1 gpu=1 span=262132 samples=3 producer_ns=36137 submit_ns=104005343 finish_ns=105737 p50_ns=104230344 p95_ns=105395358 p99_ns=105395358 max_ns=105395358",
+          "[ps5-descriptor-reuse] hits=477538 misses=3152 retained=768",
+          "[ps5-indirect-summary] calls=892 records=213164 maps=1768 map_cycles=23398555 decode_cycles=19091266 draw_cycles=4139942244 total_cycles=4182432065",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=160076 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1826 entries=160538 submissions=2918 retired=1826 blocking=1332 wait_ns=42178597",
+          "[ps5-queue-pauses] past_spin=35 full_sleeps=0 peak_wait_ns=1143605",
+          "[ps5-indirect] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:22:03Z",
+        "build": "candidate",
+        "log_sha256": "f1ebd58d290871bffdfc5f115ab0b78b855470935026437085c69d5d85a721e2",
+        "observations": [
+          "[ps5-indirect] begin",
+          "[ps5-indirect] n=2 indexed=0 gpu=0 span=48 samples=100 producer_ns=1882 submit_ns=34189 finish_ns=30884 p50_ns=47790 p95_ns=54607 p99_ns=960462 max_ns=991574",
+          "[ps5-indirect] n=2 indexed=0 gpu=1 span=48 samples=100 producer_ns=7891 submit_ns=67708 finish_ns=12075 p50_ns=66153 p95_ns=73049 p99_ns=1044816 max_ns=1139516",
+          "[ps5-indirect] n=2 indexed=1 gpu=0 span=52 samples=100 producer_ns=1880 submit_ns=35069 finish_ns=23014 p50_ns=48512 p95_ns=52121 p99_ns=64710 max_ns=1121072",
+          "[ps5-indirect] n=2 indexed=1 gpu=1 span=52 samples=100 producer_ns=8028 submit_ns=68334 finish_ns=12562 p50_ns=67596 p95_ns=75054 p99_ns=1061655 max_ns=1125884",
+          "[ps5-indirect] n=64 indexed=0 gpu=0 span=2032 samples=100 producer_ns=2170 submit_ns=729569 finish_ns=79459 p50_ns=776676 p95_ns=1271501 p99_ns=1346555 max_ns=1433074",
+          "[ps5-indirect] n=64 indexed=0 gpu=1 span=2032 samples=100 producer_ns=9227 submit_ns=766645 finish_ns=81842 p50_ns=802817 p95_ns=1284731 p99_ns=1855251 max_ns=1926937",
+          "[ps5-indirect] n=64 indexed=1 gpu=0 span=2036 samples=100 producer_ns=2182 submit_ns=737733 finish_ns=64680 p50_ns=788865 p95_ns=832806 p99_ns=1135025 max_ns=1144167",
+          "[ps5-indirect] n=64 indexed=1 gpu=1 span=2036 samples=100 producer_ns=9492 submit_ns=752942 finish_ns=97689 p50_ns=809231 p95_ns=1162128 p99_ns=1797437 max_ns=1833601",
+          "[ps5-indirect] n=1024 indexed=0 gpu=0 span=32752 samples=8 producer_ns=6825 submit_ns=12421568 finish_ns=117822 p50_ns=12589117 p95_ns=12889009 p99_ns=12889009 max_ns=12889009",
+          "[ps5-indirect] n=1024 indexed=0 gpu=1 span=32752 samples=8 producer_ns=26381 submit_ns=12556470 finish_ns=141607 p50_ns=12601625 p95_ns=13119944 p99_ns=13119944 max_ns=13119944",
+          "[ps5-indirect] n=1024 indexed=1 gpu=0 span=32756 samples=8 producer_ns=7527 submit_ns=12324614 finish_ns=100612 p50_ns=12393864 p95_ns=12681409 p99_ns=12681409 max_ns=12681409",
+          "[ps5-indirect] n=1024 indexed=1 gpu=1 span=32756 samples=8 producer_ns=23554 submit_ns=12273185 finish_ns=102236 p50_ns=12360828 p95_ns=12681490 p99_ns=12681490 max_ns=12681490",
+          "[ps5-indirect] n=8192 indexed=0 gpu=0 span=262128 samples=3 producer_ns=31700 submit_ns=97894276 finish_ns=98948 p50_ns=97806287 p95_ns=98533167 p99_ns=98533167 max_ns=98533167",
+          "[ps5-indirect] n=8192 indexed=0 gpu=1 span=262128 samples=3 producer_ns=34720 submit_ns=98981644 finish_ns=104535 p50_ns=99872425 p95_ns=99989175 p99_ns=99989175 max_ns=99989175",
+          "[ps5-indirect] n=8192 indexed=1 gpu=0 span=262132 samples=3 producer_ns=34399 submit_ns=101728798 finish_ns=102717 p50_ns=101547499 p95_ns=103174542 p99_ns=103174542 max_ns=103174542",
+          "[ps5-indirect] n=8192 indexed=1 gpu=1 span=262132 samples=3 producer_ns=36404 submit_ns=100310130 finish_ns=106673 p50_ns=100524332 p95_ns=101135587 p99_ns=101135587 max_ns=101135587",
+          "[ps5-descriptor-reuse] hits=477346 misses=3344 retained=768",
+          "[ps5-indirect-summary] calls=892 records=213164 maps=1768 map_cycles=25193550 decode_cycles=18433146 draw_cycles=4094462860 total_cycles=4138089556",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=160076 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1826 entries=160538 submissions=2918 retired=1826 blocking=1335 wait_ns=38891303",
+          "[ps5-queue-pauses] past_spin=33 full_sleeps=0 peak_wait_ns=1150420",
+          "[ps5-indirect] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:25:28Z",
+        "build": "control",
+        "log_sha256": "e54c3280d639a47eea85357419d514556f00146fe10651e90471647e8d589da1",
+        "observations": [
+          "[ps5-indirect] begin",
+          "[ps5-indirect] n=2 indexed=0 gpu=0 span=48 samples=100 producer_ns=1888 submit_ns=34739 finish_ns=38760 p50_ns=48031 p95_ns=56611 p99_ns=1361148 max_ns=1373176",
+          "[ps5-indirect] n=2 indexed=0 gpu=1 span=48 samples=100 producer_ns=7807 submit_ns=73097 finish_ns=11978 p50_ns=65832 p95_ns=71685 p99_ns=1385123 max_ns=1394585",
+          "[ps5-indirect] n=2 indexed=1 gpu=0 span=52 samples=100 producer_ns=1863 submit_ns=34897 finish_ns=12274 p50_ns=48111 p95_ns=53243 p99_ns=68639 max_ns=68880",
+          "[ps5-indirect] n=2 indexed=1 gpu=1 span=52 samples=100 producer_ns=8075 submit_ns=61507 finish_ns=25748 p50_ns=67757 p95_ns=77219 p99_ns=1381916 max_ns=1386727",
+          "[ps5-indirect] n=64 indexed=0 gpu=0 span=2032 samples=100 producer_ns=2226 submit_ns=739650 finish_ns=125046 p50_ns=781247 p95_ns=2061167 p99_ns=2090515 max_ns=2092921",
+          "[ps5-indirect] n=64 indexed=0 gpu=1 span=2032 samples=100 producer_ns=10300 submit_ns=786221 finish_ns=98586 p50_ns=810755 p95_ns=2030135 p99_ns=2145201 max_ns=2154664",
+          "[ps5-indirect] n=64 indexed=1 gpu=0 span=2036 samples=100 producer_ns=2286 submit_ns=753612 finish_ns=127253 p50_ns=804741 p95_ns=2058440 p99_ns=2100538 max_ns=2115052",
+          "[ps5-indirect] n=64 indexed=1 gpu=1 span=2036 samples=100 producer_ns=10282 submit_ns=770688 finish_ns=124514 p50_ns=825830 p95_ns=2038795 p99_ns=2133414 max_ns=2143437",
+          "[ps5-indirect] n=1024 indexed=0 gpu=0 span=32752 samples=8 producer_ns=7407 submit_ns=12488603 finish_ns=95841 p50_ns=12567547 p95_ns=12803612 p99_ns=12803612 max_ns=12803612",
+          "[ps5-indirect] n=1024 indexed=0 gpu=1 span=32752 samples=8 producer_ns=25027 submit_ns=12685609 finish_ns=97114 p50_ns=12705145 p95_ns=13385437 p99_ns=13385437 max_ns=13385437",
+          "[ps5-indirect] n=1024 indexed=1 gpu=0 span=32756 samples=8 producer_ns=6815 submit_ns=12310832 finish_ns=259550 p50_ns=12433316 p95_ns=13516059 p99_ns=13516059 max_ns=13516059",
+          "[ps5-indirect] n=1024 indexed=1 gpu=1 span=32756 samples=8 producer_ns=22873 submit_ns=12320384 finish_ns=100963 p50_ns=12328834 p95_ns=13092279 p99_ns=13092279 max_ns=13092279",
+          "[ps5-indirect] n=8192 indexed=0 gpu=0 span=262128 samples=3 producer_ns=28866 submit_ns=98898038 finish_ns=105470 p50_ns=99654160 p95_ns=99935210 p99_ns=99935210 max_ns=99935210",
+          "[ps5-indirect] n=8192 indexed=0 gpu=1 span=262128 samples=3 producer_ns=36858 submit_ns=102821726 finish_ns=105310 p50_ns=103699757 p95_ns=104950490 p99_ns=104950490 max_ns=104950490",
+          "[ps5-indirect] n=8192 indexed=1 gpu=0 span=262132 samples=3 producer_ns=32555 submit_ns=103178952 finish_ns=106646 p50_ns=102937835 p95_ns=105628618 p99_ns=105628618 max_ns=105628618",
+          "[ps5-indirect] n=8192 indexed=1 gpu=1 span=262132 samples=3 producer_ns=35816 submit_ns=100746633 finish_ns=96356 p50_ns=100962466 p95_ns=101388010 p99_ns=101388010 max_ns=101388010",
+          "[ps5-descriptor-reuse] hits=477634 misses=3056 retained=768",
+          "[ps5-indirect-summary] calls=892 records=213164 maps=1768 map_cycles=25027582 decode_cycles=23229834 draw_cycles=4148679064 total_cycles=4196936480",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=160076 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1826 entries=160538 submissions=2918 retired=1826 blocking=1332 wait_ns=57521920",
+          "[ps5-queue-pauses] past_spin=33 full_sleeps=33 peak_wait_ns=1320494",
+          "[ps5-indirect] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "texel": {
+    "gate": "egl_public_gl46_regressions",
+    "builds": {
+      "control": {
+        "source": "f1d0dd0003f35c2ebc4043702090ef40911c8251",
+        "app_source": "f1d0dd0003f35c2ebc4043702090ef40911c8251",
+        "tree": "5c1b1c15d1c5fb5945145fa1f8c8aee1d16fe117",
+        "test_git_object": "29fe48b88385d1c452de1fa5b123d2f324891473",
+        "sdk_manifest_sha256": "465c03178aa99b1a46cb56ae0c5ebb5068c4036edc028aeb134e4bf50ece4857",
+        "eboot_sha256": "10e071c4412feedb5a762b642f7f91ddcd2a5b566544421de64330bd12a4b2c0",
+        "runtime_driver_sha256": "ec52f20eee73eb4c24d26842310839c21512c0751bc5256acf29a20d5958d44a",
+        "shader_cache_header_sha256": "2f5b776a7d161373bea8ba8cd6b2e9da4ae094da7e79ef86b674cd4d8add4ef9"
+      },
+      "candidate": {
+        "source": "80a887f47ccded8d95c40c4c5398c1b08b02330b",
+        "app_source": "80a887f47ccded8d95c40c4c5398c1b08b02330b",
+        "tree": "92cad26e0c4fe5b99c8c87124203c9b577e08346",
+        "test_git_object": "29fe48b88385d1c452de1fa5b123d2f324891473",
+        "sdk_manifest_sha256": "abc224e52efa78d1535d424fabf2eec5b83a976527e30e41a6ebbab337d40e16",
+        "eboot_sha256": "4f86e90e10c9a464cce9555daea67985464260769e128ee6419f25f0ba79bd69",
+        "runtime_driver_sha256": "d5da57bf1bcef43bf12be660ad7b64454035595469934a704531808089f17048",
+        "shader_cache_header_sha256": "2f5b776a7d161373bea8ba8cd6b2e9da4ae094da7e79ef86b674cd4d8add4ef9"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T21:49:40Z",
+        "build": "control",
+        "log_sha256": "7d1f85bfacc5f354684d185af7562e070a337c76eef8f0bad0cbdea470e1e2c8",
+        "observations": [
+          "[ps5-gl-regression] begin",
+          "[ps5-gallium] shared-render-pool bytes=335544320 arena-offset=67108864 arena-bytes=268435456",
+          "[ps5-gl-regression] render buffer PASS requested, bound and unbound",
+          "[ps5-gl-regression] sharing PASS no-error mismatch rejected, shared VBO visible",
+          "[ps5-gl-regression] offscreen PASS completed FBO before drawing to the default framebuffer",
+          "[ps5-gl-regression] timers PASS timestamp ordering, elapsed and pixels",
+          "[ps5-gl-regression] arrays stride=32 PASS counts=0,1,2,3",
+          "[ps5-gl-regression] indexed stride=32 PASS counts=0,1,2,3",
+          "[ps5-gl-regression] swaps PASS interval0=600 interval1=1",
+          "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+          "[ps5-transfer-summary] path=read-color presents=601 calls=24 bytes=96 ns=114260420 peak_ns=5895555 peak_frame_ns=101388971 peak_frame_calls=20 peak_frame_bytes=80 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=601 calls=49 bytes=0 ns=1254982 peak_ns=846117 peak_frame_ns=1148336 peak_frame_calls=41 peak_frame_bytes=0 retired_batches=10 peak_frame_batches=8",
+          "[ps5-cpu-flush-summary] calls=3117 bytes=6786926748",
+          "[ps5-gl-regression] deferred context deletion PASS drew before detach and rebound peer",
+          "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+          "[ps5-transfer-summary] path=read-color presents=601 calls=24 bytes=96 ns=114260420 peak_ns=5895555 peak_frame_ns=101388971 peak_frame_calls=20 peak_frame_bytes=80 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=601 calls=49 bytes=0 ns=1254982 peak_ns=846117 peak_frame_ns=1148336 peak_frame_calls=41 peak_frame_bytes=0 retired_batches=10 peak_frame_batches=8",
+          "[ps5-cpu-flush-summary] calls=3118 bytes=6787975324",
+          "[ps5-queue-summary] batches=612 entries=1225 submissions=612 retired=612 blocking=12 wait_ns=1126608",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=601",
+          "[ps5-gl-regression] cleanup=1 result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T21:53:07Z",
+        "build": "candidate",
+        "log_sha256": "ea4063146e9e1ca5f512670863f56ffaa15ccf958d8cda096afe0fc5749ff052",
+        "observations": [
+          "[ps5-gl-regression] begin",
+          "[ps5-gallium] shared-render-pool bytes=335544320 arena-offset=67108864 arena-bytes=268435456",
+          "[ps5-gl-regression] render buffer PASS requested, bound and unbound",
+          "[ps5-gl-regression] sharing PASS no-error mismatch rejected, shared VBO visible",
+          "[ps5-gl-regression] offscreen PASS completed FBO before drawing to the default framebuffer",
+          "[ps5-gl-regression] timers PASS timestamp ordering, elapsed and pixels",
+          "[ps5-gl-regression] arrays stride=32 PASS counts=0,1,2,3",
+          "[ps5-gl-regression] indexed stride=32 PASS counts=0,1,2,3",
+          "[ps5-gl-regression] swaps PASS interval0=600 interval1=1",
+          "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+          "[ps5-transfer-summary] path=read-color presents=601 calls=24 bytes=96 ns=36325 peak_ns=4250 peak_frame_ns=27906 peak_frame_calls=20 peak_frame_bytes=80 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=601 calls=49 bytes=0 ns=448635 peak_ns=50516 peak_frame_ns=341589 peak_frame_calls=41 peak_frame_bytes=0 retired_batches=10 peak_frame_batches=8",
+          "[ps5-cpu-flush-summary] calls=3117 bytes=4737276",
+          "[ps5-gl-regression] deferred context deletion PASS drew before detach and rebound peer",
+          "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+          "[ps5-transfer-summary] path=read-color presents=601 calls=24 bytes=96 ns=36325 peak_ns=4250 peak_frame_ns=27906 peak_frame_calls=20 peak_frame_bytes=80 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=601 calls=49 bytes=0 ns=448635 peak_ns=50516 peak_frame_ns=341589 peak_frame_calls=41 peak_frame_bytes=0 retired_batches=10 peak_frame_batches=8",
+          "[ps5-cpu-flush-summary] calls=3118 bytes=5785852",
+          "[ps5-queue-summary] batches=612 entries=1225 submissions=612 retired=612 blocking=12 wait_ns=493219",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=601",
+          "[ps5-gl-regression] cleanup=1 result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T21:54:22Z",
+        "build": "candidate",
+        "log_sha256": "08e7140a711d0841c1ab3a6055f60104b4f368541ac7281aef14e044f1a33261",
+        "observations": [
+          "[ps5-gl-regression] begin",
+          "[ps5-gallium] shared-render-pool bytes=335544320 arena-offset=67108864 arena-bytes=268435456",
+          "[ps5-gl-regression] render buffer PASS requested, bound and unbound",
+          "[ps5-gl-regression] sharing PASS no-error mismatch rejected, shared VBO visible",
+          "[ps5-gl-regression] offscreen PASS completed FBO before drawing to the default framebuffer",
+          "[ps5-gl-regression] timers PASS timestamp ordering, elapsed and pixels",
+          "[ps5-gl-regression] arrays stride=32 PASS counts=0,1,2,3",
+          "[ps5-gl-regression] indexed stride=32 PASS counts=0,1,2,3",
+          "[ps5-gl-regression] swaps PASS interval0=600 interval1=1",
+          "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+          "[ps5-transfer-summary] path=read-color presents=601 calls=24 bytes=96 ns=34242 peak_ns=2406 peak_frame_ns=27907 peak_frame_calls=20 peak_frame_bytes=80 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=601 calls=49 bytes=0 ns=442469 peak_ns=49795 peak_frame_ns=335901 peak_frame_calls=41 peak_frame_bytes=0 retired_batches=10 peak_frame_batches=8",
+          "[ps5-cpu-flush-summary] calls=3117 bytes=4737276",
+          "[ps5-gl-regression] deferred context deletion PASS drew before detach and rebound peer",
+          "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+          "[ps5-transfer-summary] path=read-color presents=601 calls=24 bytes=96 ns=34242 peak_ns=2406 peak_frame_ns=27907 peak_frame_calls=20 peak_frame_bytes=80 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=601 calls=49 bytes=0 ns=442469 peak_ns=49795 peak_frame_ns=335901 peak_frame_calls=41 peak_frame_bytes=0 retired_batches=10 peak_frame_batches=8",
+          "[ps5-cpu-flush-summary] calls=3118 bytes=5785852",
+          "[ps5-queue-summary] batches=612 entries=1225 submissions=612 retired=612 blocking=12 wait_ns=329564",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=601",
+          "[ps5-gl-regression] cleanup=1 result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T21:57:51Z",
+        "build": "control",
+        "log_sha256": "def890aab45c42854c8d3762d62c6dfcec6061d8c98c8b372676fef498bbfc12",
+        "observations": [
+          "[ps5-gl-regression] begin",
+          "[ps5-gallium] shared-render-pool bytes=335544320 arena-offset=67108864 arena-bytes=268435456",
+          "[ps5-gl-regression] render buffer PASS requested, bound and unbound",
+          "[ps5-gl-regression] sharing PASS no-error mismatch rejected, shared VBO visible",
+          "[ps5-gl-regression] offscreen PASS completed FBO before drawing to the default framebuffer",
+          "[ps5-gl-regression] timers PASS timestamp ordering, elapsed and pixels",
+          "[ps5-gl-regression] arrays stride=32 PASS counts=0,1,2,3",
+          "[ps5-gl-regression] indexed stride=32 PASS counts=0,1,2,3",
+          "[ps5-gl-regression] swaps PASS interval0=600 interval1=1",
+          "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+          "[ps5-transfer-summary] path=read-color presents=601 calls=24 bytes=96 ns=114276862 peak_ns=5919050 peak_frame_ns=101325066 peak_frame_calls=20 peak_frame_bytes=80 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=601 calls=49 bytes=0 ns=454250 peak_ns=51800 peak_frame_ns=346081 peak_frame_calls=41 peak_frame_bytes=0 retired_batches=10 peak_frame_batches=8",
+          "[ps5-cpu-flush-summary] calls=3117 bytes=6786926748",
+          "[ps5-gl-regression] deferred context deletion PASS drew before detach and rebound peer",
+          "[ps5-timer-source] gpu=0 frequency_hz=1000000000",
+          "[ps5-transfer-summary] path=read-color presents=601 calls=24 bytes=96 ns=114276862 peak_ns=5919050 peak_frame_ns=101325066 peak_frame_calls=20 peak_frame_bytes=80 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=601 calls=49 bytes=0 ns=454250 peak_ns=51800 peak_frame_ns=346081 peak_frame_calls=41 peak_frame_bytes=0 retired_batches=10 peak_frame_batches=8",
+          "[ps5-cpu-flush-summary] calls=3118 bytes=6787975324",
+          "[ps5-queue-summary] batches=612 entries=1225 submissions=612 retired=612 blocking=12 wait_ns=327960",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=601",
+          "[ps5-gl-regression] cleanup=1 result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "grid": {
+    "gate": "egl_public_core33_imgui_benchmark",
+    "builds": {
+      "control": {
+        "source": "2ec7c6a499dfc6a8f9e852bb531c218c877df5f4",
+        "app_source": "11b6506e24c079375918c46256c89a60e6c9cf83",
+        "tree": "826fee7039ff485a7605215579b29fe612603a50",
+        "test_git_object": "031613228401a6677dfd750f5064722084e30051",
+        "sdk_manifest_sha256": "ffb7fd45005799725cc3198e1c278ca05cabf2074bcf6005eeab2826072a2077",
+        "eboot_sha256": "c3e621a4cf434a1c0aa15b8f6850a035472663e3047f11a5a9f0301b0cfdc168",
+        "runtime_driver_sha256": "bc47e1a8ce885c30641a70b60af049eebcaa685578d6dac34e34e77b724e36b4",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      },
+      "candidate": {
+        "source": "cacb617c9906e482014fb1580ec07e33068c0009",
+        "app_source": "11b6506e24c079375918c46256c89a60e6c9cf83",
+        "tree": "9098a26b8c9726b0dbb7798bad5aaf8f84c8982f",
+        "test_git_object": "031613228401a6677dfd750f5064722084e30051",
+        "sdk_manifest_sha256": "4be62f238b37fe73f1321012670da884f1528f94e4e33dafdf8ac36b913415fa",
+        "eboot_sha256": "ec13d88fc3646b8f53a105c5cd274ffa48288033caff61dd3433f1fbd9dfb5ed",
+        "runtime_driver_sha256": "bee3a4fb2b0d3b2bbc2f3eb93f87c01fdcec859e90cc09e6cff6365ef5a0900f",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T22:01:17Z",
+        "build": "control",
+        "log_sha256": "92b688e2f35cc7326b6b3d047e54f0314ff7691de68d06e7119e697769c6828a",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=grid-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=266243 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=266243 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000110 fps=59.999779 render_mean_ms=5.217538 render_p50_ms=5.185353 render_p95_ms=5.512910 render_p99_ms=6.425501 frame_p50_ms=16.666707 frame_p95_ms=16.673923 frame_p99_ms=16.678173 render_misses=0 frame_misses=0 driver_draws=466200 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=1405440 misses=17247 retained=768",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=474229 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=3662 entries=474229 submissions=9155 retired=3662 blocking=3657 wait_ns=179389773",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T22:05:03Z",
+        "build": "candidate",
+        "log_sha256": "3b03e28dba2198590427f1d11291843a57da3c49d0916dc1b1faef187c6a1042",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=grid-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=266243 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=266243 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000026 fps=59.999948 render_mean_ms=5.243161 render_p50_ms=5.207965 render_p95_ms=5.528146 render_p99_ms=6.463189 frame_p50_ms=16.666226 frame_p95_ms=16.753307 frame_p99_ms=16.755954 render_misses=0 frame_misses=0 driver_draws=466200 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=1405440 misses=17247 retained=768",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=474229 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=3662 entries=474229 submissions=9155 retired=3662 blocking=3657 wait_ns=193219203",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T22:06:40Z",
+        "build": "candidate",
+        "log_sha256": "1155519963d6a3a94d4220584f8c66595c2a48f82ebff702b6ab2f34fa881bd3",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=grid-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=266243 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=266243 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000118 fps=59.999764 render_mean_ms=5.270743 render_p50_ms=5.231139 render_p95_ms=5.532796 render_p99_ms=6.487324 frame_p50_ms=16.666627 frame_p95_ms=16.673843 frame_p99_ms=16.676489 render_misses=0 frame_misses=0 driver_draws=466200 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=1405440 misses=17247 retained=768",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=474229 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=3662 entries=474229 submissions=9155 retired=3662 blocking=3657 wait_ns=173718266",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T22:10:26Z",
+        "build": "control",
+        "log_sha256": "2b4f82816702cb333d85f497efd975796bd8c7a025ec52cbd8616c4cecfcb3d9",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=grid-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=266243 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=266243 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000114 fps=59.999772 render_mean_ms=5.196563 render_p50_ms=5.171320 render_p95_ms=5.477949 render_p99_ms=5.785220 frame_p50_ms=16.666626 frame_p95_ms=16.689880 frame_p99_ms=16.693729 render_misses=0 frame_misses=0 driver_draws=466200 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=1405440 misses=17247 retained=768",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=474229 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=3662 entries=474229 submissions=9155 retired=3662 blocking=3655 wait_ns=145213517",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "dense": {
+    "gate": "egl_public_core33_imgui_benchmark",
+    "builds": {
+      "control": {
+        "source": "2ec7c6a499dfc6a8f9e852bb531c218c877df5f4",
+        "app_source": "ce12672faf155adf9256622153a4fda65519dfc4",
+        "tree": "826fee7039ff485a7605215579b29fe612603a50",
+        "test_git_object": "0978c4f137bed517c4684486a04c38c7de16c5e7",
+        "sdk_manifest_sha256": "ffb7fd45005799725cc3198e1c278ca05cabf2074bcf6005eeab2826072a2077",
+        "eboot_sha256": "df5f138319c6d6d25aa06d61e48d2217e21e93fac7674be4b13c5b916b460837",
+        "runtime_driver_sha256": "bc47e1a8ce885c30641a70b60af049eebcaa685578d6dac34e34e77b724e36b4",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      },
+      "candidate": {
+        "source": "cacb617c9906e482014fb1580ec07e33068c0009",
+        "app_source": "ce12672faf155adf9256622153a4fda65519dfc4",
+        "tree": "9098a26b8c9726b0dbb7798bad5aaf8f84c8982f",
+        "test_git_object": "0978c4f137bed517c4684486a04c38c7de16c5e7",
+        "sdk_manifest_sha256": "4be62f238b37fe73f1321012670da884f1528f94e4e33dafdf8ac36b913415fa",
+        "eboot_sha256": "724b8d149c3aba1eca9c50c9b006371fc5834e116d394ba0032d467246f1b124",
+        "runtime_driver_sha256": "bee3a4fb2b0d3b2bbc2f3eb93f87c01fdcec859e90cc09e6cff6365ef5a0900f",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T22:15:37Z",
+        "build": "control",
+        "log_sha256": "464656ec70d40045ec89aaeb07f095b254fd7178833d13c478fce3b74d5d7756",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=grid-512-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=266243 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=266243 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000116 fps=59.999768 render_mean_ms=11.437263 render_p50_ms=11.401409 render_p95_ms=12.025412 render_p99_ms=12.404129 frame_p50_ms=16.666787 frame_p95_ms=16.673281 frame_p99_ms=16.727808 render_misses=0 frame_misses=0 driver_draws=927000 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=1421919 misses=1406976 retained=768",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=942965 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=5493 entries=942965 submissions=16479 retired=5493 blocking=3556 wait_ns=70081850",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T22:19:25Z",
+        "build": "candidate",
+        "log_sha256": "a380726772d489ba56394ec034f93a18f5036bdcb59dabf029c82d8fd6f8b767",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=grid-512-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=266243 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=266243 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000111 fps=59.999779 render_mean_ms=10.270067 render_p50_ms=10.241447 render_p95_ms=10.759124 render_p99_ms=11.253707 frame_p50_ms=16.666706 frame_p95_ms=16.673602 frame_p99_ms=16.676168 render_misses=0 frame_misses=0 driver_draws=927000 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=2782599 misses=46296 retained=768",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=942965 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=5493 entries=942965 submissions=16479 retired=5493 blocking=3641 wait_ns=84628376",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T22:20:58Z",
+        "build": "candidate",
+        "log_sha256": "a5d7ade2612da237c9cfdb0f76a1b6a4f22827c3fa6660a9229e0040b05b1829",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=grid-512-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=266243 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=266243 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000119 fps=59.999762 render_mean_ms=10.227296 render_p50_ms=10.177619 render_p95_ms=10.720234 render_p99_ms=11.238873 frame_p50_ms=16.666867 frame_p95_ms=16.674564 frame_p99_ms=16.677853 render_misses=0 frame_misses=0 driver_draws=927000 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=2783031 misses=45864 retained=768",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=942965 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=5493 entries=942965 submissions=16479 retired=5493 blocking=3643 wait_ns=94586077",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T22:24:42Z",
+        "build": "control",
+        "log_sha256": "f9842cd73b942af7bd3f25fdc79f3b4c5ee82fac89ead3f803458e032200a98b",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=grid-512-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=266243 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=266243 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000111 fps=59.999777 render_mean_ms=11.433012 render_p50_ms=11.403975 render_p95_ms=11.985159 render_p99_ms=12.143766 frame_p50_ms=16.667107 frame_p95_ms=16.718988 frame_p99_ms=16.722035 render_misses=0 frame_misses=0 driver_draws=927000 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=1421919 misses=1406976 retained=768",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=942965 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=5493 entries=942965 submissions=16479 retired=5493 blocking=3479 wait_ns=31868792",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "imgui": {
+    "gate": "egl_public_core33_imgui_benchmark",
+    "builds": {
+      "control": {
+        "source": "2ec7c6a499dfc6a8f9e852bb531c218c877df5f4",
+        "app_source": "2ec7c6a499dfc6a8f9e852bb531c218c877df5f4",
+        "tree": "826fee7039ff485a7605215579b29fe612603a50",
+        "test_git_object": "0a02b07485e0fae73e0af8a5c05c9dd13e361b02",
+        "sdk_manifest_sha256": "ffb7fd45005799725cc3198e1c278ca05cabf2074bcf6005eeab2826072a2077",
+        "eboot_sha256": "3094778125081856cceed83e0aad6b1a3a4720a16d991e85a3e63975ba802169",
+        "runtime_driver_sha256": "bc47e1a8ce885c30641a70b60af049eebcaa685578d6dac34e34e77b724e36b4",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      },
+      "candidate": {
+        "source": "cacb617c9906e482014fb1580ec07e33068c0009",
+        "app_source": "cacb617c9906e482014fb1580ec07e33068c0009",
+        "tree": "9098a26b8c9726b0dbb7798bad5aaf8f84c8982f",
+        "test_git_object": "0a02b07485e0fae73e0af8a5c05c9dd13e361b02",
+        "sdk_manifest_sha256": "4be62f238b37fe73f1321012670da884f1528f94e4e33dafdf8ac36b913415fa",
+        "eboot_sha256": "879f01da08d80f1b5d4436249ef87b37fdcdd6b01f008d4f79adc22bf3fa3f76",
+        "runtime_driver_sha256": "bee3a4fb2b0d3b2bbc2f3eb93f87c01fdcec859e90cc09e6cff6365ef5a0900f",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T20:05:23Z",
+        "build": "control",
+        "log_sha256": "23660637b8dd677eebf748499ca64f2c1c221dbe055817c3d33e3d50e437ffb7",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=offscreen-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=3 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=3 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000113 fps=59.999774 render_mean_ms=0.203827 render_p50_ms=0.190842 render_p95_ms=0.203912 render_p99_ms=0.342472 frame_p50_ms=16.666226 frame_p95_ms=16.676009 frame_p99_ms=16.679536 render_misses=0 frame_misses=0 driver_draws=5400 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=16470 misses=9 retained=9",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=5493 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1831 entries=5493 submissions=1831 retired=1831 blocking=1830 wait_ns=142059520",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T20:09:08Z",
+        "build": "candidate",
+        "log_sha256": "4d4a7d3dcfc962a456e4c2fa5f83fe01ae75b704f2c36dd26b7e3487e3948e1c",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=offscreen-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=3 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=3 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000112 fps=59.999776 render_mean_ms=0.196480 render_p50_ms=0.189478 render_p95_ms=0.202629 render_p99_ms=0.282413 frame_p50_ms=16.666626 frame_p95_ms=16.672480 frame_p99_ms=16.675768 render_misses=0 frame_misses=0 driver_draws=5400 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=16470 misses=9 retained=9",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=5493 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1831 entries=5493 submissions=1831 retired=1831 blocking=1830 wait_ns=131957522",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T20:10:45Z",
+        "build": "candidate",
+        "log_sha256": "e297d143003d6fd9b52526268fb940ba9c21cad1f803b3408694078e16e89d78",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=offscreen-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=3 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=3 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000093 fps=59.999814 render_mean_ms=0.195702 render_p50_ms=0.188997 render_p95_ms=0.202629 render_p99_ms=0.279847 frame_p50_ms=16.666226 frame_p95_ms=16.696055 frame_p99_ms=16.722356 render_misses=0 frame_misses=0 driver_draws=5400 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=16470 misses=9 retained=9",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=5493 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1831 entries=5493 submissions=1831 retired=1831 blocking=1831 wait_ns=130270735",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T20:14:30Z",
+        "build": "control",
+        "log_sha256": "dead5a560f9edb1a1e97ff68b016b7c2beae8c3a8851bd9e04ef2bb66ac2cdb7",
+        "observations": [
+          "[ps5-imgui-bench] begin case=1 width=1920 height=1080 target=60 mode=offscreen-completed",
+          "[ps5-imgui-bench] probe case=1 phase=warmup samples=3 status=0",
+          "[ps5-imgui-bench] probe case=1 phase=final samples=3 status=0",
+          "[ps5-imgui-bench] result case=1 warmup=30 frames=1800 seconds=30.000111 fps=59.999777 render_mean_ms=0.197773 render_p50_ms=0.190601 render_p95_ms=0.203752 render_p99_ms=0.292837 frame_p50_ms=16.665584 frame_p95_ms=16.678093 frame_p99_ms=16.681541 render_misses=0 frame_misses=0 driver_draws=5400 status=0",
+          "[ps5-imgui-bench] finished cases=1 status=0",
+          "[ps5-descriptor-reuse] hits=16470 misses=9 retained=9",
+          "[ps5-batch-summary] config gpu-present=1 multidraw=1 deferred=1 eligible=5493 reject-input=0 reject-shader=0 reject-query=0 reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1",
+          "[ps5-queue-summary] batches=1831 entries=5493 submissions=1831 retired=1831 blocking=1830 wait_ns=131354514",
+          "[ps5-agc] present-shutdown method=close close=00000000 frames=1",
+          "[ps5-gpu-present] frames=1",
+          "[ps5-imgui] finished status=0",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "transfers": {
+    "gate": "egl_public_gl46_transfers",
+    "builds": {
+      "control": {
+        "source": "f6285e9ec42b1e7ab02781c75cdea729072f3957",
+        "app_source": "f6285e9ec42b1e7ab02781c75cdea729072f3957",
+        "tree": "cf83193f6f750c6138ec3270edb39d7e4fa11610",
+        "test_git_object": "ebfee7988653e6d10d4def36821f1ca16252672a",
+        "sdk_manifest_sha256": "37ef01b4a24642ef783c556e6ab10f1df9e2f16020e6d29b8bd373b95d4fa7d2",
+        "eboot_sha256": "22652ea53eb72a6c55e01e43526f42d5d929d244ef3139c9be4c1b0eb139efcf",
+        "runtime_driver_sha256": "75cfa87ea09a73090845242d3c51a4bec88b511f81fb89b6bc25431dec5a9505",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      },
+      "candidate": {
+        "source": "093ab5840cfc1fc8a55e17d71404ccf4cd57e6f0",
+        "app_source": "093ab5840cfc1fc8a55e17d71404ccf4cd57e6f0",
+        "tree": "cf058f8ffb55feaeabd015c122b56e5394dc19c8",
+        "test_git_object": "ebfee7988653e6d10d4def36821f1ca16252672a",
+        "sdk_manifest_sha256": "00e390ef5ebe2af00696482c6210ec5f918874cc8adf3b4c19ba94c9e1ceca27",
+        "eboot_sha256": "ef21eb84eea24a83431863b68aa7a03e6f0bba20c7f8dd824b563f23e81b07d9",
+        "runtime_driver_sha256": "a896573497e876f3ab421a8e0d45a9f9b2fcf154c105d8b378aec4bfd876c0ee",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T19:31:51Z",
+        "build": "control",
+        "log_sha256": "9cddc27ec7db82a52f616539ff9c8cfe4da389e8ad8b97795f2879d47e9955e3",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=1768250 p95_ns=1803612 max_ns=1804734",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=1699370 p95_ns=1723987 max_ns=1735935",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1546536 p95_ns=1617180 max_ns=1644283",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=40253 p95_ns=47069 max_ns=1349681",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=516875 p95_ns=1831596 max_ns=1890212",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=181922914 peak_ns=1797758 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=53217796 peak_ns=1611567 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=9608944 peak_ns=1411023 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=6805185 peak_ns=157003 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2650849 peak_ns=1743472 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=454005 peak_ns=6816 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:35:17Z",
+        "build": "candidate",
+        "log_sha256": "a0a7b7eed5dfea6e6a5956281c11bff3caca273d1be2cedd6151927963a4f7d0",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=363000 p95_ns=380801 max_ns=392909",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=360033 p95_ns=372461 max_ns=374787",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1532103 p95_ns=1630170 max_ns=1641075",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=38729 p95_ns=43862 max_ns=57734",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=509499 p95_ns=562662 max_ns=1841539",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=34721339 peak_ns=358349 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=52917591 peak_ns=1610204 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8106025 peak_ns=1407656 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=6666616 peak_ns=145296 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2514696 peak_ns=1648853 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=449687 peak_ns=6816 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:43:23Z",
+        "build": "candidate",
+        "log_sha256": "f5ea565465b0104901919af03f6c1c53a037c39338705eb64cdd58e066463e2a",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=360194 p95_ns=381522 max_ns=392268",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=360995 p95_ns=379678 max_ns=380240",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1538278 p95_ns=1638109 max_ns=1766406",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=39371 p95_ns=53884 max_ns=57253",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=512065 p95_ns=551595 max_ns=1863349",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=34820130 peak_ns=357868 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=52909885 peak_ns=1719657 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8136096 peak_ns=1394104 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=6801809 peak_ns=149065 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2624468 peak_ns=1725431 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=456484 peak_ns=7216 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:46:47Z",
+        "build": "control",
+        "log_sha256": "ceb4acda29381e97e329681deca50f0f013a3d9140d0d6c372daf08b7a1541f0",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=1764481 p95_ns=1808503 max_ns=1829752",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=1708672 p95_ns=1745237 max_ns=1747481",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1543490 p95_ns=1624878 max_ns=1672749",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=40253 p95_ns=46107 max_ns=46668",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=525535 p95_ns=1742269 max_ns=1830553",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=182200354 peak_ns=1792786 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=53165524 peak_ns=1637146 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=9431818 peak_ns=1392982 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=6778635 peak_ns=151792 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2669853 peak_ns=1775546 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=461156 peak_ns=7057 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "mipmap": {
+    "gate": "egl_public_gl46_transfers",
+    "builds": {
+      "control": {
+        "source": "093ab5840cfc1fc8a55e17d71404ccf4cd57e6f0",
+        "app_source": "093ab5840cfc1fc8a55e17d71404ccf4cd57e6f0",
+        "tree": "cf058f8ffb55feaeabd015c122b56e5394dc19c8",
+        "test_git_object": "ebfee7988653e6d10d4def36821f1ca16252672a",
+        "sdk_manifest_sha256": "00e390ef5ebe2af00696482c6210ec5f918874cc8adf3b4c19ba94c9e1ceca27",
+        "eboot_sha256": "ef21eb84eea24a83431863b68aa7a03e6f0bba20c7f8dd824b563f23e81b07d9",
+        "runtime_driver_sha256": "a896573497e876f3ab421a8e0d45a9f9b2fcf154c105d8b378aec4bfd876c0ee",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      },
+      "candidate": {
+        "source": "bb8b33187f456ead4e14bdf3131a3c2fa7130655",
+        "app_source": "bb8b33187f456ead4e14bdf3131a3c2fa7130655",
+        "tree": "bb8732ecb2dd28a920d38a3e1622ed6221a53180",
+        "test_git_object": "ebfee7988653e6d10d4def36821f1ca16252672a",
+        "sdk_manifest_sha256": "7480a4099293d87f84d79866495496f94db7e0eca6bee1f03741ee6ad1390dc2",
+        "eboot_sha256": "a515d6eafd824f8e42da80b0feaf9aba1c5c415f00ff897e31139cedc8cba7d6",
+        "runtime_driver_sha256": "64b78e9fa8369c71aa9c6a3188968db7a32b0d1b008610d26c9405fd70654b83",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T19:35:17Z",
+        "build": "control",
+        "log_sha256": "a0a7b7eed5dfea6e6a5956281c11bff3caca273d1be2cedd6151927963a4f7d0",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=363000 p95_ns=380801 max_ns=392909",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=360033 p95_ns=372461 max_ns=374787",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1532103 p95_ns=1630170 max_ns=1641075",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=38729 p95_ns=43862 max_ns=57734",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=509499 p95_ns=562662 max_ns=1841539",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=34721339 peak_ns=358349 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=52917591 peak_ns=1610204 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8106025 peak_ns=1407656 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=6666616 peak_ns=145296 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2514696 peak_ns=1648853 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=449687 peak_ns=6816 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:38:43Z",
+        "build": "candidate",
+        "log_sha256": "08032f435dc6d945bcdd4280061775aa68b1bfa66725d66f6e195fc10f2e8f04",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=367089 p95_ns=376231 max_ns=377834",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=363000 p95_ns=381362 max_ns=382164",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1533947 p95_ns=1555758 max_ns=1560329",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=39692 p95_ns=46348 max_ns=48032",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=361156 p95_ns=384088 max_ns=385051",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=35073758 peak_ns=351934 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=52536546 peak_ns=1528014 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8176915 peak_ns=1399877 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=1357222 peak_ns=26221 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2537230 peak_ns=1649976 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=450713 peak_ns=7217 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:39:58Z",
+        "build": "candidate",
+        "log_sha256": "5bc7225800c15260aa04a068cb9a9f424359a484b7d4d404ede8c122ac9701dc",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=364203 p95_ns=375990 max_ns=385291",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=363962 p95_ns=374386 max_ns=377914",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1536113 p95_ns=1582139 max_ns=1609162",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=40013 p95_ns=45866 max_ns=47630",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=359792 p95_ns=375027 max_ns=379838",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=35042971 peak_ns=343995 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=52760907 peak_ns=1577248 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8120867 peak_ns=2389447 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=1345356 peak_ns=26541 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2575719 peak_ns=1685980 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=449034 peak_ns=6736 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:43:23Z",
+        "build": "control",
+        "log_sha256": "f5ea565465b0104901919af03f6c1c53a037c39338705eb64cdd58e066463e2a",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=360194 p95_ns=381522 max_ns=392268",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=360995 p95_ns=379678 max_ns=380240",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1538278 p95_ns=1638109 max_ns=1766406",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=39371 p95_ns=53884 max_ns=57253",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=512065 p95_ns=551595 max_ns=1863349",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=34820130 peak_ns=357868 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=52909885 peak_ns=1719657 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8136096 peak_ns=1394104 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=6801809 peak_ns=149065 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2624468 peak_ns=1725431 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=456484 peak_ns=7216 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "depth": {
+    "gate": "egl_public_gl46_transfers",
+    "builds": {
+      "control": {
+        "source": "bb8b33187f456ead4e14bdf3131a3c2fa7130655",
+        "app_source": "bb8b33187f456ead4e14bdf3131a3c2fa7130655",
+        "tree": "bb8732ecb2dd28a920d38a3e1622ed6221a53180",
+        "test_git_object": "ebfee7988653e6d10d4def36821f1ca16252672a",
+        "sdk_manifest_sha256": "7480a4099293d87f84d79866495496f94db7e0eca6bee1f03741ee6ad1390dc2",
+        "eboot_sha256": "a515d6eafd824f8e42da80b0feaf9aba1c5c415f00ff897e31139cedc8cba7d6",
+        "runtime_driver_sha256": "64b78e9fa8369c71aa9c6a3188968db7a32b0d1b008610d26c9405fd70654b83",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      },
+      "candidate": {
+        "source": "8b69992e90dcb30871bea8585d1a563390a28003",
+        "app_source": "8b69992e90dcb30871bea8585d1a563390a28003",
+        "tree": "b756bce7bf3facb25370740d8996525ecc2537d5",
+        "test_git_object": "ebfee7988653e6d10d4def36821f1ca16252672a",
+        "sdk_manifest_sha256": "9f3c191af8732c764f291fd6b2c78acdb002d28ec0df57c3508b732a93aac34a",
+        "eboot_sha256": "6db060956484ec0260e2beee9eee8134b506ea5b4ea1283b5293eba5534ea96b",
+        "runtime_driver_sha256": "a9402da96dc76bc29acd5cd5aa76507b38b3913f3ab828811a6d6d3a90e4e99f",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T19:53:41Z",
+        "build": "control",
+        "log_sha256": "fbe90f6981c1927a584dfebf3e4ed87d45570be1a04b4f55c127fd674b764b87",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=364603 p95_ns=384088 max_ns=393791",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=360674 p95_ns=372862 max_ns=378395",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1541324 p95_ns=1568828 max_ns=1572357",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=39451 p95_ns=44904 max_ns=62063",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=362679 p95_ns=377914 max_ns=380880",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=35096526 peak_ns=359311 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=52814146 peak_ns=1538679 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8135941 peak_ns=1330037 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=1381993 peak_ns=40574 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2557436 peak_ns=1652622 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=454964 peak_ns=7617 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:57:11Z",
+        "build": "candidate",
+        "log_sha256": "39254b976d1da98ef624bfc78dbd7447f52892a681f316cc7b2035fc313e44eb",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=365244 p95_ns=395394 max_ns=399564",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=362197 p95_ns=368212 max_ns=369895",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=446953 p95_ns=465797 max_ns=469646",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=39211 p95_ns=46668 max_ns=1349360",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=360514 p95_ns=378154 max_ns=1704743",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=35184331 peak_ns=368051 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=14584534 peak_ns=437572 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8095440 peak_ns=1400679 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=1376152 peak_ns=28305 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2538272 peak_ns=1661202 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=449369 peak_ns=7057 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T19:58:27Z",
+        "build": "candidate",
+        "log_sha256": "483a104a83a48b5980808a18402fedc9430624ec85c2164253134782ef3fb593",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=366608 p95_ns=374225 max_ns=385933",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=362358 p95_ns=374947 max_ns=378956",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=452006 p95_ns=470207 max_ns=497551",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=39612 p95_ns=44102 max_ns=54285",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=359311 p95_ns=398762 max_ns=1627444",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=34860148 peak_ns=348567 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=14732394 peak_ns=462510 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8075797 peak_ns=1351926 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=1346870 peak_ns=25419 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2543727 peak_ns=1651901 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=450570 peak_ns=6335 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T20:01:56Z",
+        "build": "control",
+        "log_sha256": "6bd103829ee0793b184474010034ca6933c9f84eb871dc2f3099a461db138c7c",
+        "observations": [
+          "[ps5-transfer] begin",
+          "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=360915 p95_ns=371259 max_ns=375749",
+          "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=361076 p95_ns=375027 max_ns=375428",
+          "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1542848 p95_ns=1688064 max_ns=1704021",
+          "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=39451 p95_ns=47791 max_ns=54847",
+          "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=359792 p95_ns=395555 max_ns=1689186",
+          "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=34945385 peak_ns=344637 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=53279546 peak_ns=1669381 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=8155499 peak_ns=1396510 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=1344943 peak_ns=25980 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2613487 peak_ns=1723827 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+          "[ps5-transfer-summary] path=texture-sync presents=0 calls=459 bytes=0 ns=454972 peak_ns=9783 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+          "[ps5-transfer] result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "showcase": {
+    "gate": "egl_public_gl46_showcase_benchmark",
+    "builds": {
+      "control": {
+        "source": "2ec7c6a499dfc6a8f9e852bb531c218c877df5f4",
+        "app_source": "bc32b337452492e0671da41846e69c4ea4fa3323",
+        "tree": "826fee7039ff485a7605215579b29fe612603a50",
+        "test_git_object": "a7ba08d947ff3b7a187a307fcf8a5efbc5171402",
+        "sdk_manifest_sha256": "ffb7fd45005799725cc3198e1c278ca05cabf2074bcf6005eeab2826072a2077",
+        "eboot_sha256": "0c9d8e865ada90e3a7436f75cd8606a28078e6d648d69febb1c7d2f0289e21b6",
+        "runtime_driver_sha256": "bc47e1a8ce885c30641a70b60af049eebcaa685578d6dac34e34e77b724e36b4",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      },
+      "candidate": {
+        "source": "cacb617c9906e482014fb1580ec07e33068c0009",
+        "app_source": "bc32b337452492e0671da41846e69c4ea4fa3323",
+        "tree": "9098a26b8c9726b0dbb7798bad5aaf8f84c8982f",
+        "test_git_object": "a7ba08d947ff3b7a187a307fcf8a5efbc5171402",
+        "sdk_manifest_sha256": "4be62f238b37fe73f1321012670da884f1528f94e4e33dafdf8ac36b913415fa",
+        "eboot_sha256": "3cf12f04a3ab61aece93446247ebcd22dec29577c7ddbb5aa9b1469f49f0a6e4",
+        "runtime_driver_sha256": "bee3a4fb2b0d3b2bbc2f3eb93f87c01fdcec859e90cc09e6cff6365ef5a0900f",
+        "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+      }
+    },
+    "captures": [
+      {
+        "utc": "2026-12-28T20:32:42Z",
+        "build": "control",
+        "log_sha256": "df0e05ac3589fe919fe8a0c6dfa45d9d17e2cb06e219e15eec8ade589342c30d",
+        "observations": [
+          "[ps5-gl46-showcase] ready GL=4.6 (Core Profile) Mesa 26.2.0 GLSL=4.60 size=1920x1080 particles=262144 instances=8192 display_modes=1",
+          "[ps5-gl46-showcase] snapshot instances=9160915d particles=f423d8c9 opaque=631eb0ea",
+          "[ps5-gl46-showcase] reference commands=2 gems=2729 cubes=890 pixels=65536 different=65291 red=13099891 green=13447373 blue=15235398 rgba=61b1d855",
+          "[ps5-gl46-showcase] display 1920x1080 at 60 Hz",
+          "[ps5-gl46-showcase] frames=120 fps=59.95 size=1920x1080 gl=0 cpu-ms compute=0.05 scene=4.87 bloom=0.18 composite=10.41 present=1.39",
+          "[ps5-gl46-showcase] frames=240 fps=59.93 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=4.59 bloom=0.17 composite=10.49 present=1.39",
+          "[ps5-gl46-showcase] frames=361 fps=59.99 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.91 bloom=0.16 composite=11.18 present=1.39",
+          "[ps5-gl46-showcase] frames=481 fps=59.95 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.34 bloom=0.15 composite=11.76 present=1.39",
+          "[ps5-gl46-showcase] frames=601 fps=59.93 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.16 composite=11.77 present=1.39",
+          "[ps5-gl46-showcase] frames=723 fps=59.86 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.16 composite=11.76 present=1.39",
+          "[ps5-gl46-showcase] frames=844 fps=60.00 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.16 composite=11.77 present=1.39",
+          "[ps5-gl46-showcase] frames=964 fps=60.00 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.16 composite=11.77 present=1.39",
+          "[ps5-gl46-showcase] frames=1085 fps=59.98 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.16 composite=11.78 present=1.39",
+          "[ps5-gl46-showcase] settled frames=1198",
+          "[ps5-gl46-showcase] frames=1206 fps=59.90 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.16 composite=11.74 present=1.39",
+          "[ps5-gl46-showcase] frames=1328 fps=60.01 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.42 bloom=0.16 composite=11.69 present=1.38",
+          "[ps5-gl46-showcase] frames=1448 fps=60.00 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.34 bloom=0.15 composite=11.76 present=1.39",
+          "[ps5-gl46-showcase] frames=1568 fps=59.98 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.15 composite=11.76 present=1.38",
+          "[ps5-gl46-showcase] frames=1688 fps=59.89 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.37 bloom=0.16 composite=11.72 present=1.39",
+          "[ps5-gl46-showcase] pacing samples=599 refresh=60 total_ns=9993297860 p50_ns=17003647 p95_ns=17175804 p99_ns=17234179 max_ns=17530064 over_1_5=0",
+          "[ps5-queue-summary] batches=7188 entries=32346 submissions=28752 retired=7188 blocking=5386 wait_ns=4699372334",
+          "[ps5-descriptor-reuse] hits=50293 misses=23 retained=23",
+          "[ps5-indirect-summary] calls=1797 records=3594 maps=3594 map_cycles=27550507 decode_cycles=6720507 draw_cycles=5050649886 total_cycles=5084920900",
+          "[ps5-gl46-showcase] frames=1797 result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T20:36:33Z",
+        "build": "candidate",
+        "log_sha256": "4e813975f37f38bc351dc5342543c2d68aaa0e18fd8d804d5594db10fd6e122d",
+        "observations": [
+          "[ps5-gl46-showcase] ready GL=4.6 (Core Profile) Mesa 26.2.0 GLSL=4.60 size=1920x1080 particles=262144 instances=8192 display_modes=1",
+          "[ps5-gl46-showcase] snapshot instances=9160915d particles=f423d8c9 opaque=631eb0ea",
+          "[ps5-gl46-showcase] reference commands=2 gems=2729 cubes=890 pixels=65536 different=65291 red=13099891 green=13447373 blue=15235398 rgba=61b1d855",
+          "[ps5-gl46-showcase] display 1920x1080 at 60 Hz",
+          "[ps5-gl46-showcase] frames=119 fps=59.93 size=1920x1080 gl=0 cpu-ms compute=0.05 scene=4.86 bloom=0.16 composite=10.47 present=1.40",
+          "[ps5-gl46-showcase] frames=239 fps=59.97 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=4.60 bloom=0.16 composite=10.51 present=1.38",
+          "[ps5-gl46-showcase] frames=362 fps=60.00 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.93 bloom=0.15 composite=11.18 present=1.38",
+          "[ps5-gl46-showcase] frames=483 fps=59.86 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.36 bloom=0.16 composite=11.73 present=1.39",
+          "[ps5-gl46-showcase] frames=604 fps=59.88 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.15 composite=11.78 present=1.39",
+          "[ps5-gl46-showcase] frames=725 fps=59.99 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.15 composite=11.78 present=1.38",
+          "[ps5-gl46-showcase] frames=845 fps=59.99 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.15 composite=11.78 present=1.38",
+          "[ps5-gl46-showcase] frames=966 fps=59.96 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.15 composite=11.78 present=1.38",
+          "[ps5-gl46-showcase] frames=1086 fps=59.95 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.34 bloom=0.15 composite=11.78 present=1.38",
+          "[ps5-gl46-showcase] settled frames=1198",
+          "[ps5-gl46-showcase] frames=1207 fps=59.87 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.15 composite=11.76 present=1.38",
+          "[ps5-gl46-showcase] frames=1328 fps=59.89 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.42 bloom=0.15 composite=11.69 present=1.38",
+          "[ps5-gl46-showcase] frames=1449 fps=59.98 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.15 composite=11.76 present=1.38",
+          "[ps5-gl46-showcase] frames=1569 fps=59.91 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.15 composite=11.76 present=1.38",
+          "[ps5-gl46-showcase] frames=1690 fps=59.89 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.37 bloom=0.15 composite=11.74 present=1.38",
+          "[ps5-gl46-showcase] pacing samples=599 refresh=60 total_ns=9992788281 p50_ns=17001962 p95_ns=17174681 p99_ns=17231693 max_ns=17571199 over_1_5=0",
+          "[ps5-queue-summary] batches=7188 entries=32346 submissions=28752 retired=7188 blocking=5389 wait_ns=4702618071",
+          "[ps5-descriptor-reuse] hits=50293 misses=23 retained=23",
+          "[ps5-indirect-summary] calls=1797 records=3594 maps=3594 map_cycles=27372560 decode_cycles=6917606 draw_cycles=5063177238 total_cycles=5097467404",
+          "[ps5-gl46-showcase] frames=1797 result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T20:38:15Z",
+        "build": "candidate",
+        "log_sha256": "2077e8fc2a7013be6f14baa9b415c0153a026414c7814f6a4f864eda40c285e7",
+        "observations": [
+          "[ps5-gl46-showcase] ready GL=4.6 (Core Profile) Mesa 26.2.0 GLSL=4.60 size=1920x1080 particles=262144 instances=8192 display_modes=1",
+          "[ps5-gl46-showcase] snapshot instances=9160915d particles=f423d8c9 opaque=631eb0ea",
+          "[ps5-gl46-showcase] reference commands=2 gems=2729 cubes=890 pixels=65536 different=65291 red=13099891 green=13447373 blue=15235398 rgba=61b1d855",
+          "[ps5-gl46-showcase] display 1920x1080 at 60 Hz",
+          "[ps5-gl46-showcase] frames=120 fps=59.93 size=1920x1080 gl=0 cpu-ms compute=0.05 scene=4.86 bloom=0.16 composite=10.48 present=1.38",
+          "[ps5-gl46-showcase] frames=242 fps=59.94 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=4.58 bloom=0.15 composite=10.53 present=1.38",
+          "[ps5-gl46-showcase] frames=362 fps=59.96 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.89 bloom=0.15 composite=11.23 present=1.38",
+          "[ps5-gl46-showcase] frames=482 fps=59.88 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.36 bloom=0.16 composite=11.74 present=1.38",
+          "[ps5-gl46-showcase] frames=602 fps=59.89 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.36 bloom=0.16 composite=11.75 present=1.38",
+          "[ps5-gl46-showcase] frames=724 fps=59.97 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.34 bloom=0.16 composite=11.77 present=1.38",
+          "[ps5-gl46-showcase] frames=845 fps=59.99 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.32 bloom=0.15 composite=11.79 present=1.38",
+          "[ps5-gl46-showcase] frames=966 fps=59.97 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.33 bloom=0.15 composite=11.78 present=1.38",
+          "[ps5-gl46-showcase] frames=1086 fps=59.99 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.34 bloom=0.15 composite=11.77 present=1.38",
+          "[ps5-gl46-showcase] settled frames=1198",
+          "[ps5-gl46-showcase] frames=1208 fps=59.97 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.15 composite=11.76 present=1.38",
+          "[ps5-gl46-showcase] frames=1329 fps=59.99 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.43 bloom=0.15 composite=11.69 present=1.38",
+          "[ps5-gl46-showcase] frames=1449 fps=60.00 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.34 bloom=0.15 composite=11.76 present=1.39",
+          "[ps5-gl46-showcase] frames=1569 fps=59.99 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.15 composite=11.73 present=1.38",
+          "[ps5-gl46-showcase] frames=1690 fps=59.89 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.37 bloom=0.15 composite=11.73 present=1.38",
+          "[ps5-gl46-showcase] pacing samples=599 refresh=60 total_ns=9992999409 p50_ns=17002203 p95_ns=17185747 p99_ns=17263527 max_ns=20722247 over_1_5=0",
+          "[ps5-queue-summary] batches=7188 entries=32346 submissions=28752 retired=7188 blocking=5390 wait_ns=4704384541",
+          "[ps5-descriptor-reuse] hits=50293 misses=23 retained=23",
+          "[ps5-indirect-summary] calls=1797 records=3594 maps=3594 map_cycles=27834736 decode_cycles=6770242 draw_cycles=5064731230 total_cycles=5099336208",
+          "[ps5-gl46-showcase] frames=1797 result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      },
+      {
+        "utc": "2026-12-28T20:52:09Z",
+        "build": "control",
+        "log_sha256": "b775083ec2b533a71679b45250e2cb6423e8b1e12ac6f3c0da11bdeea2ebdaa2",
+        "observations": [
+          "[ps5-gl46-showcase] ready GL=4.6 (Core Profile) Mesa 26.2.0 GLSL=4.60 size=1920x1080 particles=262144 instances=8192 display_modes=1",
+          "[ps5-gl46-showcase] snapshot instances=9160915d particles=f423d8c9 opaque=631eb0ea",
+          "[ps5-gl46-showcase] reference commands=2 gems=2729 cubes=890 pixels=65536 different=65291 red=13099891 green=13447373 blue=15235398 rgba=61b1d855",
+          "[ps5-gl46-showcase] display 1920x1080 at 60 Hz",
+          "[ps5-gl46-showcase] frames=119 fps=59.96 size=1920x1080 gl=0 cpu-ms compute=0.05 scene=4.90 bloom=0.18 composite=10.33 present=1.40",
+          "[ps5-gl46-showcase] frames=240 fps=59.96 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=4.59 bloom=0.17 composite=10.49 present=1.39",
+          "[ps5-gl46-showcase] frames=360 fps=59.88 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.93 bloom=0.17 composite=11.16 present=1.39",
+          "[ps5-gl46-showcase] frames=480 fps=59.91 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.38 bloom=0.17 composite=11.70 present=1.39",
+          "[ps5-gl46-showcase] frames=600 fps=59.90 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.36 bloom=0.17 composite=11.73 present=1.39",
+          "[ps5-gl46-showcase] frames=721 fps=60.00 size=1920x1080 gl=0 cpu-ms compute=0.04 scene=3.35 bloom=0.17 composite=11.73 present=1.39",
+          "[ps5-gl46-showcase] frames=843 fps=59.97 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.17 composite=11.73 present=1.39",
+          "[ps5-gl46-showcase] frames=964 fps=59.96 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.17 composite=11.73 present=1.39",
+          "[ps5-gl46-showcase] frames=1084 fps=59.97 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.35 bloom=0.17 composite=11.73 present=1.39",
+          "[ps5-gl46-showcase] settled frames=1198",
+          "[ps5-gl46-showcase] frames=1204 fps=59.91 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.38 bloom=0.17 composite=11.70 present=1.39",
+          "[ps5-gl46-showcase] frames=1324 fps=59.99 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.45 bloom=0.17 composite=11.64 present=1.38",
+          "[ps5-gl46-showcase] frames=1445 fps=59.99 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.37 bloom=0.17 composite=11.71 present=1.39",
+          "[ps5-gl46-showcase] frames=1565 fps=59.97 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.38 bloom=0.17 composite=11.69 present=1.39",
+          "[ps5-gl46-showcase] frames=1686 fps=59.97 size=1920x1080 gl=0 cpu-ms compute=0.03 scene=3.40 bloom=0.17 composite=11.69 present=1.39",
+          "[ps5-gl46-showcase] pacing samples=599 refresh=60 total_ns=9993218236 p50_ns=17015914 p95_ns=17238589 p99_ns=17332808 max_ns=17762441 over_1_5=0",
+          "[ps5-queue-summary] batches=7188 entries=32346 submissions=28752 retired=7188 blocking=5383 wait_ns=4697224436",
+          "[ps5-descriptor-reuse] hits=50293 misses=23 retained=23",
+          "[ps5-indirect-summary] calls=1797 records=3594 maps=3594 map_cycles=29472242 decode_cycles=7535132 draw_cycles=5067146247 total_cycles=5104153621",
+          "[ps5-gl46-showcase] frames=1797 result=PASS",
+          "[ps5-opengl-native] gate completed status=0"
+        ]
+      }
+    ]
+  },
+  "levels": {
+    "gate": "egl_public_gl46_transfers",
+    "build": {
+      "source": "488647a633c25ad9062ac10564d84f816d88bb2f",
+      "app_source": "488647a633c25ad9062ac10564d84f816d88bb2f",
+      "tree": "b9473167e950aab56cf98ebc231eb7b9f5d906ef",
+      "test_git_object": "d658539091f07772b4b8c91f45118fb030d3928b",
+      "sdk_manifest_sha256": "7480a4099293d87f84d79866495496f94db7e0eca6bee1f03741ee6ad1390dc2",
+      "eboot_sha256": "9e6f6f72029db243708b39171be09e4359b4437881a485a0232bef117c2fbfdf",
+      "runtime_driver_sha256": "64b78e9fa8369c71aa9c6a3188968db7a32b0d1b008610d26c9405fd70654b83",
+      "shader_cache_header_sha256": "5ca1af8cf07710b5932bc84a8778aab32f20d9134a4d5ed3ed40311d292a2ab3"
+    },
+    "capture": {
+      "utc": "2026-12-28T19:50:14Z",
+      "build": "expanded",
+      "log_sha256": "7f8234d16f404470f6fec10ce0d99e1cb4142b1019a530ffcc2ac1556fdc5630",
+      "observations": [
+        "[ps5-transfer] begin",
+        "[ps5-transfer] case=rgba8 samples=32 warmup=3 width=512 height=256 p50_ns=365726 p95_ns=389460 max_ns=395875",
+        "[ps5-transfer] case=inset samples=32 warmup=3 width=503 height=245 p50_ns=360915 p95_ns=368452 max_ns=387937",
+        "[ps5-transfer] case=depth samples=32 warmup=3 width=512 height=256 p50_ns=1542608 p95_ns=1564018 max_ns=1569309",
+        "[ps5-transfer] case=resolve samples=32 warmup=3 width=512 height=256 p50_ns=39371 p95_ns=44584 max_ns=56931",
+        "[ps5-transfer] case=mipmap samples=32 warmup=3 width=512 height=256 p50_ns=362759 p95_ns=1686139 max_ns=1687984",
+        "[ps5-transfer-summary] path=read-color presents=0 calls=106 bytes=54477348 ns=35078411 peak_ns=364523 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+        "[ps5-transfer-summary] path=read-depth presents=0 calls=35 bytes=18350080 ns=52847663 peak_ns=1537556 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+        "[ps5-transfer-summary] path=mip-gpu presents=0 calls=70 bytes=0 ns=9496922 peak_ns=1397792 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+        "[ps5-transfer-summary] path=mip-small presents=0 calls=245 bytes=382340 ns=1374142 peak_ns=28145 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+        "[ps5-transfer-summary] path=resolve-gpu presents=0 calls=35 bytes=0 ns=2668006 peak_ns=1775947 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=0 peak_frame_batches=0",
+        "[ps5-transfer-summary] path=texture-sync presents=0 calls=1019 bytes=0 ns=985708 peak_ns=7056 peak_frame_ns=0 peak_frame_calls=0 peak_frame_bytes=0 retired_batches=1 peak_frame_batches=0",
+        "[ps5-transfer] result=PASS",
+        "[ps5-opengl-native] gate completed status=0"
+      ]
+    }
+  }
+}

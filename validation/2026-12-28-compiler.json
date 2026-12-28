@@ -1,0 +1,306 @@
+{
+  "firmware": "6.02",
+  "date_utc": "2026-12-28",
+  "cts_revision": "067e8832315e79817ede1c4863804e440f5d1c80",
+  "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+  "families": {
+    "transform_feedback": 21,
+    "draw_elements_base_vertex_tests": 12,
+    "draw_indirect": 70,
+    "shader_atomic_counters": 31,
+    "shader_image_load_store": 51,
+    "draw_indirect_43": 2,
+    "compute_shader": 42,
+    "shader_storage_buffer_object": 124,
+    "indirect_parameters_tests": 3,
+    "buffer_storage": 9,
+    "geometry_shader": 136,
+    "tessellation_shader": 140,
+    "conditional_render_inverted": 2,
+    "shader_atomic_counter_ops_tests": 4,
+    "shader_draw_parameters_tests": 13,
+    "spirv_extensions": 1,
+    "gl_spirv": 9
+  },
+  "caselist_sha256": "124a46fc3e12bf692cdf6ce8bcf33bc36c6e9bc6a1c1f4eff72f8966f585aed3",
+  "unsupported": [
+    "KHR-GL46.draw_elements_base_vertex_tests.valid_active_tf",
+    "KHR-GL46.tessellation_shader.tessellation_shader_tessellation.max_in_out_attributes"
+  ],
+  "shaders": [
+    {
+      "before": {
+        "index": 0,
+        "private": false,
+        "size": 84,
+        "comp": "d6b1f60980c6e762bcd39f4781317ee33fa79e6e053e4f4e4084571abe681787",
+        "nir": "6dfb0c9821656dffc37af614777194f1ffa1436e4bc78590e552c49be538e3d4",
+        "code": "bfde828fa15d0a744fa74219fcbd5eeb26166432cb8027fe7a0dcc32a5f63983",
+        "metadata": "d177da7f2f4fdc1e622f28ded4fe26b55fa402d89c6fc5c6c023a43b890c61bb"
+      },
+      "after": {
+        "index": 0,
+        "private": false,
+        "size": 84,
+        "comp": "d6b1f60980c6e762bcd39f4781317ee33fa79e6e053e4f4e4084571abe681787",
+        "nir": "a883a03074c8df73e9ee1c61d8e8193d0a1e80ac6fd266198f1be5fcc9ca569d",
+        "code": "bfde828fa15d0a744fa74219fcbd5eeb26166432cb8027fe7a0dcc32a5f63983",
+        "metadata": "d177da7f2f4fdc1e622f28ded4fe26b55fa402d89c6fc5c6c023a43b890c61bb"
+      }
+    },
+    {
+      "before": {
+        "index": 1,
+        "private": false,
+        "size": 76,
+        "comp": "2549ba5f09d6e88f5a355dafe12103e5e95fdd899db85988e803816f0a25acaa",
+        "nir": "d43cd685cb99aca52e5ab8051cb4c45b14e367b9b03de9d4c2349751f01aaa8b",
+        "code": "936691f87782996deb8eafa49eb88c3baf0cf930ee129f6e7d8da7af3ee18f82",
+        "metadata": "d177da7f2f4fdc1e622f28ded4fe26b55fa402d89c6fc5c6c023a43b890c61bb"
+      },
+      "after": {
+        "index": 1,
+        "private": false,
+        "size": 76,
+        "comp": "2549ba5f09d6e88f5a355dafe12103e5e95fdd899db85988e803816f0a25acaa",
+        "nir": "2808b9e01e88e6d287cbb6800f9989bb9f1aae8d435f2d84610b0ee38906cf59",
+        "code": "936691f87782996deb8eafa49eb88c3baf0cf930ee129f6e7d8da7af3ee18f82",
+        "metadata": "d177da7f2f4fdc1e622f28ded4fe26b55fa402d89c6fc5c6c023a43b890c61bb"
+      }
+    },
+    {
+      "before": {
+        "index": 2,
+        "private": false,
+        "size": 88,
+        "comp": "8b9ce57a3bebf154162805214a7a40856ec192afce240302ebb5c2f76c5db3ac",
+        "nir": "c93284bc4f9d38eda8fb8665062245117191b941e43f9177ab2a32d88654e476",
+        "code": "5d567e4c4ba75c18f0441ccc1ab5fc339593ba64f9ce07b062051d9901282dc7",
+        "metadata": "e5c6cdd5fe9e8343f54a770c9b7a8f6a47f277d7bb516af85637a0e5e1efaf70"
+      },
+      "after": {
+        "index": 2,
+        "private": false,
+        "size": 88,
+        "comp": "8b9ce57a3bebf154162805214a7a40856ec192afce240302ebb5c2f76c5db3ac",
+        "nir": "bdff2704c1e51476feefccc7d940d4aafc3af863106c00aedfddfcc3e12e618c",
+        "code": "5d567e4c4ba75c18f0441ccc1ab5fc339593ba64f9ce07b062051d9901282dc7",
+        "metadata": "e5c6cdd5fe9e8343f54a770c9b7a8f6a47f277d7bb516af85637a0e5e1efaf70"
+      }
+    },
+    {
+      "before": {
+        "index": 0,
+        "private": true,
+        "size": 2652,
+        "comp": "adb2404a9fc4a489d18ccd81a5e0aa270a4fead38d6a036544872cc7b90a5bb6",
+        "nir": "c225441c223a57b0ec47728a772a25a10e6419759bce5f83561b59ef08d06956",
+        "code": "c8f2a2fc7ad0f2e9d362edfd22da9478a7a6aaf1cf1d32ce59d4e2948c20b0b3",
+        "metadata": "0d63fdaf0264cb29e27c2dcf91d4414e1a6d9ddab6a873a3766c0f92d7f4494a"
+      },
+      "after": {
+        "index": 0,
+        "private": true,
+        "size": 2652,
+        "comp": "adb2404a9fc4a489d18ccd81a5e0aa270a4fead38d6a036544872cc7b90a5bb6",
+        "nir": "5fd86b2d5aff6d9721a9b3816ac9c52b7eda682506cb1da3fd160a184fcbaa43",
+        "code": "c8f2a2fc7ad0f2e9d362edfd22da9478a7a6aaf1cf1d32ce59d4e2948c20b0b3",
+        "metadata": "0d63fdaf0264cb29e27c2dcf91d4414e1a6d9ddab6a873a3766c0f92d7f4494a"
+      }
+    },
+    {
+      "before": {
+        "index": 1,
+        "private": true,
+        "size": 424,
+        "comp": "a34eb4ea5c19b02948f8c176e577c10d100d0c3afa6aae61256b87690c1f2716",
+        "nir": "1258ef58a79176fc08a1e10b7b81d2510caf817945addc1b622009e632a0e87a",
+        "code": "59132849d9196cc529a51665fe8fd7833666452c1e91bcb10466e418383b0ec7",
+        "metadata": "fc01695b39ba6b9a5613793ba8e3a0f01aa63219983aadd86029075580a7aa98"
+      },
+      "after": {
+        "index": 1,
+        "private": true,
+        "size": 424,
+        "comp": "a34eb4ea5c19b02948f8c176e577c10d100d0c3afa6aae61256b87690c1f2716",
+        "nir": "8095eeeb3bd533d97d86fe3630034c2fb199c8601b6aa45f8371b7967eb4018d",
+        "code": "59132849d9196cc529a51665fe8fd7833666452c1e91bcb10466e418383b0ec7",
+        "metadata": "fc01695b39ba6b9a5613793ba8e3a0f01aa63219983aadd86029075580a7aa98"
+      }
+    },
+    {
+      "before": {
+        "index": 2,
+        "private": true,
+        "size": 432,
+        "comp": "f5260d8f8ef54e8ec57e087a7043923febb8d959e9dbce34cda90fd487058652",
+        "nir": "7bec7eeb59ac7d8f289da6d09ce3c31bb4ed07c59f9f16512d10be0f5491b630",
+        "code": "ab61e8dd1a77c996460846ecdee559cf922d1d6b0060fed6ea5a9d08d1c38c82",
+        "metadata": "8bbc0957c7087605503c409fd9531975893bbf7f75197cbd03c6dcb4febbfb64"
+      },
+      "after": {
+        "index": 2,
+        "private": true,
+        "size": 432,
+        "comp": "f5260d8f8ef54e8ec57e087a7043923febb8d959e9dbce34cda90fd487058652",
+        "nir": "dab9a02cff62ab94f2be19c690b6651601f018cb42443168e220029821ca3b75",
+        "code": "ab61e8dd1a77c996460846ecdee559cf922d1d6b0060fed6ea5a9d08d1c38c82",
+        "metadata": "8bbc0957c7087605503c409fd9531975893bbf7f75197cbd03c6dcb4febbfb64"
+      }
+    }
+  ],
+  "builds": [
+    {
+      "source": "ca36a53d02ef3ed3f7ef6a0feaefd589b7810971",
+      "driver_git_object": "9f201dc20b326a0ef7d0060df75a79ecec015872",
+      "mesa": "26.2.0",
+      "mesa_sha256": "efd4bb08cdb7c365a812cd4e6c9202ab55b2f22cdcd13c7d6c4f9647b799a4ef",
+      "psbc": "a92a1228ea3a64e4be9f0e61c2a65a5aa7ffed92",
+      "psbc_tree": "440507d2689bcd6f4e398ed66380edd43ddad0f3",
+      "psbc_patch_sha256": "790d9e2e3e1dc36cc15177c2ad0de38f080f2e6dab32a78844b6d679ea583aa2",
+      "cache_identity": "7995ed80d4c21369c26cb647347525f20010e3b37a3daa5b8c8d9b857ef02f8b",
+      "sdk_manifest_sha256": "ecc879bb08ffb312faf0d17ba606ed52e33f321def78d3d808dcf489ae6d4b7e",
+      "start_utc": "21:29:05Z",
+      "eboot_sha256": "96a8e12fae3d5173d5f080aba85f15d482e0624f94c2e22569ecdc907bd4b4d6",
+      "qpa_sha256": "5de9eb0d136ebba707075e2ae4999f2cc7f7a47ceb0b5d6bcc95e9211de48ab3",
+      "totals": {
+        "complete": "1",
+        "executed": "670",
+        "passed": "668",
+        "failed": "0",
+        "not_supported": "2",
+        "warnings": "0",
+        "waived": "0",
+        "device_lost": "0",
+        "seconds": "130.4"
+      },
+      "outcomes_sha256": "bf52d3e44dfd80a7ea6ebc5027337b6c19063d04caaf1ae94ac1225fec53fed9",
+      "cts_generated_spirv": {
+        "GL_ARB_gpu_shader_int64.nspv": {
+          "stage": "GLCompute",
+          "installed_sha256": "386dc9bf728cc0567c38bdb43bcbfda0b32e20ad37f5168de219e84563dee166",
+          "generated_sha256": "55f2b6482b14c4848aca3b81bf50cee72985ba771f649b6e5807334b655faac8",
+          "bytes": 541
+        },
+        "binary_p0s0.nspv": {
+          "stage": "GLCompute",
+          "installed_sha256": "15fb41221585d20174b2887a96a462de1f5cce8aeb07d4442660117491fd6e4a",
+          "generated_sha256": "3c26109846dfd0fc415c3d9d4657f44dde55f422c02f8d6627ec73019e5ab22f",
+          "bytes": 4265
+        },
+        "binary_p1s0.nspv": {
+          "stage": "Vertex",
+          "installed_sha256": "9dfc217cef47ebf927d6bedc67be0ded18b7be8256703bb07639f19349087adf",
+          "generated_sha256": "b2e826dde5d8a7e704a45e2b684d93cecb8e04a3d2e22b26a290cc65d12e453a",
+          "bytes": 1705
+        },
+        "binary_p1s1.nspv": {
+          "stage": "TessellationControl",
+          "installed_sha256": "ef41cb0eafb40000a421f4fa3fa792bf637b402b752ce5370cd0ffde80451558",
+          "generated_sha256": "47c9c5573ff463208dd2d99697df2160ee5807c0d8f21b9227c0c129860761e4",
+          "bytes": 2169
+        },
+        "binary_p1s2.nspv": {
+          "stage": "TessellationEvaluation",
+          "installed_sha256": "7803a887ef233384af606ec74aff469fb041e8cdbf00eba360bf7e31e25ee113",
+          "generated_sha256": "dc2a79ca5460dd2f51f7a06c3345de937f99ef5c7732d9e851e1c3396d6e3be2",
+          "bytes": 1749
+        },
+        "binary_p1s3.nspv": {
+          "stage": "Geometry",
+          "installed_sha256": "4a50c2692135038cd3eda845530fbc9ab7d888e16268bd93e330117d505e0e35",
+          "generated_sha256": "64bdc47a83d26bfffc9db58c14c1ad76bd7cabbd6f9f0f5aa9eae956e2820791",
+          "bytes": 1925
+        },
+        "binary_p1s4.nspv": {
+          "stage": "Fragment",
+          "installed_sha256": "ace53c8c81eb9ca376842960732ab9569d77a638c086296f5b44a056c5470b4a",
+          "generated_sha256": "5d28b12bac67f45b40157f69b0d109e9cfee852aab2e3b9ca0f4cef97096b14b",
+          "bytes": 893
+        },
+        "binary_p2s0.nspv": {
+          "stage": "GLCompute",
+          "installed_sha256": "ffd5ac79f406be2d9fd1c48a64f5361e17d48e6dc1ee60e7d37ee575e8328261",
+          "generated_sha256": "3836ed21cb6fe7a2c67ff144b1e0eaeb78f9a1a5251cc17ca39a3b5c45598daf",
+          "bytes": 2037
+        }
+      }
+    },
+    {
+      "source": "d1589a2543d279eb75eed657005f77a47bf4a65a",
+      "driver_git_object": "9f201dc20b326a0ef7d0060df75a79ecec015872",
+      "mesa": "26.2.8",
+      "mesa_sha256": "58878dbad3a4bf7ec29639f5db8e2905631a52169729282a2f2614adf3cecbcf",
+      "psbc": "28697f007862427ebec54388ec972ce6e3545912",
+      "psbc_tree": "c9059626744664e80cf29b5012a00f7e89200fa8",
+      "psbc_patch_sha256": "48b9d11b3b8cda643b02ce6951fb8ef5f478ed07e62cc92e4d50b70d058c5703",
+      "cache_identity": "c1b54ae4973c41a4716b38d15d9ed57d85225487a05352d87e4bbcd2abcd9f46",
+      "sdk_manifest_sha256": "ef1b48606f708eb144dbf6eda024818291505329c31f766b0f6bb9fbaa001124",
+      "start_utc": "21:41:31Z",
+      "eboot_sha256": "74c2dbc4d286755f4188e726ad4f27270eadf954c1ab171df4ed9d51ff51b5f2",
+      "qpa_sha256": "6676169ef37ba04e853a5c9c8cd683575bafea40064090eb03369a1d15f69d4b",
+      "totals": {
+        "complete": "1",
+        "executed": "670",
+        "passed": "668",
+        "failed": "0",
+        "not_supported": "2",
+        "warnings": "0",
+        "waived": "0",
+        "device_lost": "0",
+        "seconds": "129.4"
+      },
+      "outcomes_sha256": "bf52d3e44dfd80a7ea6ebc5027337b6c19063d04caaf1ae94ac1225fec53fed9",
+      "cts_generated_spirv": {
+        "GL_ARB_gpu_shader_int64.nspv": {
+          "stage": "GLCompute",
+          "installed_sha256": "386dc9bf728cc0567c38bdb43bcbfda0b32e20ad37f5168de219e84563dee166",
+          "generated_sha256": "55f2b6482b14c4848aca3b81bf50cee72985ba771f649b6e5807334b655faac8",
+          "bytes": 541
+        },
+        "binary_p0s0.nspv": {
+          "stage": "GLCompute",
+          "installed_sha256": "15fb41221585d20174b2887a96a462de1f5cce8aeb07d4442660117491fd6e4a",
+          "generated_sha256": "3c26109846dfd0fc415c3d9d4657f44dde55f422c02f8d6627ec73019e5ab22f",
+          "bytes": 4265
+        },
+        "binary_p1s0.nspv": {
+          "stage": "Vertex",
+          "installed_sha256": "9dfc217cef47ebf927d6bedc67be0ded18b7be8256703bb07639f19349087adf",
+          "generated_sha256": "b2e826dde5d8a7e704a45e2b684d93cecb8e04a3d2e22b26a290cc65d12e453a",
+          "bytes": 1705
+        },
+        "binary_p1s1.nspv": {
+          "stage": "TessellationControl",
+          "installed_sha256": "ef41cb0eafb40000a421f4fa3fa792bf637b402b752ce5370cd0ffde80451558",
+          "generated_sha256": "47c9c5573ff463208dd2d99697df2160ee5807c0d8f21b9227c0c129860761e4",
+          "bytes": 2169
+        },
+        "binary_p1s2.nspv": {
+          "stage": "TessellationEvaluation",
+          "installed_sha256": "7803a887ef233384af606ec74aff469fb041e8cdbf00eba360bf7e31e25ee113",
+          "generated_sha256": "dc2a79ca5460dd2f51f7a06c3345de937f99ef5c7732d9e851e1c3396d6e3be2",
+          "bytes": 1749
+        },
+        "binary_p1s3.nspv": {
+          "stage": "Geometry",
+          "installed_sha256": "4a50c2692135038cd3eda845530fbc9ab7d888e16268bd93e330117d505e0e35",
+          "generated_sha256": "64bdc47a83d26bfffc9db58c14c1ad76bd7cabbd6f9f0f5aa9eae956e2820791",
+          "bytes": 1925
+        },
+        "binary_p1s4.nspv": {
+          "stage": "Fragment",
+          "installed_sha256": "ace53c8c81eb9ca376842960732ab9569d77a638c086296f5b44a056c5470b4a",
+          "generated_sha256": "5d28b12bac67f45b40157f69b0d109e9cfee852aab2e3b9ca0f4cef97096b14b",
+          "bytes": 893
+        },
+        "binary_p2s0.nspv": {
+          "stage": "GLCompute",
+          "installed_sha256": "ffd5ac79f406be2d9fd1c48a64f5361e17d48e6dc1ee60e7d37ee575e8328261",
+          "generated_sha256": "3836ed21cb6fe7a2c67ff144b1e0eaeb78f9a1a5251cc17ca39a3b5c45598daf",
+          "bytes": 2037
+        }
+      }
+    }
+  ]
+}
