@@ -31,3 +31,20 @@ for level in 3 8 9; do
     grep -Fxq '[ps5-transfer] failed case=mipmap' "$log"
     grep -Fxq '[ps5-transfer] result=FAIL' "$log"
 done
+
+# Only this preview requests the GL/GLSL versions used by the showcase.
+# The two-frame software check covers the ordered reference, not performance.
+(
+    cd "$out"
+    cc -std=c11 -O2 -Wall -Wextra -Werror -DSHOWCASE_BENCHMARK=1 -DSHOWCASE_SECONDS=30 \
+        -DSHOWCASE_WIDTH=512 -DSHOWCASE_HEIGHT=512 -DSHOWCASE_REFRESH=60 \
+        -DSHOWCASE_COMPUTE_BLOOM=1 -DSHOWCASE_PARTICLES=4096 -DSHOWCASE_HOST_PREVIEW=2 \
+        "$root/examples/core46-showcase/main.c" -o showcase -lm -lEGL -lGL
+    for i in 1 2; do
+        MESA_GLSL_VERSION_OVERRIDE=460 MESA_GL_VERSION_OVERRIDE=4.6 ./showcase > "showcase-$i.log"
+        grep -Fxq '[ps5-gl46-showcase] frames=2 result=PASS' "showcase-$i.log"
+        grep -E '^\[ps5-gl46-showcase\] (snapshot|reference) ' "showcase-$i.log" > "showcase-$i.probes"
+        test "$(wc -l < "showcase-$i.probes")" -eq 2
+    done
+    diff -u showcase-1.probes showcase-2.probes
+)
