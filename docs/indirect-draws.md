@@ -102,6 +102,15 @@ combining. Blocking counts retirements requested with a wait and `wait_ns`
 measures the CPU time polling their markers, including already-ready checks.
 It overlaps the CPU measurements above.
 
+The optional `[ps5-queue-pauses]` line records how many blocking retirements
+outlasted the initial spin (`past_spin`), the total number of full millisecond
+sleep requests (`full_sleeps`) and the longest blocking retirement
+(`peak_wait_ns`). One retirement can issue multiple sleep requests. A
+blocking check polls for up to 200 µs, requests up to eight 50 µs sleeps
+with a marker recheck after each, then uses one-millisecond sleeps.
+The short sleeps leave the full timeout budget intact. Nonblocking checks
+never enter either sleep path. Actual wake times depend on scheduling.
+
 Use `python3 tools/check-indirect.py --require-profile LOG` for the new
 capture format. The 892 lists include 16 zero-count controls. The checker
 requires 1,768 maps, 213,164 records, 160,076 eligible draws and matching

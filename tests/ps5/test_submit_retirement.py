@@ -185,18 +185,31 @@ pause_code = r"""
 #include <assert.h>
 #include <stdint.h>
 static int64_t now=1000000;
-static unsigned spins,sleeps;
+static unsigned spins,brief,sleeps;
 static int64_t os_time_get_nano(void) { return now; }
 static void mock_pause(void) { ++spins; now+=50000; }
 #define __builtin_ia32_pause() mock_pause()
-static int sceKernelUsleep(uint32_t us) { assert(us==1000); ++sleeps; now+=1000000; return 0; }
+static int sceKernelUsleep(uint32_t us) {
+    if (us==50) ++brief;
+    else { assert(us==1000); ++sleeps; }
+    now+=(int64_t)us*1000;
+    return 0;
+}
 """ + pause + r"""
 int main(void) {
     int64_t deadline=0;
     for (unsigned i=0;i<4;++i) assert(runtime_completion_pause(&deadline)==0);
-    assert(spins==4 && !sleeps && now==1200000);
+    assert(spins==4 && !brief && !sleeps && now==1200000);
+    for (unsigned i=1;i<=8;++i) {
+        assert(runtime_completion_pause(&deadline)==0);
+        assert(spins==4 && brief==i && !sleeps && now==1200000+50000*i);
+    }
     for (unsigned i=0;i<3;++i) assert(runtime_completion_pause(&deadline)==1);
-    assert(spins==4 && sleeps==3); // A long wait never restarts the spin budget.
+    assert(spins==4 && brief==8 && sleeps==3 && now==4600000);
+    // A fresh operation has an independent spin budget.
+    int64_t fresh=0;
+    assert(runtime_completion_pause(&fresh)==0 && spins==5);
+    assert(runtime_completion_pause(&deadline)==1 && brief==8 && sleeps==4);
 }
 """
 with tempfile.TemporaryDirectory() as temporary:
@@ -204,4 +217,4 @@ with tempfile.TemporaryDirectory() as temporary:
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-x", "c",
                     "-o", executable, "-"], input=pause_code, text=True, check=True)
     subprocess.run([executable], check=True)
-print("PASS: blocking completion spin is bounded to 200us, then counts real sleeps toward timeout")
+print("PASS: one 200us spin and up to eight short sleeps per operation, then full sleeps count toward timeout")

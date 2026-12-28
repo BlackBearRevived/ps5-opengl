@@ -57,7 +57,15 @@ def queue_profile(text):
         raise ValueError("inconsistent queue retirement")
     if reuse["retained"] > 768 or not reuse["hits"] or not reuse["misses"]:
         raise ValueError("invalid descriptor reuse totals")
-    return dict(queue=queue, descriptors=reuse)
+    result = dict(queue=queue, descriptors=reuse)
+    if "[ps5-queue-pauses]" in text:
+        pauses = summary(text, "[ps5-queue-pauses]", ("past_spin", "full_sleeps", "peak_wait_ns"))
+        if (pauses["past_spin"] > queue["blocking"] or
+                (pauses["full_sleeps"] and not pauses["past_spin"]) or
+                not pauses["peak_wait_ns"] <= queue["wait_ns"] <= pauses["peak_wait_ns"] * queue["blocking"]):
+            raise ValueError("invalid blocking wait counts")
+        result["pauses"] = pauses
+    return result
 
 
 def run(check, description, *, optional_profile=False):
