@@ -88,7 +88,14 @@ static bool ps5_msaa4_color_format(unsigned f) { return ps5_render_target_format
 static unsigned drains, flushes;
 static void ps5_draw_batch_drain_buffer(struct pipe_resource *r) { assert(r); ++drains; }
 __attribute__((unused)) static void ps5_invalidate_gpu_writes(struct ps5_resource *resource) { (void)resource; }
-static void ps5_flush_gpu_data(const void *p, size_t n) { assert(p && n); ++flushes; }
+static const void *flushed;
+static size_t flushed_size;
+static void ps5_flush_gpu_data(const void *p, size_t n) {
+    assert(p && n);
+    ++flushes;
+    flushed=p;
+    flushed_size=n;
+}
 ''' + section("static bool\nps5_linear_sampled_layout(", "static bool\nps5_color_render_target(") + section(
     "static size_t\nps5_tiled_depth_layer_xor(", "static bool\nps5_integer_texture_format(") + section(
     "static size_t\nps5_tiled_color_surface_size(", "static uint32_t\nps5_color_target_info(") + section(
@@ -141,7 +148,29 @@ static void check(const struct format_case *test, unsigned w, unsigned h) {
     ps5_texture_subdata(&ctx,&r.base,0,0,&box,upload,stride,(size_t)stride*h);
     assert(drains==2 && flushes==1 && !memcmp(r.data,expected,r.allocation_size));
     struct pipe_transfer *t=NULL;
+    for (int i=0;i<3;i++) {
+        const unsigned x=i==0 ? 0 : i==1 ? w/2 : w-1;
+        const unsigned y=i==0 ? 0 : i==1 ? h/2 : h-1;
+        struct pipe_box probe={x,y,0,1,1,1};
+        const size_t offset=ps5_tiled_color_offset(format,x,y,w,0);
+        drains=flushes=0;
+        uint8_t *single=ps5_transfer_map(&ctx,&r.base,0,PIPE_MAP_READ,&probe,&t);
+        assert(single && t && t->stride==bpp && t->layer_stride==bpp);
+        assert(drains==1 && flushes==1 && flushed==r.data+offset && flushed_size==bpp);
+        assert(!memcmp(single,upload+(size_t)y*stride+x*bpp,bpp));
+        ps5_transfer_unmap(&ctx,t);
+        assert(flushes==1);
+        size_t allocation=r.allocation_size;
+        r.allocation_size=offset+bpp-1;
+        flushes=0;
+        assert(!ps5_transfer_map(&ctx,&r.base,0,PIPE_MAP_READ,&probe,&t) && !t);
+        assert(!flushes);
+        r.allocation_size=allocation;
+    }
+    flushes=0;
     uint8_t *p=ps5_transfer_map(&ctx,&r.base,0,PIPE_MAP_READ,&box,&t);
+    assert(flushes==1 && flushed==r.data);
+    assert(flushed_size==(w==1 && h==1 ? bpp : r.allocation_size));
     assert(p && t && t->stride==w*bpp && t->layer_stride==w*h*bpp);
     assert(!!((struct ps5_transfer *)t)->staging_mapping_size == (r.size>=65536));
     for (unsigned y=0;y<h;++y) assert(!memcmp(p+y*t->stride,upload+y*stride,w*bpp));
@@ -206,6 +235,16 @@ static void check_layers(void) {
             }
             assert(out[box.height*S]==0x5a);
         }
+    for (int layer=0;layer<16;++layer) {
+        struct pipe_box probe={128,129,layer,1,1,1};
+        size_t offset=(size_t)layer*r.layer_stride+
+            ps5_tiled_color_offset(r.base.format,128,129,W,layer);
+        memset(out,0x5a,8);
+        flushes=0;
+        assert(ps5_read_tiled_color(&r,&probe,4,out,S));
+        assert(flushes==1 && flushed==r.data+offset && flushed_size==4);
+        assert(!memcmp(out,r.data+offset,4) && out[4]==0x5a);
+    }
     struct pipe_box bad={0,0,16,W,H,1};
     assert(!ps5_read_tiled_color(&r,&bad,4,out,S));
     free(out);free(r.data);

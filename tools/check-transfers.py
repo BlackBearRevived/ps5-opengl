@@ -3,11 +3,9 @@
 """Validate a native transfer capture and rank completed operations by median latency."""
 
 from benchmark_log import fields, gate, run
+from transfer_profile import parse_path
 
 CASES = ("rgba8", "inset", "depth", "resolve", "mipmap")
-PATHS = {"read-color", "read-depth", "write-color", "write-depth", "stage-color", "stage-depth",
-         "mip-gpu", "mip-depth", "mip-small", "mip-other", "resolve-gpu", "resolve-color",
-         "resolve-depth", "blit-cpu", "texture-sync"}
 
 
 def check(text):
@@ -29,18 +27,9 @@ def check(text):
     for line in text.splitlines():
         if not line.startswith("[ps5-transfer-summary]"):
             continue
-        tag = line.split()[1:2]
-        name = tag[0].removeprefix("path=") if tag else ""
-        if name not in PATHS or name in paths or tag != ["path=" + name]:
-            raise ValueError("unexpected or repeated transfer path")
-        p = fields(line, ("presents", "calls", "bytes", "ns", "peak_ns", "peak_frame_ns",
-                          "peak_frame_calls", "peak_frame_bytes", "retired_batches",
-                          "peak_frame_batches"), 2)
-        if (p["presents"] or any(v for k, v in p.items() if k.startswith("peak_frame_")) or
-                not p["calls"] or
-                (name != "texture-sync" and p["retired_batches"]) or
-                not p["peak_ns"] <= p["ns"] <= p["peak_ns"] * p["calls"]):
-            raise ValueError("invalid offscreen path totals")
+        name, p = parse_path(line)
+        if name in paths or p["presents"]:
+            raise ValueError("repeated path or unexpected presentation")
         paths[name] = p
 
     # Verification reads are outside the timed regions but count toward traffic.
