@@ -11,7 +11,6 @@ SOURCE = (HERE.parents[1] / "src/gallium/ps5/ps5_screen.c").read_text()
 
 
 def production():
-    yield next(s for s in SOURCE.splitlines() if s.startswith("#define PS5_GPU_TIMER_FREQUENCY_HZ "))
     for name in ("ps5_query", "ps5_deferred_batch"):
         start = SOURCE.index(f"struct {name} {{")
         yield SOURCE[start:SOURCE.index("\n};", start) + 3]

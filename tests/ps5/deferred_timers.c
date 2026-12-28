@@ -8,6 +8,7 @@
 #include <string.h>
 
 #define PS5_GPU_TIMER_QUERIES 1
+#define PS5_GPU_TIMER_FREQUENCY_HZ UINT32_C(27000000) /* Synthetic fractional ticks. */
 #define PS5_DEFERRED_DRAW_BATCH 1
 #define PS5_INFLIGHT_BATCH_CAPACITY 5
 #define PS5_MULTIDRAW_BATCH_CAPACITY 2

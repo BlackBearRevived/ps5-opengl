@@ -1,6 +1,13 @@
 # Timer queries
 
-In a deferred native title, `glQueryCounter(..., GL_TIMESTAMP)` and each
+Native GPU timestamps require a verified clock frequency. Until one is
+qualified, the default build uses the host clock. Set
+`PS5_GPU_TIMER_FREQUENCY_HZ` to a measured integer frequency when building a
+deferred native SDK to enable this path. The build rejects zero and values
+above the unsigned 32-bit range. A wrong frequency invalidates all clock
+measurements. The synthetic rate used by the host tests is not a PS5 value.
+
+In a deferred native title with this option, `glQueryCounter(..., GL_TIMESTAMP)` and each
 endpoint of a `GL_TIME_ELAPSED` query put a clock sample in submission order.
 The GPU writes the sample and then a separate completion marker. A sample
 stays on its command page until the batch retires. The driver then copies
@@ -41,5 +48,5 @@ Issue percentiles cover submission up to and including the flush. The
 total also includes availability probes and final completion. Reading the
 results and checking the center pixel happen after that interval.
 `gpu_sum_ns` is the sum of the elapsed-query values, which in the host-clock
-control includes synchronization. A pending count is an observation at the
-time of a poll, not a required minimum.
+control includes synchronization. The pending count records the results that
+were unavailable at the time of each poll.

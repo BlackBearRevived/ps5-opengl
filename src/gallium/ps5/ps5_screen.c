@@ -134,7 +134,9 @@ static void ps5_draw_batch_retire_locked(bool wait);
 static uint64_t ps5_draw_batch_fence_submit(void);
 static bool ps5_draw_batch_fence_finish(uint64_t sequence, uint64_t timeout);
 struct ps5_query;
-#if defined(PS5_NATIVE_TITLE_RUNTIME)
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_GPU_TIMER_FREQUENCY_HZ)
+_Static_assert(PS5_GPU_TIMER_FREQUENCY_HZ > 0 && PS5_GPU_TIMER_FREQUENCY_HZ <= UINT32_MAX,
+               "GPU timer frequency must be a positive 32-bit integer in Hz");
 #define PS5_GPU_TIMER_QUERIES 1
 struct ps5_context;
 int ps5_agc_gate2_batch_retire_timestamp(int wait, uint64_t *timestamp);
@@ -8713,9 +8715,6 @@ ps5_fence_finish(struct pipe_screen *screen, struct pipe_context *context,
 }
 
 #ifdef PS5_GPU_TIMER_QUERIES
-/* Local clock probe value pending the paired native captures. */
-#define PS5_GPU_TIMER_FREQUENCY_HZ UINT32_C(1000000000)
-
 static uint64_t
 ps5_scale_ticks(uint64_t ticks, uint32_t hz)
 {

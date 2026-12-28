@@ -93,9 +93,9 @@ To repeat the [native checks](testing.md#native-tests), set
 `egl_public_gl46_regressions` and `egl_public_gl46_framebuffers` in turn.
 Freeze each verified folder before building the next one. The first gate
 checks timestamp ordering, a nonzero elapsed result and the pixels from the
-draw between queries. The [timer gate](timer-queries.md) checks the native
-GPU clock, deferred results and submission cost. The synchronous control
-uses host time and includes the cost of draining prior work.
+draw between queries. The [timer gate](timer-queries.md) compares the optional
+native GPU clock and deferred results with the host-clock control. The
+default build still measures host time including synchronization.
 
 ## Display resolution and refresh
 
