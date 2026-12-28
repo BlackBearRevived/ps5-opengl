@@ -135,3 +135,5 @@ See [testing](testing.md) and [limitations](limitations.md).
 
 See [native submission and preparation](native-submission-performance.md) for
 the implementation, validation coverage and remaining qualification limits.
+
+See [Transfer and staging costs](transfer-costs.md) for per-path timing, byte counts and the offscreen comparison.

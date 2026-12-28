@@ -8,11 +8,12 @@ import argparse
 import json
 import math
 from pathlib import Path
+from benchmark_log import queue_profile
 from opengl_receipts import normalize_log_tags
 import re
 
 
-def summarize(text, host=False, case=-1):
+def summarize(text, host=False, case=-1, aggregate=False):
     def require(ok, message):
         if not ok:
             raise ValueError(message)
@@ -28,6 +29,7 @@ def summarize(text, host=False, case=-1):
             parsed.append(row)
         return parsed
 
+    require(not (aggregate and host), "queue summaries require native captures")
     begins, results, probes = records("begin"), records("result"), records("probe")
     require(case in range(-1, 12), "invalid selected case")
     expected = list(enumerate((w, h, fps) for w, h in ((1920, 1080), (2560, 1440), (3840, 2160))
@@ -78,16 +80,34 @@ def summarize(text, host=False, case=-1):
     require(re.findall(r"^\[ps5-imgui\] finished status=(\d+)$", text, re.M) == ["0"], "EGL cleanup failed")
     require(not re.search(r"^\[ps5-imgui\] FAIL|^\[ps5-gallium\] (?:draw-rejected|reject-|clear-gpu-color status=(?!0\b))",
                           text, re.M), "failed rendering operation")
+    profile = {}
+    batches = 0
     if not host:
         require(re.findall(r"^\[ps5-opengl-native\] gate completed status=(\d+)$", normalize_log_tags(text), re.M) == ["0"],
                 "native gate incomplete")
-        native = re.findall(r"\[ps5-multidraw-batch\] draws=(\d+) attempted=(\d+) waits=(\d+) result=0", text)
-        deferred = re.findall(r"\[ps5-deferred-batch\] draws=(\d+) result=0", text)
-        require(len(native) == len(deferred) == text.count("[ps5-multidraw-batch]") ==
-                text.count("[ps5-deferred-batch]") and len(native) >= cases,
-                "missing/failed native retirement")
-        require(all(n == d == attempted and 0 < int(n) <= 8 and int(waits) < 2000
-                    for n, (d, attempted, waits) in zip(deferred, native)), "batch accounting mismatch")
+        if aggregate:
+            require("[ps5-multidraw-batch]" not in text and "[ps5-deferred-batch]" not in text,
+                    "mixed batch accounting")
+            profile = queue_profile(text)
+            batches = profile["queue"]["retired"]
+            measured = sum(row["driver_draws"] for row in report)
+            config = (r"^\[ps5-batch-summary\] config gpu-present=1 multidraw=1 deferred=1 "
+                      r"eligible=(\d+) reject-input=0 reject-shader=0 reject-query=0 "
+                      r"reject-framebuffer=0 reject-depth=0 reject-vertex=0 reject-texture=0 profile=1$")
+            eligible = re.findall(config, text, re.M)
+            require(len(eligible) == text.count("[ps5-batch-summary]") == 1 and
+                    int(eligible[0]) >= measured and profile["queue"]["entries"] >= measured and
+                    batches >= sum(row["frames"] for row in report),
+                    "inconsistent profiled draw totals")
+        else:
+            native = re.findall(r"\[ps5-multidraw-batch\] draws=(\d+) attempted=(\d+) waits=(\d+) result=0", text)
+            deferred = re.findall(r"\[ps5-deferred-batch\] draws=(\d+) result=0", text)
+            require(len(native) == len(deferred) == text.count("[ps5-multidraw-batch]") ==
+                    text.count("[ps5-deferred-batch]") and len(native) >= cases,
+                    "missing/failed native retirement")
+            require(all(n == d == attempted and 0 < int(n) <= 8 and int(waits) < 2000
+                        for n, (d, attempted, waits) in zip(deferred, native)), "batch accounting mismatch")
+            batches = len(native)
         shutdown = re.findall(r"^\[ps5-agc\] present-shutdown (.+)$", text, re.M)
         require(len(shutdown) == text.count("[ps5-agc] present-shutdown") == 1 and
                 shutdown in [[f"{method} close=00000000 frames={cases}"]
@@ -95,7 +115,7 @@ def summarize(text, host=False, case=-1):
                 "preview lifecycle mismatch")
         require(re.findall(r"\[ps5-gpu-present\] frames=(\d+)", text) == [str(cases)], "preview flip coverage mismatch")
     return dict(mode="host-reference" if host else "PS5", workload="imgui-offscreen-completed",
-                display_fps_measured=False, deferred_batches=len(native) if not host else 0, cases=report)
+                display_fps_measured=False, deferred_batches=batches, cases=report, **profile)
 
 
 if __name__ == "__main__":
@@ -104,5 +124,7 @@ if __name__ == "__main__":
     parser.add_argument("--host", action="store_true")
     parser.add_argument("--case", type=int, choices=range(-1, 12), default=-1,
                         help="require exactly this matrix case; default: all twelve")
+    parser.add_argument("--queue-summary", action="store_true",
+                        help="require profiled queue and descriptor totals instead of diagnostic batch lines")
     args = parser.parse_args()
-    print(json.dumps(summarize(args.receipt.read_text(), args.host, args.case), indent=2))
+    print(json.dumps(summarize(args.receipt.read_text(), args.host, args.case, args.queue_summary), indent=2))

@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import re
 
+from benchmark_log import queue_profile, summary
+
 COLUMNS = ("n", "indexed", "gpu", "span", "samples", "producer_ns", "submit_ns", "finish_ns",
            "p50_ns", "p95_ns", "p99_ns", "max_ns")
 PREFIX = "[ps5-indirect] "
@@ -52,16 +54,37 @@ def check(text):
     return results
 
 
+def profile(text, rows):
+    """Audit lifetime totals including the zero, half and clamped controls."""
+    cpu = summary(text, "[ps5-indirect-summary]",
+                  ("calls", "records", "maps", "map_cycles", "decode_cycles", "draw_cycles", "total_cycles"))
+    calls = sum(row["samples"] + 3 for row in rows)
+    records = sum(row["n"] // 2 + row["n"] * (row["samples"] + 1) for row in rows)
+    # The count-only control maps no commands.
+    if (cpu["calls"] != calls or cpu["records"] != records or
+            cpu["maps"] != 2 * calls - len(rows) or
+            min(cpu[k] for k in ("map_cycles", "decode_cycles", "draw_cycles")) <= 0 or
+            cpu["total_cycles"] != sum(cpu[k] for k in ("map_cycles", "decode_cycles", "draw_cycles"))):
+        raise ValueError("invalid indirect command accounting")
+    return dict(cpu=cpu, **queue_profile(text))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
+    parser.add_argument("--require-profile", action="store_true",
+                        help="require complete map, decode, queue and descriptor counters")
     args = parser.parse_args()
     try:
         data = args.log.read_bytes()
-        rows = check(data.decode())
+        text = data.decode()
+        rows = check(text)
+        result = dict(log_sha256=hashlib.sha256(data).hexdigest(), measurements=rows)
+        if args.require_profile or "[ps5-indirect-summary]" in text:
+            result["profile"] = profile(text, rows)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
-    print(json.dumps(dict(log_sha256=hashlib.sha256(data).hexdigest(), measurements=rows), indent=2))
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

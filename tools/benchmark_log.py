@@ -41,6 +41,25 @@ def fields(line, names, skip=1):
     return {k: int(v.split("=")[1]) for k, v in zip(names, values)}
 
 
+def summary(text, tag, keys):
+    lines = [s for s in text.splitlines() if s.startswith(tag + " ")]
+    if len(lines) != 1 or text.count(tag) != 1:
+        raise ValueError(f"missing or duplicate {tag}")
+    return fields(lines[0], keys)
+
+
+def queue_profile(text):
+    queue = summary(text, "[ps5-queue-summary]",
+                    ("batches", "entries", "submissions", "retired", "blocking", "wait_ns"))
+    reuse = summary(text, "[ps5-descriptor-reuse]", ("hits", "misses", "retained"))
+    if not (0 < queue["batches"] == queue["retired"] <= queue["submissions"] <= queue["entries"]
+            and queue["blocking"] <= queue["retired"] and (queue["blocking"] or not queue["wait_ns"])):
+        raise ValueError("inconsistent queue retirement")
+    if reuse["retained"] > 768 or not reuse["hits"] or not reuse["misses"]:
+        raise ValueError("invalid descriptor reuse totals")
+    return dict(queue=queue, descriptors=reuse)
+
+
 def run(check, description, *, optional_profile=False):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("log", type=Path)

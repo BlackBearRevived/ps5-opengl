@@ -65,6 +65,10 @@ ps5_runtime_printf(const char *format, ...)
 #include "mesa/main/sse_minmax.h"
 #include "util/u_cpu_detect.h"
 #include "ps5_shader_cache.h"
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+#define PS5_TRANSFER_PROFILE 1
+#include "ps5_transfer_profile.h"
+#endif
 
 #if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
 __attribute__((weak)) void ps5_opengl_register_gl_consumer(void) {}
@@ -280,6 +284,45 @@ static void ps5_prepare_scope_end(struct ps5_prepare_scope *scope)
 }
 #endif
 
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+/* util_draw_indirect calls back into this context for maps and draws.
+ * Split out only its immediate children. Nested maps belong to the draw
+ * and counting them again would underflow the decoder's residual time. */
+struct ps5_indirect_profile {
+   uint64_t calls, maps, records, map_cycles, draw_cycles, total_cycles;
+   bool active, nested;
+};
+
+struct ps5_indirect_scope {
+   struct ps5_indirect_profile *profile;
+   uint64_t *cycles;
+   uint64_t start;
+};
+
+static inline struct ps5_indirect_scope
+ps5_indirect_enter(struct ps5_indirect_profile *profile, bool draw)
+{
+   if (!profile || !profile->active || profile->nested)
+      return (struct ps5_indirect_scope){0};
+   profile->nested = true;
+   if (draw)
+      ++profile->records;
+   else
+      ++profile->maps;
+   return (struct ps5_indirect_scope){profile,
+      draw ? &profile->draw_cycles : &profile->map_cycles, ps5_prepare_clock()};
+}
+
+static inline void
+ps5_indirect_leave(struct ps5_indirect_scope *scope)
+{
+   if (scope->profile) {
+      *scope->cycles += ps5_prepare_clock() - scope->start;
+      scope->profile->nested = false;
+   }
+}
+#endif
+
 static uint64_t ps5_texture_publication_epoch = 1;
 
 static void
@@ -389,6 +432,9 @@ struct ps5_context {
    bool deferred_blitter_draw;
    int last_draw_status;
    unsigned draw_calls;
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+   struct ps5_indirect_profile indirect_profile;
+#endif
    bool reported_large_color_fallback;
    bool legacy_primitive_conversion;
    unsigned legacy_first_index;
@@ -6598,6 +6644,9 @@ ps5_linear_color_pitch(const struct pipe_surface *surface)
 static bool
 ps5_stage_color_surface(const struct pipe_surface *surface, bool to_staging)
 {
+#ifdef PS5_TRANSFER_PROFILE
+   const int64_t start = os_time_get_nano();
+#endif
    struct ps5_resource *resource;
    unsigned format_size;
    unsigned width;
@@ -6691,12 +6740,19 @@ ps5_stage_color_surface(const struct pipe_surface *surface, bool to_staging)
       ps5_flush_gpu_data(staging, resource->render_staging_size);
    else
       ps5_flush_gpu_data(resource->data, resource->size);
+#ifdef PS5_TRANSFER_PROFILE
+   ps5_transfer_cost(PS5_XFER_STAGE_COLOR, (uint64_t)width * height *
+                     (surface->last_layer - surface->first_layer + 1u) * format_size, start);
+#endif
    return true;
 }
 
 static bool
 ps5_stage_depth_surface(const struct pipe_surface *surface, bool to_staging)
 {
+#ifdef PS5_TRANSFER_PROFILE
+   const int64_t start = os_time_get_nano();
+#endif
    struct ps5_resource *resource;
    bool packed;
    unsigned width;
@@ -6790,6 +6846,10 @@ ps5_stage_depth_surface(const struct pipe_surface *surface, bool to_staging)
    } else {
       ps5_flush_gpu_data(resource->data, resource->size);
    }
+#ifdef PS5_TRANSFER_PROFILE
+   ps5_transfer_cost(PS5_XFER_STAGE_DEPTH, (uint64_t)width * height *
+                     (surface->last_layer - surface->first_layer + 1u) * (packed ? 5u : 4u), start);
+#endif
    return true;
 }
 
@@ -6901,12 +6961,69 @@ ps5_transfer_free_staging(struct ps5_transfer *transfer)
    transfer->staging_mapping_size = 0;
 }
 
+/* In the single-sample 32-bit layout, X bits 0 and 1 select
+ * contiguous words. The remaining local X terms XOR into the low 16
+ * address bits. Add the 64 KiB tile separately so row carries survive. */
+static bool
+ps5_read_tiled_color(const struct ps5_resource *resource,
+                     const struct pipe_box *box, unsigned format_size,
+                     uint8_t *out, size_t stride)
+{
+   const unsigned layer = box->z;
+   const unsigned pitch = ps5_tiled_rgba8_width(resource);
+   const unsigned first = box->x;
+   const unsigned end = first + box->width;
+   uint16_t columns[32];
+   if (resource->layer_stride && layer > resource->allocation_size / resource->layer_stride)
+      return false;
+   const size_t base = (size_t)layer * resource->layer_stride;
+   const size_t size = resource->allocation_size - base;
+   const size_t tiles = ((pitch + 127u) >> 7) *
+      (size_t)(((unsigned)box->y + box->height + 127u) >> 7);
+   /* Amortize the column table only over large reads with full tile backing. */
+   const bool bulk = format_size == 4 && box->width >= 32 && box->height >= 8 &&
+                     tiles <= (size >> 16);
+   if (bulk) {
+      for (unsigned i = 0; i < 32; ++i)
+         columns[i] = ps5_tiled_color_offset(resource->base.format, 4 * i, 0, 128, 0);
+   }
+   for (unsigned y = 0; y < (unsigned)box->height; ++y) {
+      const size_t row = bulk ? ps5_tiled_color_offset(
+         resource->base.format, 0, (unsigned)box->y + y, pitch, layer) : 0;
+      for (unsigned x = first; x < end;) {
+         size_t tiled;
+         unsigned pixels = 1;
+         if (bulk) {
+            tiled = (row & ~(size_t)0xffff) + ((size_t)(x >> 7) << 16) +
+                    ((row ^ columns[(x >> 2) & 31]) & 0xffff) + (x & 3u) * 4;
+            if (!(x & 3u) && end - x >= 4)
+               pixels = 4;
+         } else {
+            tiled = ps5_tiled_color_offset(resource->base.format, x, (unsigned)box->y + y,
+                                            pitch, layer);
+         }
+         const unsigned bytes = format_size * pixels;
+         if (tiled > size || size - tiled < bytes)
+            return false;
+         uint8_t *dst = out + (size_t)y * stride + (size_t)(x - first) * format_size;
+         if (pixels == 4)
+            memcpy(dst, resource->data + base + tiled, 16);
+         else
+            memcpy(dst, resource->data + base + tiled, format_size);
+         x += pixels;
+      }
+   }
+   return true;
+}
+
 static void *
 ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
                  unsigned level, unsigned usage, const struct pipe_box *box,
                  struct pipe_transfer **out_transfer)
 {
 #if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+   struct ps5_indirect_scope mapping __attribute__((cleanup(ps5_indirect_leave))) =
+      ps5_indirect_enter(context ? &((struct ps5_context *)context)->indirect_profile : NULL, false);
    ps5_map_caller_record((uintptr_t)__builtin_return_address(0), usage,
                          base ? base->target : UINT_MAX);
    struct ps5_prepare_scope scope __attribute__((cleanup(ps5_prepare_scope_end))) =
@@ -7018,6 +7135,9 @@ ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
          return NULL;
       }
       if (usage & PIPE_MAP_READ) {
+#ifdef PS5_TRANSFER_PROFILE
+         const int64_t start = os_time_get_nano();
+#endif
          ps5_flush_gpu_data(resource->data, resource->allocation_size);
          if (packed)
             ps5_flush_gpu_data(resource->stencil_data,
@@ -7065,6 +7185,10 @@ ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
                }
             }
          }
+#ifdef PS5_TRANSFER_PROFILE
+         ps5_transfer_cost(PS5_XFER_READ_DEPTH, (uint64_t)box->width * box->height * box->depth *
+                           (packed ? 5u : 4u), start);
+#endif
       }
       transfer->base.stride = staging_stride;
       transfer->base.layer_stride = staging_layer_stride;
@@ -7077,7 +7201,6 @@ ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
        !ps5_linear_sampled_layout(&resource->base)) {
       size_t staging_stride;
       size_t staging_size;
-      unsigned y;
 
       format_size = ps5_texture_format_size(resource->base.format);
       if (level || box->depth != 1 ||
@@ -7104,31 +7227,20 @@ ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
          return NULL;
       }
       if (usage & PIPE_MAP_READ) {
-         const size_t layer_base =
-            (size_t)(unsigned)box->z * resource->layer_stride;
-
+#ifdef PS5_TRANSFER_PROFILE
+         const int64_t start = os_time_get_nano();
+#endif
          ps5_flush_gpu_data(resource->data, resource->allocation_size);
-         for (y = 0; y < (unsigned)box->height; ++y) {
-            unsigned x;
-
-            for (x = 0; x < (unsigned)box->width; ++x) {
-               size_t tiled = layer_base + ps5_tiled_color_offset(
-                  resource->base.format,
-                  (unsigned)box->x + x, (unsigned)box->y + y,
-                  ps5_tiled_rgba8_width(resource), (unsigned)box->z);
-
-               if (tiled > resource->allocation_size ||
-                   resource->allocation_size - tiled < format_size) {
-                  ps5_transfer_free_staging(transfer);
-                  free(transfer);
-                  *out_transfer = NULL;
-                  return NULL;
-               }
-               memcpy((uint8_t *)transfer->staging +
-                         y * staging_stride + x * format_size,
-                      resource->data + tiled, format_size);
-            }
+         if (!ps5_read_tiled_color(resource, box, format_size, transfer->staging,
+                                   staging_stride)) {
+            ps5_transfer_free_staging(transfer);
+            free(transfer);
+            *out_transfer = NULL;
+            return NULL;
          }
+#ifdef PS5_TRANSFER_PROFILE
+         ps5_transfer_cost(PS5_XFER_READ_COLOR, staging_size, start);
+#endif
       }
       transfer->base.stride = staging_stride;
       transfer->base.layer_stride = staging_size;
@@ -7188,6 +7300,10 @@ ps5_transfer_unmap(struct pipe_context *context,
    if (resource->base.target != PIPE_BUFFER || (transfer->usage & PIPE_MAP_READ) ||
        !(transfer->usage & PIPE_MAP_UNSYNCHRONIZED))
       ps5_draw_batch_drain_buffer(transfer->resource);
+#ifdef PS5_TRANSFER_PROFILE
+   const bool convert = ps5->staging && (transfer->usage & PIPE_MAP_WRITE);
+   const int64_t start = convert ? os_time_get_nano() : 0;
+#endif
    if (ps5->staging && (transfer->usage & PIPE_MAP_WRITE) &&
        (transfer->resource->bind & PIPE_BIND_DEPTH_STENCIL) &&
        !resource->depth_staging_size &&
@@ -7267,6 +7383,17 @@ ps5_transfer_unmap(struct pipe_context *context,
       }
       ps5_flush_gpu_data(resource->data, resource->allocation_size);
    }
+#ifdef PS5_TRANSFER_PROFILE
+   if (convert) {
+      const bool depth = transfer->resource->bind & PIPE_BIND_DEPTH_STENCIL;
+      const unsigned size = depth ?
+         (resource->base.format == PIPE_FORMAT_Z32_FLOAT_S8X24_UINT ? 5u : 4u) :
+         ps5_texture_format_size(resource->base.format);
+      ps5_transfer_cost(depth ? PS5_XFER_WRITE_DEPTH : PS5_XFER_WRITE_COLOR,
+         (uint64_t)transfer->box.width * transfer->box.height * transfer->box.depth *
+         size * MAX2(resource->base.nr_samples, 1u), start);
+   }
+#endif
    if (!(transfer->usage & PIPE_MAP_FLUSH_EXPLICIT))
       ps5_publish_transfer_write(transfer, NULL);
    ps5_transfer_free_staging(ps5);
@@ -8036,9 +8163,21 @@ ps5_blit(struct pipe_context *context, const struct pipe_blit_info *info)
    bool direct_tiled_dst;
    unsigned min_x, min_y, max_x, max_y;
 
+#ifdef PS5_TRANSFER_PROFILE
+   const bool resolve = info && info->src.resource && info->dst.resource &&
+      info->src.resource->nr_samples == 4 && info->dst.resource->nr_samples <= 1;
+   struct ps5_blit_cost cost __attribute__((cleanup(ps5_blit_cost_end))) = {
+      os_time_get_nano(), !resolve ? PS5_XFER_BLIT_CPU :
+         (info->mask & PIPE_MASK_ZS) ? PS5_XFER_RESOLVE_CPU_DEPTH : PS5_XFER_RESOLVE_CPU_COLOR,
+   };
+#endif
    /* u_blitter suspends query accounting; deferred slots retain that state. */
-   if (ps5_blit_gpu_color(ps5, info))
+   if (ps5_blit_gpu_color(ps5, info)) {
+#ifdef PS5_TRANSFER_PROFILE
+      cost.path = resolve ? PS5_XFER_RESOLVE_GPU : PS5_XFER_PATH_COUNT;
+#endif
       return;
+   }
    ps5_draw_batch_drain_buffer(info ? info->src.resource : NULL);
    ps5_draw_batch_drain_buffer(info ? info->dst.resource : NULL);
    if (PS5_ENABLE_MSAA4_CANDIDATE && info && info->src.resource &&
@@ -8569,6 +8708,10 @@ ps5_generate_mipmap(struct pipe_context *context,
       }
 
       for (unsigned layer = dst_first; layer <= dst_last; ++layer) {
+#ifdef PS5_TRANSFER_PROFILE
+         const int64_t start = os_time_get_nano();
+         const uint64_t output_bytes = (uint64_t)dst_width * dst_height * format_size;
+#endif
          /* A linear 2x2 filter is the existing box average for exact halvings.
           * Reuse checked blits for large levels; CPU handles NPOT and the tail.
           * No recursive draw while inside a staging/queue lock. */
@@ -8593,6 +8736,9 @@ ps5_generate_mipmap(struct pipe_context *context,
                /* A later mip can fall back to CPU filtering of this output. */
                ps5_draw_batch_drain_buffer(base);
                ps5_flush_gpu_data(resource->data, resource->size);
+#ifdef PS5_TRANSFER_PROFILE
+               ps5_transfer_cost(PS5_XFER_MIP_GPU, 0, start);
+#endif
                continue;
             }
          }
@@ -8661,6 +8807,12 @@ ps5_generate_mipmap(struct pipe_context *context,
                   util_format_pack_rgba(format, destination, sum, 1);
             }
          }
+#ifdef PS5_TRANSFER_PROFILE
+         enum ps5_transfer_path path = depth ? PS5_XFER_MIP_CPU_DEPTH :
+            (uint64_t)dst_width * dst_height < PS5_GPU_BLIT_MIN_PIXELS ? PS5_XFER_MIP_CPU_SMALL :
+            PS5_XFER_MIP_CPU_OTHER;
+         ps5_transfer_cost(path, output_bytes, start);
+#endif
       }
    }
    ps5_flush_gpu_data(resource->data, resource->size);
@@ -11791,6 +11943,9 @@ ps5_context_queue_present(struct pipe_context *base, unsigned buffer_index)
 #ifdef PS5_GPU_PRESENT_BATCH
    extern int ps5_agc_gate2_batch_present(unsigned);
    simple_mtx_lock(&ps5_deferred_mutex);
+#ifdef PS5_TRANSFER_PROFILE
+   ps5_transfer_frame();
+#endif
    if (ps5_deferred.owner == (struct ps5_context *)base && ps5_deferred.count &&
        ps5_agc_gate2_batch_present(buffer_index) != 0) {
       fputs("[ps5-gallium] queued presentation failed; terminating before resource release\n", stderr);
@@ -12104,6 +12259,10 @@ ps5_deferred_batch_overlaps(const struct ps5_deferred_batch *batch,
 static void
 ps5_draw_batch_drain_buffer(struct pipe_resource *base)
 {
+#ifdef PS5_TRANSFER_PROFILE
+   const bool texture = base && base->target != PIPE_BUFFER;
+   const int64_t start = texture ? os_time_get_nano() : 0;
+#endif
 #if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
    struct ps5_prepare_scope scope __attribute__((cleanup(ps5_prepare_scope_end))) =
       {3, ps5_prepare_clock()};
@@ -12111,6 +12270,11 @@ ps5_draw_batch_drain_buffer(struct pipe_resource *base)
 
    struct ps5_resource *buffer = (struct ps5_resource *)base;
    simple_mtx_lock(&ps5_deferred_mutex);
+#ifdef PS5_TRANSFER_PROFILE
+   /* Sample both endpoints under the queue mutex. A ready texture
+    * requires a sync check but retires no additional batches. */
+   const uint64_t completed = ps5_completed_sequence;
+#endif
    if (buffer) {
       buffer->texture_publication_epoch = 0;
       buffer->stencil_publication_epoch = 0;
@@ -12148,8 +12312,27 @@ ps5_draw_batch_drain_buffer(struct pipe_resource *base)
       _Exit(EXIT_FAILURE);
    }
    ps5_invalidate_gpu_writes(buffer);
+#ifdef PS5_TRANSFER_PROFILE
+   if (texture)
+      ps5_transfer_sync_cost(start, ps5_completed_sequence - completed);
+#endif
    simple_mtx_unlock(&ps5_deferred_mutex);
 }
+
+#ifdef PS5_NATIVE_TITLE_RUNTIME
+/* One completed draw batch can refill all three descriptor classes. A
+ * miss storm can otherwise last until the next 256-draw submission, even
+ * if the preceding work finished shortly after its first completion poll.
+ * Never wait or submit here, and leave unrelated contexts alone. */
+static void
+ps5_refill_descriptors_locked(struct ps5_context *context)
+{
+   if (!context->descriptor_cache_count[0] && ps5_inflight_count &&
+       ps5_inflight[ps5_inflight_head].owner == context &&
+       ps5_deferred.count && !(ps5_deferred.count % 8))
+      ps5_draw_batch_retire_one_locked(false);
+}
+#endif
 
 static bool
 ps5_try_deferred_draw(struct pipe_context *base,
@@ -12187,6 +12370,9 @@ ps5_try_deferred_draw(struct pipe_context *base,
       handled = true;
       goto out;
    }
+#ifdef PS5_NATIVE_TITLE_RUNTIME
+   ps5_refill_descriptors_locked(context);
+#endif
    if (!ps5_batch_copy_descriptors(base, saved, storage)) {
       ps5_draw_batch_flush_locked();
       goto out; /* Allocation failure falls back only before this draw stages. */
@@ -12833,6 +13019,10 @@ ps5_draw_vbo(struct pipe_context *base, const struct pipe_draw_info *info,
    struct pipe_draw_start_count_bias uploaded_draw;
    unsigned uploaded_offset;
 
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+   struct ps5_indirect_scope decoded __attribute__((cleanup(ps5_indirect_leave))) =
+      ps5_indirect_enter(&context->indirect_profile, true);
+#endif
    if (ps5_empty_draw(info, indirect, draws, num_draws)) {
       context->last_draw_status = 0;
       return;
@@ -12908,7 +13098,23 @@ ps5_draw_vbo(struct pipe_context *base, const struct pipe_draw_info *info,
          ps5_draw_vbo(base, info, drawid_offset, NULL, &draw, 1);
          return;
       }
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+      struct ps5_indirect_profile *p = &context->indirect_profile;
+      const bool outer = !p->active;
+      uint64_t start = 0;
+      if (outer) {
+         p->active = true;
+         ++p->calls;
+         start = ps5_prepare_clock();
+      }
+#endif
       util_draw_indirect(base, info, drawid_offset, indirect);
+#if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+      if (outer) {
+         p->total_cycles += ps5_prepare_clock() - start;
+         p->active = false;
+      }
+#endif
       return;
    }
 
@@ -17672,6 +17878,15 @@ ps5_context_profile_report(struct ps5_context *context)
           context->tessellation_compile_ns);
 #ifdef PS5_NATIVE_TITLE_RUNTIME
    ps5_prepare_report();
+   const struct ps5_indirect_profile *p = &context->indirect_profile;
+   if (p->calls && !p->active)
+      printf("[ps5-indirect-summary] calls=%" PRIu64 " records=%" PRIu64 " maps=%" PRIu64
+             " map_cycles=%" PRIu64 " decode_cycles=%" PRIu64 " draw_cycles=%" PRIu64
+             " total_cycles=%" PRIu64 "\n",
+             p->calls, p->records, p->maps, p->map_cycles,
+             p->total_cycles - p->map_cycles - p->draw_cycles,
+             p->draw_cycles, p->total_cycles);
+   ps5_transfer_report();
 #endif
    printf("[ps5-cpu-flush-summary] calls=%" PRIu64 " bytes=%" PRIu64 "\n",
           __atomic_load_n(&ps5_cpu_flush_calls, __ATOMIC_RELAXED),
