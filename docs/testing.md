@@ -34,7 +34,8 @@ A missing extension or a failed pixel or timer check fails the job.
 The native regression program uses OpenGL 4.6 count commands and adds
 window swaps. The [profile checks](performance.md#synchronous-control)
 link the regression and framebuffer apps plus the three performance programs
-for each runtime. Only a PS5 run exercises presentation.
+for each runtime. The profiled deferred build also links the raw clock
+diagnostic. Only a PS5 run exercises presentation.
 
 After fetching the pinned Mesa source, run
 `python3 tests/ps5/test_flush_completion.py` alone or through `make test`.
@@ -68,6 +69,7 @@ apps without running them on a console. CI does not impose latency thresholds.
 
 | Native target | Measurements and checks |
 | --- | --- |
+| `egl_public_gl46_clock` | Brackets raw GPU ticks with CPU intervals on a profiled deferred SDK. Run [the clock checker](timer-queries.md#establish-the-clock-rate) before choosing a conversion rate. |
 | `egl_public_gl46_timers` | Four pairs of 64 groups with and without elapsed queries. Checks a 100 ms clock interval, timestamp ordering, buffer guards, reuse and pixels. Run `python3 tools/check-timers.py APP_LOG` on the native capture. |
 | `egl_public_gl46_startup` | Three cold and warm pairs in fresh contexts. Measures setup, linking, first completion and 32 steady frames. Checks compute output, pixels, linked geometry draws and native cache occupancy. |
 | `egl_public_gl46_transfers` | Three warmups and 32 samples per operation. Checks full and inset color reads, depth reads, four-sample resolves and mipmaps against an asymmetric pattern. |

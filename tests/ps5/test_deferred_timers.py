@@ -20,7 +20,8 @@ def production():
         ps5_draw_batch_retire_one_locked ps5_draw_batch_retire_locked
         ps5_draw_batch_flush_locked ps5_draw_batch_fence_submit ps5_draw_batch_fence_finish
         ps5_screen_submit_lock ps5_screen_submit_unlock ps5_scale_ticks ps5_ticks_to_ns ps5_get_timestamp
-        ps5_queue_timestamp ps5_draw_batch_query_ready ps5_detach_timer ps5_draw_batch_drain_query
+        ps5_test_gpu_clock ps5_queue_timestamp ps5_draw_batch_query_ready
+        ps5_detach_timer ps5_draw_batch_drain_query
         ps5_begin_query ps5_end_query ps5_destroy_query ps5_get_query_result
         ps5_get_query_result_resource
     """.split():

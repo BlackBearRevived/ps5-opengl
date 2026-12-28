@@ -4,10 +4,13 @@
 
 import statistics
 
-from benchmark_log import fields, gate, run
+from benchmark_log import fields, gate, run, timer_source
 
 
-def check(text):
+def check(text, require_profile=False):
+    source = timer_source(text)
+    if require_profile and (not source or not source["gpu"]):
+        raise ValueError("expected a profiled GPU timer build")
     records = gate(text, "ps5-timer")
     if len(records) != 10 or records[0] != "[ps5-timer] begin":
         raise ValueError("incomplete or duplicate timer capture")
@@ -35,8 +38,8 @@ def check(text):
         summary[key] = dict(median_total_ns=statistics.median(r["total_ns"] for r in subset),
                             median_issue_p50_ns=statistics.median(r["issue_p50_ns"] for r in subset),
                             pending=sum(r["pending"] for r in subset))
-    return dict(clock=clock, summary=summary, measurements=rows)
+    return dict(timer_source=source, clock=clock, summary=summary, measurements=rows)
 
 
 if __name__ == "__main__":
-    run(check, __doc__)
+    run(check, __doc__, optional_profile=True)

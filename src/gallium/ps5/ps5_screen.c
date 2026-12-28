@@ -138,6 +138,9 @@ static void ps5_draw_batch_retire_locked(bool wait);
 static uint64_t ps5_draw_batch_fence_submit(void);
 static bool ps5_draw_batch_fence_finish(uint64_t sequence, uint64_t timeout);
 struct ps5_query;
+#ifdef PS5_NATIVE_TITLE_RUNTIME
+uint64_t ps5_agc_gate2_timestamp_now(void);
+#endif
 #if defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_GPU_TIMER_FREQUENCY_HZ)
 _Static_assert(PS5_GPU_TIMER_FREQUENCY_HZ > 0 && PS5_GPU_TIMER_FREQUENCY_HZ <= UINT32_MAX,
                "GPU timer frequency must be a positive 32-bit integer in Hz");
@@ -145,7 +148,6 @@ _Static_assert(PS5_GPU_TIMER_FREQUENCY_HZ > 0 && PS5_GPU_TIMER_FREQUENCY_HZ <= U
 struct ps5_context;
 int ps5_agc_gate2_batch_retire_timestamp(int wait, uint64_t *timestamp);
 int ps5_agc_gate2_batch_timestamp(void);
-uint64_t ps5_agc_gate2_timestamp_now(void);
 static void ps5_detach_timer(struct ps5_query *);
 static bool ps5_queue_timestamp(struct ps5_context *, struct ps5_query *, uint64_t *);
 #endif
@@ -8818,6 +8820,19 @@ ps5_generate_mipmap(struct pipe_context *context,
           format, base_level, last_level, first_layer, last_layer);
    return true;
 }
+
+#if defined(PS5_DEFERRED_DRAW_BATCH) && defined(PS5_NATIVE_TITLE_RUNTIME) && defined(PS5_DRAW_PROFILE)
+/* Diagnostic only. Read the packet clock before choosing a conversion rate.
+ * The deferred submission mutex is process-wide and ignores the screen. */
+uint64_t
+ps5_test_gpu_clock(void)
+{
+   ps5_screen_submit_lock(NULL);
+   const uint64_t ticks = ps5_agc_gate2_timestamp_now();
+   ps5_screen_submit_unlock(NULL);
+   return ticks;
+}
+#endif
 
 #ifdef PS5_FENCE_PROFILE
 /* Diagnostic builds only. A sample is taken after a client wait or teardown. */
@@ -17849,6 +17864,11 @@ ps5_context_profile_report(struct ps5_context *context)
 {
 #ifdef PS5_DRAW_PROFILE
    ps5_shader_profile_report();
+#ifdef PS5_GPU_TIMER_QUERIES
+   printf("[ps5-timer-source] gpu=1 frequency_hz=%" PRIu32 "\n", (uint32_t)PS5_GPU_TIMER_FREQUENCY_HZ);
+#else
+   printf("[ps5-timer-source] gpu=0 frequency_hz=1000000000\n");
+#endif
    printf("[ps5-linked-summary] scope=context geometry_reuse=%" PRIu64
           " geometry_compiles=%" PRIu64 " geometry_compile_ns=%" PRIu64
           " tessellation_reuse=%" PRIu64 " tessellation_compiles=%" PRIu64

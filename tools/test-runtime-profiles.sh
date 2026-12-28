@@ -27,7 +27,11 @@ link_profile() {
         fi
     done
     cp "$config" "$out/$profile-config.txt"
-    for gate in "${gates[@]}"; do
+    local links=("${gates[@]}")
+    if [[ $enabled == 1 ]] && grep -Fwq -- "-DPS5_DRAW_PROFILE=1" "$config"; then
+        links+=(clock)
+    fi
+    for gate in "${links[@]}"; do
         echo "Linking $profile $gate"
         PS5_OPENGL_PREFIX="$sdk" bash tools/build-native-test-app.sh "egl_public_gl46_$gate"
         grep -Fxq "egl_public_gl46_$gate.o" "$stage/selected-test.txt"
