@@ -8,7 +8,7 @@ out="$root/build/gpu-blit-host"
 mkdir -p "$out"
 source="$root/tests/ps5/egl_public_core33_gpu_blit.c"
 flags=(-std=c11 -O2 -Wall -Wextra -Werror -DPS5_GPU_BLIT_HOST_REFERENCE
-       -I"$root/third_party/mesa-26.2.0/include")
+       -I"$root/third_party/mesa-26.2.8/include")
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 "${CC:-cc}" "${flags[@]}" "$source" -l:libEGL.so.1 -l:libGL.so.1 -o "$out/reference"
 "$out/reference" | tee "$out/reference.log"

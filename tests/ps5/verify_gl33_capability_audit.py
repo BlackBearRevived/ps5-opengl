@@ -11,12 +11,12 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = (ROOT / "third_party/mesa-26.2.0/src/mesa/main/version.c").read_text()
+VERSION = (ROOT / "third_party/mesa-26.2.8/src/mesa/main/version.c").read_text()
 EXTENSIONS = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/main/extensions.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/main/extensions.c"
 ).read_text()
 MANAGER = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/state_tracker/st_manager.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/state_tracker/st_manager.c"
 ).read_text()
 SCREEN = (ROOT / "src/gallium/ps5/ps5_screen.c").read_text()
 LINEAR_SAMPLED_LAYOUT = SCREEN[
@@ -253,22 +253,22 @@ SMOOTH_RASTER = (
 ).read_text()
 MESA_PATCH = (ROOT / "toolchain/mesa-ps5.patch").read_text()
 MESA_ST_FORMAT = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/state_tracker/st_format.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/state_tracker/st_format.c"
 ).read_text()
 MESA_ST_TEXTURE = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/state_tracker/st_cb_texture.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/state_tracker/st_cb_texture.c"
 ).read_text()
 MESA_ST_EXTENSIONS = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/state_tracker/st_extensions.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/state_tracker/st_extensions.c"
 ).read_text()
 MESA_RENDERBUFFER = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/main/renderbuffer.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/main/renderbuffer.c"
 ).read_text()
 MESA_FBO = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/main/fbobject.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/main/fbobject.c"
 ).read_text()
 MESA_TEXPARAM = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/main/texparam.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/main/texparam.c"
 ).read_text()
 SWIZZLE_DERIVATION = (
     ROOT / "tests/ps5/derive_gfx10_swizzle27.py"
@@ -409,7 +409,7 @@ require("PS5_OPENGL_IMPORT_STUBS" in CORE33_MK and
         'python3 "$root/tools/check-sdk-consumers.py"' in SDK_VERIFY and
         '--sdk "$prefix" --payload-sdk "$sdk"' in SDK_VERIFY and
         '--example-dir "$root/examples/core33-triangle"' in SDK_VERIFY and
-        '--registry "$root/third_party/mesa-26.2.0/src/mesa/glapi/glapi/registry/gl.xml"' in SDK_VERIFY,
+        '--registry "$root/third_party/mesa-26.2.8/src/mesa/glapi/glapi/registry/gl.xml"' in SDK_VERIFY,
         "relocatable Core 3.3 SDK lost archives, imports, or consumer proof")
 require("summary['manifest'] = verify_manifest(sdk)" in SDK_CONSUMERS and
         "('libps5_opengl_core33.a', 'libglapi_bridge.a', 'libglapi.a')" in SDK_CONSUMERS and
@@ -1714,7 +1714,7 @@ require("variant->alpha_to_one == alpha_to_one" in SCREEN and
         "Core 3.3 multisample alpha state route is incomplete")
 
 require("st->ctx->Multisample.SampleCoverageValue" in
-        (ROOT / "third_party/mesa-26.2.0/src/mesa/state_tracker/st_atom_msaa.c").read_text() and
+        (ROOT / "third_party/mesa-26.2.8/src/mesa/state_tracker/st_atom_msaa.c").read_text() and
         "->sample_mask = sample_mask" in SCREEN and
         "ps5_agc_sample_mask = sample_mask" in BACKEND and
         "egl_public_core33_sample_coverage.o:" in MAKEFILE and
@@ -2116,9 +2116,9 @@ require("egl_public_core33_rgtc_transfer.o:" in MAKEFILE and
         "Core RGTC compressed subimage/readback path regressed")
 
 require("GL_DEPTH24_STENCIL8_EXT" in
-        (ROOT / "third_party/mesa-26.2.0/src/mesa/state_tracker/st_format.c").read_text() and
+        (ROOT / "third_party/mesa-26.2.8/src/mesa/state_tracker/st_format.c").read_text() and
         "PIPE_FORMAT_Z32_FLOAT_S8X24_UINT" in
-        (ROOT / "third_party/mesa-26.2.0/src/mesa/state_tracker/st_format.c").read_text() and
+        (ROOT / "third_party/mesa-26.2.8/src/mesa/state_tracker/st_format.c").read_text() and
         "DEFAULT_DEPTH_FORMATS" in MESA_PATCH and
         "GL_DEPTH24_STENCIL8_EXT" in MESA_PATCH and
         "rb->InternalFormat == GL_DEPTH24_STENCIL8_EXT" in MESA_FBO and

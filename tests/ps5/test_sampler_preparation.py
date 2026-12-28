@@ -109,7 +109,7 @@ int main(void) {
  printf("PASS 20000 sampler creations: %u valid, %u invalid; immutable copied state\n",accepted,rejected);
 }
 """
-mesa=root/'third_party/mesa-26.2.0'
+mesa=root/'third_party/mesa-26.2.8'
 with tempfile.TemporaryDirectory() as d:
  exe=str(Path(d)/'test')
  args=['clang-18','-std=c11','-O1','-DHAVE_ENDIAN_H=1','-D_POSIX_C_SOURCE=200809L',

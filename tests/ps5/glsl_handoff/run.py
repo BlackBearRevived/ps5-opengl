@@ -30,7 +30,7 @@ parser.add_argument('--private-arrays', action='store_true',
 cli_args = parser.parse_args()
 private_defines = ['-DPS5_GLSL_PRIVATE_TEST=1'] if cli_args.private_arrays else []
 BUILD = ROOT / 'build/mesa-host-frontend'
-MESA = ROOT / 'third_party/mesa-26.2.0'
+MESA = ROOT / 'third_party/mesa-26.2.8'
 PSBC = ROOT / 'third_party/opengnm-psbc'
 OUT = BUILD / ('handoff-private' if cli_args.private_arrays else 'handoff')
 OUT.mkdir(exist_ok=True)

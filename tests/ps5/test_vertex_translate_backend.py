@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
-source = (root / 'third_party/mesa-26.2.0/src/gallium/auxiliary/translate/translate.c').read_text()
+source = (root / 'third_party/mesa-26.2.8/src/gallium/auxiliary/translate/translate.c').read_text()
 start = source.index('struct translate *translate_create(')
 function = source[start:source.index('\n}\n', start) + 3]
 code = r'''

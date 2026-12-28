@@ -401,7 +401,7 @@ with tempfile.TemporaryDirectory() as directory:
     executable = str(Path(directory) / 'depth-subresources')
     for name, candidate in variants:
         subprocess.run(['cc', '-std=c11', '-O1', '-Wall', '-Wextra', '-Werror',
-                        '-DHAVE_ENDIAN_H=1', '-I' + str(root / 'third_party/mesa-26.2.0/src'),
+                        '-DHAVE_ENDIAN_H=1', '-I' + str(root / 'third_party/mesa-26.2.8/src'),
                         '-fsanitize=address,undefined', '-g', '-fno-pie', '-no-pie',
                         '-x', 'c', '-o', executable, '-'], input=candidate, text=True, check=True)
         if name == 'baseline':

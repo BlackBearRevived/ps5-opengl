@@ -55,7 +55,7 @@ int main(void) {
 with tempfile.TemporaryDirectory() as temporary:
     executable = str(Path(temporary) / "color-limits")
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                    "-I", str(ROOT / "third_party/mesa-26.2.0/include"),
+                    "-I", str(ROOT / "third_party/mesa-26.2.8/include"),
                     "-x", "c", "-o", executable, "-"],
                    input=code, text=True, check=True)
     subprocess.run([executable], check=True)

@@ -32,16 +32,16 @@ def float_array(source: str, name: str) -> list[float]:
 probe = (ROOT / "tests/ps5/mesa_context_probe.c").read_text()
 screen = (ROOT / "src/gallium/ps5/ps5_screen.c").read_text()
 pipe_state = (
-    ROOT / "third_party/mesa-26.2.0/src/gallium/include/pipe/p_state.h"
+    ROOT / "third_party/mesa-26.2.8/src/gallium/include/pipe/p_state.h"
 ).read_text()
 primconvert = (
     ROOT
-    / "third_party/mesa-26.2.0/src/gallium/auxiliary/indices/u_primconvert.c"
+    / "third_party/mesa-26.2.8/src/gallium/auxiliary/indices/u_primconvert.c"
 ).read_text()
-mesa_draw = (ROOT / "third_party/mesa-26.2.0/src/mesa/main/draw.c").read_text()
+mesa_draw = (ROOT / "third_party/mesa-26.2.8/src/mesa/main/draw.c").read_text()
 threaded = (
     ROOT
-    / "third_party/mesa-26.2.0/src/gallium/auxiliary/util/u_threaded_context.c"
+    / "third_party/mesa-26.2.8/src/gallium/auxiliary/util/u_threaded_context.c"
 ).read_text()
 tracked_patch = (ROOT / "toolchain/mesa-ps5.patch").read_text()
 native = NATIVE.read_text()

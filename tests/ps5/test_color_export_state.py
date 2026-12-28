@@ -57,7 +57,7 @@ int main(void) {
 '''
 with tempfile.TemporaryDirectory() as temporary:
     executable = str(Path(temporary) / "color-export-state")
-    mesa = ROOT / "third_party/mesa-26.2.0"
+    mesa = ROOT / "third_party/mesa-26.2.8"
     subprocess.run(["clang-18", "-std=c11", "-Wall", "-Wextra", "-Werror",
                     "-DHAVE_ENDIAN_H=1", "-D_POSIX_C_SOURCE=200809L",
                     "-I", str(mesa / "include"),

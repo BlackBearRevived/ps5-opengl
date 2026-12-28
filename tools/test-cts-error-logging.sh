@@ -9,7 +9,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 out="$root/build/diagnostics"
 mkdir -p "$out"
 clang-18 -std=c11 -Wall -Wextra -Werror \
-    -I"$root/third_party/mesa-26.2.0/include" -x c - \
+    -I"$root/third_party/mesa-26.2.8/include" -x c - \
     -l:libEGL.so.1 -l:libGL.so.1 -o "$out/cts-error-logging" <<'C'
 #include <assert.h>
 #include <EGL/egl.h>

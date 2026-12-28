@@ -8,7 +8,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 out="$root/build/glsl-host"
 mkdir -p "$out"
 flags=(-std=c11 -O2 -Wall -Wextra -Werror -DPS5_GLSL_HOST_REFERENCE
-    -I"$root/third_party/mesa-26.2.0/include")
+    -I"$root/third_party/mesa-26.2.8/include")
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1
 export MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330
 # Installed direct llvmpipe/softpipe fail mixed PrimitiveID/user inputs; the

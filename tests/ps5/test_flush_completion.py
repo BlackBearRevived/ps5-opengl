@@ -8,7 +8,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-MESA = ROOT / "third_party/mesa-26.2.0/src/mesa"
+MESA = ROOT / "third_party/mesa-26.2.8/src/mesa"
 DRIVER = (ROOT / "src/gallium/ps5/ps5_screen.c").read_text()
 EGL = (ROOT / "src/egl/ps5_egl.c").read_text()
 

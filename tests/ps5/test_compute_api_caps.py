@@ -182,9 +182,9 @@ def main():
             command = ["cc", "-std=c11", "-O0", "-Wall", "-Wextra", "-Werror",
                        "-D_GNU_SOURCE", "-DHAVE_ENDIAN_H=1", "-DHAVE_FUNC_ATTRIBUTE_PACKED=1",
                        "-I" + str(ROOT / "build/mesa-ps5-probe/src"),
-                       "-I" + str(ROOT / "third_party/mesa-26.2.0/include"),
-                       "-I" + str(ROOT / "third_party/mesa-26.2.0/src"),
-                       "-I" + str(ROOT / "third_party/mesa-26.2.0/src/gallium/include")]
+                       "-I" + str(ROOT / "third_party/mesa-26.2.8/include"),
+                       "-I" + str(ROOT / "third_party/mesa-26.2.8/src"),
+                       "-I" + str(ROOT / "third_party/mesa-26.2.8/src/gallium/include")]
             if enabled:
                 command += ["-DPS5_ENABLE_COMPUTE_API_TEST=1"]
             require_success(run(command + ["-x", "c", "-o", str(executable), "-"],

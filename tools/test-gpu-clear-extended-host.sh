@@ -10,7 +10,7 @@ out="$root/build/gpu-clear-extended-host"
 mkdir -p "$out"
 source="$root/tests/ps5/egl_public_core33_gpu_clear_extended.c"
 flags=(-std=c11 -O2 -Wall -Wextra -Werror -DPS5_GPU_CLEAR_EXTENDED_HOST_REFERENCE
-       -I"$root/third_party/mesa-26.2.0/include")
+       -I"$root/third_party/mesa-26.2.8/include")
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 export LP_NUM_THREADS=2 MESA_SHADER_CACHE_DISABLE=true
 export MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330

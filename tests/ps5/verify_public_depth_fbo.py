@@ -50,10 +50,10 @@ def crop(color: bytes) -> tuple[int, int]:
 screen = (ROOT / "src/gallium/ps5/ps5_screen.c").read_text()
 probe = (ROOT / "tests/ps5/mesa_context_probe.c").read_text()
 st_format = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/state_tracker/st_format.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/state_tracker/st_format.c"
 ).read_text()
 st_extensions = (
-    ROOT / "third_party/mesa-26.2.0/src/mesa/state_tracker/st_extensions.c"
+    ROOT / "third_party/mesa-26.2.8/src/mesa/state_tracker/st_extensions.c"
 ).read_text()
 tracked_patch = (ROOT / "toolchain/mesa-ps5.patch").read_text()
 native = NATIVE.read_text()

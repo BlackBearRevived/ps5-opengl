@@ -1,11 +1,11 @@
 {
   "mesa": {
-    "version": "26.2.0",
-    "url": "https://archive.mesa3d.org/mesa-26.2.0.tar.xz",
-    "sha256": "efd4bb08cdb7c365a812cd4e6c9202ab55b2f22cdcd13c7d6c4f9647b799a4ef"
+    "version": "26.2.8",
+    "url": "https://archive.mesa3d.org/mesa-26.2.8.tar.xz",
+    "sha256": "58878dbad3a4bf7ec29639f5db8e2905631a52169729282a2f2614adf3cecbcf"
   },
   "repositories": {
-    "opengnm-psbc": {"url": "https://github.com/PS4-OpenGNM/opengnm-psbc.git", "revision": "a92a1228ea3a64e4be9f0e61c2a65a5aa7ffed92"},
+    "opengnm-psbc": {"url": "https://github.com/PS4-OpenGNM/opengnm-psbc.git", "revision": "28697f007862427ebec54388ec972ce6e3545912"},
     "opengnm": {"url": "https://github.com/PS4-OpenGNM/opengnm.git", "revision": "4b295ca54c82c83acf308d1c646a2dfa9ae57350"},
     "SPIRV-Headers": {"url": "https://github.com/KhronosGroup/SPIRV-Headers.git", "revision": "0d25db97cb9b8f725e4c95e4553001710e7fc39d"},
     "Vulkan-Headers": {"url": "https://github.com/KhronosGroup/Vulkan-Headers.git", "revision": "b51f6b865c18fc5b33990d12f75e8dfd672cede6"},
@@ -18,9 +18,8 @@
   },
   "psbc_patch": {
     "path": "toolchain/opengnm-psbc-ps5.patch",
-    "sha256": "790d9e2e3e1dc36cc15177c2ad0de38f080f2e6dab32a78844b6d679ea583aa2",
-    "patched_tree": "440507d2689bcd6f4e398ed66380edd43ddad0f3",
-    "research_commit": "a11c1925e53c555ff882930fcfdb2d8936f52b88"
+    "sha256": "48b9d11b3b8cda643b02ce6951fb8ef5f478ed07e62cc92e4d50b70d058c5703",
+    "patched_tree": "c9059626744664e80cf29b5012a00f7e89200fa8"
   },
   "native_boilerplate": {
     "url": "https://github.com/BlackBearRevived/ps5-native-app-boilerplate.git",

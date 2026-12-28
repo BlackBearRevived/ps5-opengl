@@ -96,7 +96,7 @@ int main(void) {
  printf("PASS actual encoder 10000 mutations/repeats; checksum=%u key=%zu bytes\n",checksum,sizeof(previous));
 }
 '''
-mesa=root/'third_party/mesa-26.2.0'
+mesa=root/'third_party/mesa-26.2.8'
 with tempfile.TemporaryDirectory() as d:
     exe=str(Path(d)/'test')
     flags=['clang-18','-std=c11','-DHAVE_ENDIAN_H=1','-D_POSIX_C_SOURCE=200809L']

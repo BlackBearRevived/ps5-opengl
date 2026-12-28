@@ -142,7 +142,7 @@ else
             make -C "$root/tests/ps5" --no-print-directory -s -f native-app.mk \
                 PS5_PAYLOAD_SDK="$sdk" print-static-libs
         )
-        public_headers="$root/third_party/mesa-26.2.0/include"
+        public_headers="$root/third_party/mesa-26.2.8/include"
     fi
 fi
 test -s "$gate_object_path"

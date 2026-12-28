@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
-source = (root / 'third_party/mesa-26.2.0/src/compiler/glsl/gl_nir_lower_xfb_varying.c').read_text()
+source = (root / 'third_party/mesa-26.2.8/src/compiler/glsl/gl_nir_lower_xfb_varying.c').read_text()
 def function(marker):
     start = source.index(marker)
     return source[start:source.index('\n}', start) + 2]

@@ -1241,9 +1241,9 @@ class G55BundleTests(unittest.TestCase):
         prior.write_text(json.dumps(dict(profiles={})))
         (native / "sdk").mkdir(parents=True)
         dependencies.mkdir()
-        mesa = dependencies / "mesa-26.2.0.tar.xz"
+        mesa = dependencies / "mesa-26.2.8.tar.xz"
         with tarfile.open(mesa, "w:xz") as archive:
-            member = tarfile.TarInfo("mesa-26.2.0/src/mesa/glapi/glapi/registry/gl.xml")
+            member = tarfile.TarInfo("mesa-26.2.8/src/mesa/glapi/glapi/registry/gl.xml")
             member.size = 11
             archive.addfile(member, io.BytesIO(b"<registry/>"))
         names = ("opengnm-psbc", "opengnm", "SPIRV-Headers", "Vulkan-Headers", "imgui", "nanovg", "sokol", "sokol-samples")

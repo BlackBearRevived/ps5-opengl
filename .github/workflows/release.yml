@@ -118,7 +118,7 @@ jobs:
       - name: CPU and software-OpenGL staging regressions (no console)
         timeout-minutes: 10
         env:
-          PS5_OPENGL_PREFIX: ${{ github.workspace }}/third_party/mesa-26.2.0
+          PS5_OPENGL_PREFIX: ${{ github.workspace }}/third_party/mesa-26.2.8
           EGL_PLATFORM: surfaceless
           LIBGL_ALWAYS_SOFTWARE: '1'
           GALLIUM_DRIVER: llvmpipe
@@ -184,7 +184,7 @@ jobs:
           python3 tools/check-sdk-consumers.py \
             --sdk "$RUNNER_TEMP/relocated-sdk" --payload-sdk "$PS5_PAYLOAD_SDK" \
             --example-dir examples/core33-triangle \
-            --registry third_party/mesa-26.2.0/src/mesa/glapi/glapi/registry/gl.xml \
+            --registry third_party/mesa-26.2.8/src/mesa/glapi/glapi/registry/gl.xml \
             --output "$RUNNER_TEMP/consumer-checks" --forbid-root "$GITHUB_WORKSPACE"
       - name: Package SDK, source, notices and build evidence
         run: |

@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 s=(Path(__file__).resolve().parents[2]/'src/gallium/ps5/ps5_screen.c').read_text()
 a=s.index('static void\nps5_flush_gpu_data(');flush=s[a:s.index('\n}\n',a)+3]
-mesa=Path(__file__).resolve().parents[2]/'third_party/mesa-26.2.0/src/util'
+mesa=Path(__file__).resolve().parents[2]/'third_party/mesa-26.2.8/src/util'
 cache=(mesa/'cache_ops_x86.c').read_text()
 cache='\n'.join(line for line in cache.splitlines() if not line.startswith('#include'))
 opt=(mesa/'cache_ops_x86_clflushopt.c').read_text()

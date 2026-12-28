@@ -280,7 +280,7 @@ with tempfile.TemporaryDirectory() as temp:
     exe = Path(temp) / "egl-surface-attributes"
     for layout in ([], ["-DTEST_TILED"]):
         subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", *layout,
-                        "-I" + str(root / "third_party/mesa-26.2.0/include"),
+                        "-I" + str(root / "third_party/mesa-26.2.8/include"),
                         "-x", "c", "-o", str(exe), "-"], input=code, text=True, check=True)
         subprocess.run([str(exe)], check=True, timeout=15)
 print("PASS: EGL configuration filters, window intervals and largest pbuffer")

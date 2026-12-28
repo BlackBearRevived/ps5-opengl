@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 source = (ROOT / "src/gallium/ps5/ps5_screen.c").read_text()
 backend = (ROOT / "src/platform/ps5_agc_runtime_backend.c").read_text()
 pattern = int(re.search(r"sample_location_offsets\[i\],\s*raster4 \? UINT32_C\((0x[0-9a-f]+)\)", backend)[1], 16)
-positions = (ROOT / "third_party/mesa-26.2.0/src/gallium/auxiliary/util/u_sample_positions.c").read_text()
+positions = (ROOT / "third_party/mesa-26.2.8/src/gallium/auxiliary/util/u_sample_positions.c").read_text()
 table = positions.split("u_default_sample_positions_4x[][4] = {", 1)[1].split("};", 1)[0]
 expected = [float(value) for value in re.findall(r"0\.\d+", table)]
 actual = [0.5 + (((pattern >> (4*i) & 15) ^ 8) - 8) / 16 for i in range(8)]
@@ -260,7 +260,7 @@ with tempfile.TemporaryDirectory() as temporary:
                     "-I", str(psbc / "include/mesa"),
                     "-I", str(psbc / "include"), "-I", str(psbc / "src"),
                     "-I", str(psbc / "src/gallium/include"), "-I", str(psbc / "libpsbc"),
-                    "-I", str(ROOT / "third_party/mesa-26.2.0/src/gallium/auxiliary"),
+                    "-I", str(ROOT / "third_party/mesa-26.2.8/src/gallium/auxiliary"),
                     "-x", "c", "-c", "-o", obj, "-"], input=code, text=True, check=True)
     subprocess.run(["g++", "-o", executable, obj, str(psbc / "libpsbc.a"),
                     "-pthread", "-lm"], check=True)

@@ -8,7 +8,7 @@ PS5_PAYLOAD_SDK ?= /opt/ps5-payload-sdk/
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 
 PROJECT := ../..
-MESA_SRC := $(PROJECT)/third_party/mesa-26.2.0
+MESA_SRC := $(PROJECT)/third_party/mesa-26.2.8
 MESA_BUILD := $(PROJECT)/build/mesa-ps5-probe
 DRIVER := $(PROJECT)/src/gallium/ps5
 NATIVE_RUNTIME := $(PROJECT)/src/platform/ps5_agc_native_runtime.c

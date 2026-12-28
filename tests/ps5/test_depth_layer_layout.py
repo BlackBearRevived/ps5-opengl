@@ -14,7 +14,7 @@ import tempfile
 
 root = Path(__file__).resolve().parents[2]
 source = (root / 'src/gallium/ps5/ps5_screen.c').read_text()
-patterns = (root / 'third_party/mesa-26.2.0/src/amd/addrlib/src/gfx10/gfx10SwizzlePattern.h').read_text()
+patterns = (root / 'third_party/mesa-26.2.8/src/amd/addrlib/src/gfx10/gfx10SwizzlePattern.h').read_text()
 
 def section(start, end):
     return source[source.index(start):source.index(end, source.index(start))]

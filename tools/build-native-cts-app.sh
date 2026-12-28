@@ -117,7 +117,7 @@ if [[ ${PS5_GPU_MEMORY_PROFILE:-0} == 1 ]]; then
     sed -i 's/--wrap=malloc /--wrap=sceKernelAllocateDirectMemory --wrap=sceKernelMapDirectMemory --wrap=sceKernelReleaseDirectMemory --wrap=munmap --wrap=malloc /' "$link_script"
 fi
 for headers in EGL GL KHR; do
-    cp -a "$root/third_party/mesa-26.2.0/include/$headers" "$app/include/"
+    cp -a "$root/third_party/mesa-26.2.8/include/$headers" "$app/include/"
 done
 cp "$root/native-app/param.json" "$app/sce_sys/param.json"
 display_args=(--fps "${PS5_SCANOUT_FPS:-60}")

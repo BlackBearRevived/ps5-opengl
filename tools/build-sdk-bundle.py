@@ -837,7 +837,7 @@ def main():
            if args.sdl_build is not None else ""),
         encoding="utf-8")
     pins = json.loads((stage / "dependencies.json").read_text())
-    mesa = third_party / "mesa-26.2.0.tar.xz"
+    mesa = third_party / "mesa-26.2.8.tar.xz"
     require(digest(mesa) == pins["mesa"]["sha256"], "Mesa source archive hash mismatch")
     shutil.copyfile(mesa, sources / mesa.name)
     for dep in ("opengnm-psbc", "opengnm", "SPIRV-Headers", "Vulkan-Headers",
@@ -845,7 +845,7 @@ def main():
         snapshot(third_party / dep, pins["repositories"][dep]["revision"],
                  dep, sources / (dep + ".tar"))
     with tarfile.open(mesa) as archive:
-        copy_member(archive, archive.getmember("mesa-26.2.0/src/mesa/glapi/glapi/registry/gl.xml"),
+        copy_member(archive, archive.getmember("mesa-26.2.8/src/mesa/glapi/glapi/registry/gl.xml"),
                     stage / "verification/gl.xml")
     for dep, license_name in (("SPIRV-Headers", "LICENSE"), ("Vulkan-Headers", "LICENSE.md")):
         with tarfile.open(sources / (dep + ".tar")) as archive:

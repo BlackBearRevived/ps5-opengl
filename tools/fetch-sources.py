@@ -87,10 +87,7 @@ def fetch_repo(name, pin, path=None):
         git(path, "fetch", "--depth=1", "origin", pin["revision"])
         git(path, "checkout", "--quiet", "--detach", "FETCH_HEAD")
     revision = git(path, "rev-parse", "HEAD")
-    allowed = {pin["revision"]}
-    if name == "opengnm-psbc":
-        allowed.add(PINS["psbc_patch"]["research_commit"])
-    if revision not in allowed:
+    if revision != pin["revision"]:
         raise ValueError(f"{name}: unexpected checkout; refusing to replace it")
     if name == RELEASE and (git(path, "status", "--porcelain", "--untracked-files=no") or
                             (path / "targets/ps5").exists()):

@@ -98,7 +98,7 @@ assert '"EGL_EXT_create_context_robustness EGL_KHR_no_config_context "' in sourc
 with tempfile.TemporaryDirectory() as temporary:
     executable = Path(temporary) / "egl-context-attributes"
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                    "-I" + str(root / "third_party/mesa-26.2.0/include"),
+                    "-I" + str(root / "third_party/mesa-26.2.8/include"),
                     "-x", "c", "-o", str(executable), "-"], input=code, text=True, check=True)
     subprocess.run([str(executable)], check=True)
 print("PASS: EGL context attributes map debug, forward-compatible, robust-access, reset-notification "

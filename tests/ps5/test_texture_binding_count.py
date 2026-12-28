@@ -54,7 +54,7 @@ int main(void){
  printf("PASS 655360 stage/mask comparisons; checksum=%u\n",sum);
 }
 """
-mesa=root/'third_party/mesa-26.2.0'
+mesa=root/'third_party/mesa-26.2.8'
 with tempfile.TemporaryDirectory() as d:
  exe=str(Path(d)/'test')
  args=['clang-18','-std=c11','-D_POSIX_C_SOURCE=200809L','-I',str(mesa/'src'),'-I',str(mesa/'include')]
