@@ -5,7 +5,7 @@
 
 """Run actual mip dispatch/CPU filtering and pinned Mesa depth converters.
 
-PS5_TEST_MESA may name the Mesa 26.2.0 root when third_party is absent.
+PS5_TEST_MESA may name the Mesa 26.2.8 root when third_party is absent.
 The external GPU helper is a checked callback, not GPU/cache emulation.
 """
 from pathlib import Path
@@ -16,7 +16,7 @@ import tempfile
 
 root = Path(__file__).resolve().parents[2]
 source = (root / 'src/gallium/ps5/ps5_screen.c').read_text()
-mesa = Path(os.environ.get('PS5_TEST_MESA', root / 'third_party/mesa-26.2.0')) / 'src/util/format'
+mesa = Path(os.environ.get('PS5_TEST_MESA', root / 'third_party/mesa-26.2.8')) / 'src/util/format'
 
 
 def function(text, name):

@@ -1050,7 +1050,7 @@ with tempfile.TemporaryDirectory() as directory:
         "-I", str(PSBC / "include/mesa"), "-I", str(PSBC / "include"),
         "-I", str(PSBC / "src"), "-I", str(PSBC / "libpsbc"),
         "-I", str(ROOT / "src/platform"), "-I", str(ROOT / "tests/ps5"),
-        "-include", str(ROOT / "third_party/mesa-26.2.0/src/mesa/program/prog_statevars.h"),
+        "-include", str(ROOT / "third_party/mesa-26.2.8/src/mesa/program/prog_statevars.h"),
         "-x", "c", "-c", "-o", obj, "-"]
     subprocess.run(["clang-18", "-std=c11", "-Wall", "-Werror",
         "-I", str(PSBC / "libpsbc"), "-c", str(ROOT / "src/platform/ps5_agc_package.c"),

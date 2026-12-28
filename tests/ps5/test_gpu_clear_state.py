@@ -507,7 +507,7 @@ with tempfile.TemporaryDirectory() as temporary:
 print("PASS: actual GPU depth/stencil clear bounds, masks, scissor, format and state exclusions")
 
 # Exercise Mesa's actual query suspension through the driver's query switch.
-blitter=(root/'third_party/mesa-26.2.0/src/gallium/auxiliary/util/u_blitter.c').read_text()
+blitter=(root/'third_party/mesa-26.2.8/src/gallium/auxiliary/util/u_blitter.c').read_text()
 a=blitter.index('void util_blitter_set_running_flag(')
 b=blitter.index('static void blitter_check_saved_vertex_states',a)
 state=blitter[a:b]

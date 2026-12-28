@@ -24,7 +24,7 @@ It uses `python3 tools/fetch-sources.py` for the revisions and Mesa archive chec
 in `dependencies.json`; the release workflow keeps its existing `--sokol-samples`
 option. No CTS fetch or PS5 SDK build is needed for this lane.
 
-`PS5_OPENGL_PREFIX` points to `third_party/mesa-26.2.0` for the staging script's
+`PS5_OPENGL_PREFIX` points to `third_party/mesa-26.2.8` for the staging script's
 headers. The executables link the system `libEGL.so.1` and `libGL.so.1`, run
 surfaceless with `LIBGL_ALWAYS_SOFTWARE=1`, `GALLIUM_DRIVER=llvmpipe` and two
 renderer threads, and clear library/driver/vendor overrides before execution.
@@ -39,7 +39,7 @@ step without building an SDK:
 python3 tools/fetch-sources.py
 unset LD_LIBRARY_PATH LD_PRELOAD LIBGL_DRIVERS_PATH
 unset MESA_LOADER_DRIVER_OVERRIDE __EGL_VENDOR_LIBRARY_FILENAMES __EGL_VENDOR_LIBRARY_DIRS
-PS5_OPENGL_PREFIX="$PWD/third_party/mesa-26.2.0" \
+PS5_OPENGL_PREFIX="$PWD/third_party/mesa-26.2.8" \
   EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
   LP_NUM_THREADS=2 MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
   MESA_SHADER_CACHE_DISABLE=true UBSAN_OPTIONS=halt_on_error=1 \

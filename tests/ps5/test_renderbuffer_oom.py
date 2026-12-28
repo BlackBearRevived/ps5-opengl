@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-source = (ROOT / "third_party/mesa-26.2.0/src/mesa/main/fbobject.c").read_text()
+source = (ROOT / "third_party/mesa-26.2.8/src/mesa/main/fbobject.c").read_text()
 start = source.index("void\n_mesa_renderbuffer_storage(")
 function = source[start:source.index("\n}", start) + 2]
 
@@ -89,7 +89,7 @@ int main(void) {
 with tempfile.TemporaryDirectory() as temporary:
     executable = str(Path(temporary) / "renderbuffer-oom")
     subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                    "-I", str(ROOT / "third_party/mesa-26.2.0/include"),
+                    "-I", str(ROOT / "third_party/mesa-26.2.8/include"),
                     "-x", "c", "-o", executable, "-"],
                    input=code, text=True, check=True)
     subprocess.run([executable], check=True)

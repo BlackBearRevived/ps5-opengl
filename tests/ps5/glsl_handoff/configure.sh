@@ -9,7 +9,7 @@ build="$root/build/mesa-host-frontend"
 mkdir -p "$build/tmp" "$build/cache"
 export TMPDIR="$build/tmp" XDG_CACHE_HOME="$build/cache" PYTHONDONTWRITEBYTECODE=1
 export CC=clang-18 CXX=clang++-18
-meson setup "$build" "$root/third_party/mesa-26.2.0" --wrap-mode=nodownload \
+meson setup "$build" "$root/third_party/mesa-26.2.8" --wrap-mode=nodownload \
   --buildtype=debugoptimized -Db_ndebug=false -Dplatforms= \
   -Dgallium-drivers=softpipe -Dvulkan-drivers= -Dopengl=true \
   -Degl=disabled -Dgbm=disabled -Dgles1=disabled -Dgles2=disabled \

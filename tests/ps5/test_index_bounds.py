@@ -10,7 +10,7 @@ def function(s,name):
         n+=(s[i]=='{')-(s[i]=='}');i+=1
     return s[a:i]
 s=(r/'src/gallium/ps5/ps5_screen.c').read_text()
-m=r/'third_party/mesa-26.2.0/src/mesa'
+m=r/'third_party/mesa-26.2.8/src/mesa'
 c=r'''#include <assert.h>
 #include <stdint.h>
 #include <stdbool.h>

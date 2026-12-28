@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
-source = (root / 'third_party/mesa-26.2.0/src/gallium/auxiliary/util/u_vbuf.c').read_text()
+source = (root / 'third_party/mesa-26.2.8/src/gallium/auxiliary/util/u_vbuf.c').read_text()
 table = source.split('vbuf_format_fallbacks[] = {', 1)[1].split('};', 1)[0]
 pairs = dict(re.findall(r'\{\s*(PIPE_FORMAT_\w+),\s*(PIPE_FORMAT_\w+)\s*\}', table))
 for bits in (8, 16):

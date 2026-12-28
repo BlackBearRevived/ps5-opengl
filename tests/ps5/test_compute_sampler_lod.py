@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MESA = ROOT / "third_party/mesa-26.2.0"
+MESA = ROOT / "third_party/mesa-26.2.8"
 source = (ROOT / "src/gallium/ps5/ps5_screen.c").read_text()
 
 

@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
-source = (root / 'third_party/mesa-26.2.0/src/gallium/auxiliary/util/u_vbuf.c').read_text()
+source = (root / 'third_party/mesa-26.2.8/src/gallium/auxiliary/util/u_vbuf.c').read_text()
 start = source.index('            struct translate_element *te = &key[type].element[elem_index[type][i]];')
 block = source[start:source.index('            /* elem_index', start)]
 driver = (root / 'src/gallium/ps5/ps5_screen.c').read_text()

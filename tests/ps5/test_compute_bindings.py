@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MESA = ROOT / "third_party/mesa-26.2.0"
+MESA = ROOT / "third_party/mesa-26.2.8"
 source = (ROOT / "src/gallium/ps5/ps5_screen.c").read_text()
 assert "#define PS5_COMPUTE_STORAGE_SLOTS PIPE_MAX_SHADER_BUFFERS" in source
 assert "#define PS5_COMPUTE_IMAGE_SLOTS PS5_AGC_COMPUTE_MAX_IMAGES" in source

@@ -20,7 +20,7 @@ work=$(mktemp -d "$root/build/installed-sdk-checks.XXXXXX")
 python3 "$root/tools/check-sdk-consumers.py" \
     --sdk "$prefix" --payload-sdk "$sdk" \
     --example-dir "$root/examples/core33-triangle" \
-    --registry "$root/third_party/mesa-26.2.0/src/mesa/glapi/glapi/registry/gl.xml" \
+    --registry "$root/third_party/mesa-26.2.8/src/mesa/glapi/glapi/registry/gl.xml" \
     --output "$work/consumers"
 printf 'installed-sdk: PASS prefix=%s consumer=core33-triangle commands=657\n' \
     "$prefix"

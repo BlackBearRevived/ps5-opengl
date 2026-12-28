@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-REGISTRY = ROOT / "third_party/mesa-26.2.0/src/mesa/glapi/glapi/registry/gl.xml"
+REGISTRY = ROOT / "third_party/mesa-26.2.8/src/mesa/glapi/glapi/registry/gl.xml"
 LIBRARIES = (
     Path(os.environ.get("PS5_NATIVE_RUNTIME_DIR") or ROOT / "build/core33-native-runtime") / "libps5_opengl_core33.a",
     ROOT / "build/mesa-ps5-probe/src/mesa/glapi/glapi/libglapi_bridge.a",

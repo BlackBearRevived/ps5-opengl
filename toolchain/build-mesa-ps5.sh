@@ -6,14 +6,14 @@
 set -eu
 
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-source_dir="$project_dir/third_party/mesa-26.2.0"
-archive="$project_dir/third_party/mesa-26.2.0.tar.xz"
+source_dir="$project_dir/third_party/mesa-26.2.8"
+archive="$project_dir/third_party/mesa-26.2.8.tar.xz"
 patch_file="$project_dir/toolchain/mesa-ps5.patch"
 signature="$archive.sig"
 keyring="$project_dir/third_party/mesa-release-keyring.gpg"
 build_dir="$project_dir/build/mesa-ps5-probe"
 cross_file=${PS5_MESA_CROSS_FILE:-/opt/ps5-payload-sdk/toolchain/prospero.ini}
-expected_sha=efd4bb08cdb7c365a812cd4e6c9202ab55b2f22cdcd13c7d6c4f9647b799a4ef
+expected_sha=58878dbad3a4bf7ec29639f5db8e2905631a52169729282a2f2614adf3cecbcf
 diagnostic=${PS5_OPENGL_DIAGNOSTIC:-0}
 case "$diagnostic" in
     0) buildtype=release; ndebug=true ;;
@@ -21,8 +21,8 @@ case "$diagnostic" in
     *) echo 'PS5_OPENGL_DIAGNOSTIC must be 0 or 1' >&2; exit 2 ;;
 esac
 
-if [ ! -f "$source_dir/VERSION" ] || [ "$(cat "$source_dir/VERSION")" != 26.2.0 ]; then
-    echo "expected extracted Mesa 26.2.0 at $source_dir" >&2
+if [ ! -f "$source_dir/VERSION" ] || [ "$(cat "$source_dir/VERSION")" != 26.2.8 ]; then
+    echo "expected extracted Mesa 26.2.8 at $source_dir" >&2
     exit 1
 fi
 

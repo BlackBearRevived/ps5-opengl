@@ -48,11 +48,15 @@ make imgui-demo
 
 Source fetch checks immutable commits and the Mesa archive hash. Unexpected
 revisions or tracked edits are rejected, not reset. PSBC changes are supplied as
-one patch over public commit `a92a1228`; the resulting Git tree must match
+one patch over public commit `28697f00`; the resulting Git tree must match
 `psbc_patch.patched_tree` in `dependencies.json`. The frozen campaign in
 [Validation](validation.md) identifies its tested sources; later runtime changes
 have focused checks, not inherited full-matrix acceptance. No private research
 commit is a build prerequisite.
+
+When upgrading from the previous Mesa and PSBC pins, build in a clean
+worktree to keep existing source and build directories intact. See the
+[compiler comparison](compiler-upgrade.md) for the paired validation steps.
 
 The Mesa patch is checked before application. `make sdk` and its explicit alias
 `make sdk-gl46` build host and PS5

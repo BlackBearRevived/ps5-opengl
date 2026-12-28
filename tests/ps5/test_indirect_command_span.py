@@ -15,7 +15,7 @@ hunk, = [s for s in re.split(r"(?m)^(?=diff --git )", patch)
 with tempfile.TemporaryDirectory() as temp:
     work = Path(temp)
     (work / path).parent.mkdir(parents=True)
-    shutil.copyfile(root / "third_party/mesa-26.2.0" / path, work / path)
+    shutil.copyfile(root / "third_party/mesa-26.2.8" / path, work / path)
     # Accept either pristine Mesa or the exact already-applied hunk.
     apply = ["git", "apply", "--no-index", "-C1"]
     options = dict(input=hunk.encode(), cwd=work, capture_output=True)

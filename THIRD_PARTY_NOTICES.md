@@ -28,8 +28,8 @@ module is copied into this repository. Patches and the test inventory are includ
 
 | Project | Use / modifications | License reference |
 | --- | --- | --- |
-| [Mesa 26.2.0](https://www.mesa3d.org/) | GLSL, NIR, Gallium, GL dispatch/state tracker, ACO/RADV, AMD AddressLib and utilities; PS5 patch included | Primarily MIT; component/file-specific licenses in [LICENSES/Mesa](LICENSES/Mesa) and fetched source |
-| [OpenGNM PSBC](https://github.com/PS4-OpenGNM/opengnm-psbc) | Shader compiler; complete PS5 delta over public `a92a1228` included | [MIT](LICENSES/OpenGNM-PSBC.txt); retained Mesa file notices also apply |
+| [Mesa 26.2.8](https://www.mesa3d.org/) | GLSL, NIR, Gallium, GL dispatch/state tracker, ACO/RADV, AMD AddressLib and utilities; PS5 patch included | Primarily MIT; component/file-specific licenses in [LICENSES/Mesa](LICENSES/Mesa) and fetched source |
+| [OpenGNM PSBC](https://github.com/PS4-OpenGNM/opengnm-psbc) | Shader compiler; complete PS5 delta over public `28697f00` included | [MIT](LICENSES/OpenGNM-PSBC.txt); retained Mesa file notices also apply |
 | [OpenGNM](https://github.com/PS4-OpenGNM/opengnm) | Shader/container reference declarations | [MIT](LICENSES/OpenGNM.txt) |
 | [SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers) | Compiler grammar/header inputs | Fetched `LICENSE` and per-file notices |
 | [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) | Declarations required by the compiler's RADV subset; not a Vulkan port | Fetched `LICENSE.md`; Apache-2.0/MIT by file |

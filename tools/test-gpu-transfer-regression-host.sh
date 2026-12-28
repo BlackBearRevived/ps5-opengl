@@ -7,7 +7,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 sources=${PS5_TEST_SOURCE_ROOT:-$root}
 out="$root/build/gpu-transfer-regression-host"
 mkdir -p "$out"
-flags=(-std=c11 -O2 -Wall -Wextra -Werror -I"${PS5_TEST_INCLUDE:-$root/third_party/mesa-26.2.0/include}")
+flags=(-std=c11 -O2 -Wall -Wextra -Werror -I"${PS5_TEST_INCLUDE:-$root/third_party/mesa-26.2.8/include}")
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 files=(gpu_blit_extended gpu_clear_extended native_color_formats)
 macros=(PS5_GPU_BLIT_EXTENDED_HOST_REFERENCE PS5_GPU_CLEAR_EXTENDED_HOST_REFERENCE PS5_NATIVE_COLOR_FORMATS_HOST_REFERENCE)

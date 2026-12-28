@@ -67,7 +67,7 @@ int main(void)
 with tempfile.TemporaryDirectory() as temporary:
     executable = str(Path(temporary) / "depth-clear-fill")
     subprocess.run(["cc", "-std=c11", "-O3", "-Wall", "-Wextra", "-Werror",
-                    "-DHAVE_ENDIAN_H=1", "-I" + str(root / "third_party/mesa-26.2.0/src"),
+                    "-DHAVE_ENDIAN_H=1", "-I" + str(root / "third_party/mesa-26.2.8/src"),
                     "-x", "c", "-o", executable, "-"], input=code, text=True, check=True)
     subprocess.run([executable], check=True)
 print("PASS: exact depth words, padded 32 MiB layers, full/oversized scissors, partial rejection and canaries")

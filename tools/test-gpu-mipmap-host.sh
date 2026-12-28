@@ -8,7 +8,7 @@ out="$root/build/gpu-mipmap-host"
 mkdir -p "$out"
 source="$root/tests/ps5/egl_public_core33_gpu_mipmap.c"
 flags=(-std=c11 -O2 -Wall -Wextra -Werror -DPS5_GPU_MIPMAP_HOST_REFERENCE
-       -I"${PS5_TEST_INCLUDE:-$root/third_party/mesa-26.2.0/include}")
+       -I"${PS5_TEST_INCLUDE:-$root/third_party/mesa-26.2.8/include}")
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 "${CC:-cc}" "${flags[@]}" "$source" -l:libEGL.so.1 -l:libGL.so.1 -o "$out/reference"
 timeout 60s "$out/reference" | tee "$out/reference.log"

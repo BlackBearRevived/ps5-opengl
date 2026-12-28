@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[2]
-mesa = root / 'third_party/mesa-26.2.0'
+mesa = root / 'third_party/mesa-26.2.8'
 source = (mesa / 'src/mesa/main/fbobject.c').read_text()
 start = source.index('   case GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_3D_ZOFFSET_EXT:')
 arm = source[start:source.index('   case GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING:', start)]

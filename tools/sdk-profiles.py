@@ -86,7 +86,7 @@ def check_reinstall(tmp):
         subprocess.run([sys.executable, "tools/check-sdk-consumers.py", "--sdk", reused,
                         "--payload-sdk", os.environ["PS5_PAYLOAD_SDK"],
                         "--example-dir", "examples/core33-triangle", "--registry",
-                        "third_party/mesa-26.2.0/src/mesa/glapi/glapi/registry/gl.xml",
+                        "third_party/mesa-26.2.8/src/mesa/glapi/glapi/registry/gl.xml",
                         "--output", tmp / ("consumers-" + name)], check=True, cwd=ROOT)
     print("PASS dynamic → 1080p60 → dynamic installs, manifests, exports, title flags and consumers")
 

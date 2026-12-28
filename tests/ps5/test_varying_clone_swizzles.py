@@ -17,7 +17,7 @@ def alu_branch(source):
                   source.index("   case nir_instr_type_intrinsic: {")]
 
 branch = alu_branch((psbc / relative).read_text())
-assert branch == alu_branch((root / "third_party/mesa-26.2.0" / relative).read_text())
+assert branch == alu_branch((root / "third_party/mesa-26.2.8" / relative).read_text())
 code = r'''
 #include <assert.h>
 #include <string.h>

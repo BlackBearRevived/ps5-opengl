@@ -64,8 +64,8 @@ require(assembled_adjacency("triangles", [0, 9, 1, 9, 2, 9]) ==
 require(assembled_adjacency("triangle_strip", [0, 9, 1, 9, 2, 9, 3, 9]) ==
         [0, 1, 2, 2, 1, 3], "triangle-strip adjacency winding changed")
 
-primconvert = (ROOT / "third_party/mesa-26.2.0/src/gallium/auxiliary/indices/u_primconvert.c").read_text()
-pipe_state = (ROOT / "third_party/mesa-26.2.0/src/gallium/include/pipe/p_state.h").read_text()
+primconvert = (ROOT / "third_party/mesa-26.2.8/src/gallium/auxiliary/indices/u_primconvert.c").read_text()
+pipe_state = (ROOT / "third_party/mesa-26.2.8/src/gallium/include/pipe/p_state.h").read_text()
 screen = (ROOT / "src/gallium/ps5/ps5_screen.c").read_text()
 runtime = (ROOT / "src/platform/ps5_agc_native_runtime.c").read_text()
 probe = (ROOT / "tests/ps5/mesa_context_probe.c").read_text()

@@ -6,24 +6,24 @@
 set -euo pipefail
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-source_dir=${1:-"$root/third_party/mesa-26.2.0"}
-archive=${2:-"$root/third_party/mesa-26.2.0.tar.xz"}
+source_dir=${1:-"$root/third_party/mesa-26.2.8"}
+archive=${2:-"$root/third_party/mesa-26.2.8.tar.xz"}
 patch_file=${3:-"$root/toolchain/mesa-ps5.patch"}
-printf '%s  %s\n' efd4bb08cdb7c365a812cd4e6c9202ab55b2f22cdcd13c7d6c4f9647b799a4ef "$archive" |
+printf '%s  %s\n' 58878dbad3a4bf7ec29639f5db8e2905631a52169729282a2f2614adf3cecbcf "$archive" |
     sha256sum --check --status
 
 mapfile -t files < <(sed -n 's|^+++ b/||p' "$patch_file" | sort -u)
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 members=()
-for file in "${files[@]}"; do members+=("mesa-26.2.0/$file"); done
+for file in "${files[@]}"; do members+=("mesa-26.2.8/$file"); done
 tar -xJf "$archive" -C "$work" "${members[@]}"
-cp -a "$work/mesa-26.2.0" "$work/expected"
+cp -a "$work/mesa-26.2.8" "$work/expected"
 patch --batch --forward -p1 -d "$work/expected" < "$patch_file" >/dev/null
 
 for file in "${files[@]}"; do
     current="$source_dir/$file"
-    pristine="$work/mesa-26.2.0/$file"
+    pristine="$work/mesa-26.2.8/$file"
     expected="$work/expected/$file"
     cmp -s "$current" "$expected" && continue
     cmp -s "$current" "$pristine" || {

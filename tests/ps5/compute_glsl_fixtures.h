@@ -20,9 +20,9 @@
 /* PS5_GLSL_RECEIPT_BEGIN
 {
   "abi": {
-    "nir_intrinsic_load_ubo": 687,
-    "nir_intrinsic_load_uniform": 690,
-    "nir_intrinsic_store_ssbo": 878,
+    "nir_intrinsic_load_ubo": 689,
+    "nir_intrinsic_load_uniform": 692,
+    "nir_intrinsic_store_ssbo": 880,
     "nir_texop_tex": 0,
     "nir_texop_txl": 2,
     "nir_var_mem_ssbo": 512,
@@ -47,7 +47,7 @@
   "fixtures": [
     {
       "addend_offset": 0,
-      "blob_sha256": "6dfb0c9821656dffc37af614777194f1ffa1436e4bc78590e552c49be538e3d4",
+      "blob_sha256": "a883a03074c8df73e9ee1c61d8e8193d0a1e80ac6fd266198f1be5fcc9ca569d",
       "bytes": 968,
       "default_bytes": 16,
       "source": "#version 430\nlayout(local_size_x=1) in; uniform uint addend;\nlayout(std140,binding=0) uniform Input { uint value; };\nlayout(std430,binding=0) buffer Output { uint result; };\nvoid main() { result = value + addend; }\n",
@@ -58,7 +58,7 @@
     },
     {
       "addend_offset": 0,
-      "blob_sha256": "d43cd685cb99aca52e5ab8051cb4c45b14e367b9b03de9d4c2349751f01aaa8b",
+      "blob_sha256": "2808b9e01e88e6d287cbb6800f9989bb9f1aae8d435f2d84610b0ee38906cf59",
       "bytes": 872,
       "default_bytes": 0,
       "source": "#version 430\nlayout(local_size_x=1) in;\nlayout(std140,binding=0) uniform Input { uint value; };\nlayout(std430,binding=0) buffer Output { uint result; };\nvoid main() { result = value; }\n",
@@ -69,7 +69,7 @@
     },
     {
       "addend_offset": 0,
-      "blob_sha256": "c93284bc4f9d38eda8fb8665062245117191b941e43f9177ab2a32d88654e476",
+      "blob_sha256": "bdff2704c1e51476feefccc7d940d4aafc3af863106c00aedfddfcc3e12e618c",
       "bytes": 804,
       "default_bytes": 0,
       "source": "#version 430\nlayout(local_size_x=1) in;\nlayout(binding=0) uniform sampler2D src;\nlayout(std430,binding=0) buffer Output { float result; };\nvoid main() { result = texture(src, vec2(0.5)).x; }\n",
@@ -80,7 +80,7 @@
     }
   ],
   "frontend_generated_sha256": {
-    "nir_intrinsics.h": "2d6f9e713863ce5a5fa51d4ed684896ce62fd347f289ae7a6c458d4b0069c8ee",
+    "nir_intrinsics.h": "9efe4703ed7c1eccbbbd87fe28a4677d618837c72ea1f5349e8c428a03291650",
     "nir_opcodes.h": "c0614e3a5d421c17720e449d82f24087c9c855a9b3c0a7eec3a72dd193063922"
   },
   "metadata_version": 14,
@@ -274,42 +274,42 @@
   "options_values_sha256": "b29e9cb390a3bc18448162bf4443b8b5eb2d00b51e4b39504839858140af66f0",
   "schema": 1,
   "scope": "parsed GLSL + selected ST passes; not st_link_shader or a stable NIR format",
-  "serialization_audited_sha256": "0aecf87e19e14164981710895204b7a64414719a4343c99911a70a6e2789f12e",
+  "serialization_audited_sha256": "55cecbe5325e29fbc117f73c6968831188271b3a2db109525359dfdbedf26079",
   "source_sha256": {
     "src/gallium/ps5/ps5_screen.c": "420e4d968e736484f79efbf3e09d500f85cd8ea49b488a4c6aed4636dfc0d459",
     "tests/ps5/glsl_handoff/abi.c": "f97e326a3d612d72dfc7348c46bafc40f5da203c8c97479c9e5762d06bfff4cf",
     "tests/ps5/glsl_handoff/backend.c": "11a0eaed07731552919177c95c66135e33ac54ec293176515943cd5ff38dc93a",
     "tests/ps5/glsl_handoff/check_target_abi.py": "df9d77a410bf3443f3bb752bf36ba69068d4ff1cf3f1cf503172823df8d28e86",
-    "tests/ps5/glsl_handoff/configure.sh": "aeeb7566d64152015fcc560481862f4192a5af5e7f13bc5c62a653fd56c7914e",
+    "tests/ps5/glsl_handoff/configure.sh": "82450e2105386f2127a25e402c4f6e72a043a59c5746eace854127a3e29eef83",
     "tests/ps5/glsl_handoff/handoff.cpp": "deef24fc639839c2368c9a40e4eed661116ca4cfe6f94a03cd73f5e2b03140eb",
-    "tests/ps5/glsl_handoff/run.py": "e6a2251be48c612374b17f921aa7be40177e4ec510efe0a40cd7649aa3439025",
-    "third_party/mesa-26.2.0/src/compiler/glsl/gl_nir_linker.c": "ee29a3168980ad233e3ece7b93b87e5e9a56275b07e4a0ddb146594afc05be81",
-    "third_party/mesa-26.2.0/src/compiler/glsl/standalone.cpp": "23e3f7aa805f2d13b0ca77afd169277d31bde3f9e7ef9bbb13bceadbbe3f21c7",
-    "third_party/mesa-26.2.0/src/compiler/glsl/standalone_scaffolding.cpp": "075f5d7c019fcef79c8aca5cc234d1d3d46cc182b335f1103d37ffc01f0d9c31",
-    "third_party/mesa-26.2.0/src/compiler/nir/nir_lower_uniforms_to_ubo.c": "0ec181f28aaf832ff12418672619e589f022d13f57307d5737a918d311295c7b",
-    "third_party/mesa-26.2.0/src/compiler/nir/nir_serialize.c": "76930c6d43ac701e05afdc282d6d016b1039dd71ac7e81bf14f8de805fe8547c",
-    "third_party/mesa-26.2.0/src/compiler/nir/nir_shader_compiler_options.h": "b5570da381b4e6e672fa032428101f998bca8468ad748fda2f9df4dd0d7ed78b",
-    "third_party/mesa-26.2.0/src/compiler/shader_info.h": "b7c0ffcdc60db695854fa596171c8bffe7928598fe93d1cb17939114b7f4e74b",
-    "third_party/mesa-26.2.0/src/mesa/program/prog_statevars.c": "3c5d09c2d5f5a0747ea77e3c413a2f5661e54d2787bd4183a61c602001537643",
-    "third_party/mesa-26.2.0/src/mesa/state_tracker/st_glsl_to_nir.cpp": "f8e1695bd04d4f304be651aa49b9ae1150997aa025cce7a489127a0c718c7d2e",
-    "third_party/opengnm-psbc/libpsbc/psbc_compile.c": "8b382fba804fd6b23be31bd5e726af2fa136cc456396d3c7e942227168c03273",
+    "tests/ps5/glsl_handoff/run.py": "d07606a421ef67ac44f47d62649057d2f77b1f0baf52bcfca58c4fad25067a78",
+    "third_party/mesa-26.2.8/src/compiler/glsl/gl_nir_linker.c": "6705bdb654a1712b42d26ed55213302cf0a474c2986985c02b75b43e13fdc5a5",
+    "third_party/mesa-26.2.8/src/compiler/glsl/standalone.cpp": "23e3f7aa805f2d13b0ca77afd169277d31bde3f9e7ef9bbb13bceadbbe3f21c7",
+    "third_party/mesa-26.2.8/src/compiler/glsl/standalone_scaffolding.cpp": "075f5d7c019fcef79c8aca5cc234d1d3d46cc182b335f1103d37ffc01f0d9c31",
+    "third_party/mesa-26.2.8/src/compiler/nir/nir_lower_uniforms_to_ubo.c": "0ec181f28aaf832ff12418672619e589f022d13f57307d5737a918d311295c7b",
+    "third_party/mesa-26.2.8/src/compiler/nir/nir_serialize.c": "b4f4adfa1d2f10522b35ecef3288bff3ae26e80962ec4b0cf59227c50127c4cb",
+    "third_party/mesa-26.2.8/src/compiler/nir/nir_shader_compiler_options.h": "b5570da381b4e6e672fa032428101f998bca8468ad748fda2f9df4dd0d7ed78b",
+    "third_party/mesa-26.2.8/src/compiler/shader_info.h": "b7c0ffcdc60db695854fa596171c8bffe7928598fe93d1cb17939114b7f4e74b",
+    "third_party/mesa-26.2.8/src/mesa/program/prog_statevars.c": "3c5d09c2d5f5a0747ea77e3c413a2f5661e54d2787bd4183a61c602001537643",
+    "third_party/mesa-26.2.8/src/mesa/state_tracker/st_glsl_to_nir.cpp": "faea70d5dd3ef7bebed5f6a9981e2d70c79e190cceb0f5b1f5aca163bed7a9d6",
+    "third_party/opengnm-psbc/libpsbc/psbc_compile.c": "386334f9dc0d4a00d76c87a691fabc4d449d05a657d05c2082b0915bde2893f6",
     "third_party/opengnm-psbc/libpsbc/psbc_compile.h": "b1194d8fb20fd103fefc57ada6c69990676b949fecbab34742d87c60716e4644",
     "third_party/opengnm-psbc/src/amd/common/nir/ac_nir.c": "bf93d76a158bfbf5fd955be5c3e01e198de20d0782404e7f4eba64a2d29f71bc",
-    "third_party/opengnm-psbc/src/compiler/nir/nir_intrinsics.h": "2d6f9e713863ce5a5fa51d4ed684896ce62fd347f289ae7a6c458d4b0069c8ee",
+    "third_party/opengnm-psbc/src/compiler/nir/nir_intrinsics.h": "9efe4703ed7c1eccbbbd87fe28a4677d618837c72ea1f5349e8c428a03291650",
     "third_party/opengnm-psbc/src/compiler/nir/nir_lower_uniforms_to_ubo.c": "0ec181f28aaf832ff12418672619e589f022d13f57307d5737a918d311295c7b",
     "third_party/opengnm-psbc/src/compiler/nir/nir_opcodes.h": "c0614e3a5d421c17720e449d82f24087c9c855a9b3c0a7eec3a72dd193063922",
-    "third_party/opengnm-psbc/src/compiler/nir/nir_serialize.c": "0aecf87e19e14164981710895204b7a64414719a4343c99911a70a6e2789f12e",
+    "third_party/opengnm-psbc/src/compiler/nir/nir_serialize.c": "55cecbe5325e29fbc117f73c6968831188271b3a2db109525359dfdbedf26079",
     "third_party/opengnm-psbc/src/compiler/nir/nir_shader_compiler_options.h": "3f48624d23e1868ce1f3e9d243a0abc231b1b9bdf9387751854b726a8e471cd0",
     "third_party/opengnm-psbc/src/compiler/shader_info.h": "23d855cd58c47b2b4f7d5259af02fdc06a93e45f2fb961537a13edbbdd5840d2"
   },
   "target_abi": {
     "bytes": 1872,
     "compile_only": true,
-    "sha256": "28029be27589d2bf3b6646b666896bcca1e5997d288cf0ecb378a357936f74a1"
+    "sha256": "f49349bda6a29831dba4b539f28efb4e3886db94fc18dfb1c8074b349ce94e4e"
   }
 }
 PS5_GLSL_RECEIPT_END */
-#define PS5_GLSL_RECEIPT_SHA256 "24bc30592ffd0ba95ec04d074caa5c6ee18ed54444a8c1c7f6fd5ddff22e48a1"
+#define PS5_GLSL_RECEIPT_SHA256 "b89b550b9765ec81f09e61731103d4176a0806c49976000941e97273a6892ed0"
 #define PS5_GLSL_DEFAULT_BYTES 16u
 #define PS5_GLSL_ADDEND_OFFSET 0u
 _Static_assert(PS5_GLSL_DEFAULT_BYTES > 0 && PS5_GLSL_DEFAULT_BYTES <= 64 &&
@@ -331,9 +331,9 @@ _Static_assert(sizeof(nir_variable) == 176u, "GLSL fixture ABI: sizeof(nir_varia
 _Static_assert(offsetof(nir_shader,info) == 48u, "GLSL fixture ABI: offsetof(nir_shader,info)");
 _Static_assert(offsetof(nir_shader,num_uniforms) == 508u, "GLSL fixture ABI: offsetof(nir_shader,num_uniforms)");
 _Static_assert(offsetof(nir_shader,options) == 40u, "GLSL fixture ABI: offsetof(nir_shader,options)");
-_Static_assert(nir_intrinsic_load_uniform == 690u, "GLSL fixture ABI: nir_intrinsic_load_uniform");
-_Static_assert(nir_intrinsic_load_ubo == 687u, "GLSL fixture ABI: nir_intrinsic_load_ubo");
-_Static_assert(nir_intrinsic_store_ssbo == 878u, "GLSL fixture ABI: nir_intrinsic_store_ssbo");
+_Static_assert(nir_intrinsic_load_uniform == 692u, "GLSL fixture ABI: nir_intrinsic_load_uniform");
+_Static_assert(nir_intrinsic_load_ubo == 689u, "GLSL fixture ABI: nir_intrinsic_load_ubo");
+_Static_assert(nir_intrinsic_store_ssbo == 880u, "GLSL fixture ABI: nir_intrinsic_store_ssbo");
 _Static_assert(nir_texop_tex == 0u, "GLSL fixture ABI: nir_texop_tex");
 _Static_assert(nir_texop_txl == 2u, "GLSL fixture ABI: nir_texop_txl");
 _Static_assert(nir_var_mem_ubo == 128u, "GLSL fixture ABI: nir_var_mem_ubo");
@@ -589,11 +589,11 @@ static const uint8_t ps5_glsl_blob_0[] = {
    0x00, 0x00, 0x00, 0x00, 0x0c, 0x00, 0x00, 0x00, 0x15, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x00, 0x00, 0x00, 0x00, 0x15, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x00, 0xd8, 0x29, 0xc4, 0x06, 0x00, 0x00, 0x00, 0x80, 0xd8, 0x29, 0xc4, 0x06, 0x00, 0x00, 0x00,
-   0xf4, 0xea, 0x00, 0xc4, 0x1c, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+   0x14, 0xeb, 0x00, 0xc4, 0x1c, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00,
-   0x01, 0x02, 0x00, 0xc4, 0x05, 0x0e, 0x00, 0x00, 0x24, 0x6b, 0x00, 0xc4, 0x2c, 0x00, 0x00, 0x00,
+   0x01, 0x02, 0x00, 0xc4, 0x05, 0x0e, 0x00, 0x00, 0x44, 0x6b, 0x00, 0xc4, 0x2c, 0x00, 0x00, 0x00,
    0x00, 0x00, 0x01, 0x24, 0x00, 0xf0, 0x27, 0xc4, 0x09, 0x00, 0x0c, 0x00, 0x00, 0xd8, 0x29, 0xc4,
-   0x05, 0x00, 0x00, 0x00, 0x80, 0xd8, 0x29, 0xc4, 0x05, 0x00, 0x00, 0x00, 0xe4, 0xf6, 0x00, 0x00,
+   0x05, 0x00, 0x00, 0x00, 0x80, 0xd8, 0x29, 0xc4, 0x05, 0x00, 0x00, 0x00, 0x04, 0xf7, 0x00, 0x00,
    0x34, 0x00, 0x00, 0x00, 0x38, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
    0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -648,10 +648,10 @@ static const uint8_t ps5_glsl_blob_1[] = {
    0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x08, 0x00, 0x00, 0x00, 0x15, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x15, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xd8, 0x29, 0xc4,
-   0x05, 0x00, 0x00, 0x00, 0x80, 0xd8, 0x29, 0xc4, 0x05, 0x00, 0x00, 0x00, 0xf4, 0xea, 0x00, 0xc4,
+   0x05, 0x00, 0x00, 0x00, 0x80, 0xd8, 0x29, 0xc4, 0x05, 0x00, 0x00, 0x00, 0x14, 0xeb, 0x00, 0xc4,
    0x18, 0x00, 0x00, 0x00, 0x1c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40,
    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0xd8, 0x29, 0xc4,
-   0x04, 0x00, 0x00, 0x00, 0x80, 0xd8, 0x29, 0xc4, 0x04, 0x00, 0x00, 0x00, 0xe4, 0xf6, 0x00, 0x00,
+   0x04, 0x00, 0x00, 0x00, 0x80, 0xd8, 0x29, 0xc4, 0x04, 0x00, 0x00, 0x00, 0x04, 0xf7, 0x00, 0x00,
    0x20, 0x00, 0x00, 0x00, 0x24, 0x00, 0x00, 0x00, 0x28, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
    0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -705,7 +705,7 @@ static const uint8_t ps5_glsl_blob_2[] = {
    0x15, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0xc4,
    0x13, 0x00, 0x00, 0xd0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x01, 0x2a, 0x00, 0x08, 0x10, 0x00, 0x00, 0x00, 0x00, 0xd8, 0x69, 0xc4, 0x07, 0x00, 0x05, 0x00,
-   0x80, 0xd8, 0x29, 0xc4, 0x05, 0x00, 0x00, 0x00, 0xe4, 0xf6, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00,
+   0x80, 0xd8, 0x29, 0xc4, 0x05, 0x00, 0x00, 0x00, 0x04, 0xf7, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00,
    0x24, 0x00, 0x00, 0x00, 0x28, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00,
    0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
    0x00, 0x00, 0x00, 0x00,

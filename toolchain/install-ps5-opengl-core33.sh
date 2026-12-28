@@ -66,7 +66,7 @@ install -d "$prefix/include" "$prefix/lib/pkgconfig" \
     "$prefix/lib/cmake/PS5OpenGLCore33" \
     "$prefix/share/ps5-opengl-core33"
 for headers in EGL GL KHR; do
-    cp -a "$root/third_party/mesa-26.2.0/include/$headers" \
+    cp -a "$root/third_party/mesa-26.2.8/include/$headers" \
         "$prefix/include/"
 done
 # This describes the fixed native drawable, not the connected HDMI signal.

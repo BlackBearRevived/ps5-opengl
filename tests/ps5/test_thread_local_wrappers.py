@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     variants = {}
     for name in ("as-fetched", "other"):
         (work / name / "src/util").mkdir(parents=True)
-        shutil.copy(root / "third_party/mesa-26.2.0" / header, work / name / header)
+        shutil.copy(root / "third_party/mesa-26.2.8" / header, work / name / header)
     forward = subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(work / "other")], input=hunk[0],
                              text=True, capture_output=True)
     if forward.returncode == 0:
