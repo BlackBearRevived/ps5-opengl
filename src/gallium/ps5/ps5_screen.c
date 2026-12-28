@@ -6978,6 +6978,19 @@ ps5_read_tiled_color(const struct ps5_resource *resource,
       return false;
    const size_t base = (size_t)layer * resource->layer_stride;
    const size_t size = resource->allocation_size - base;
+   /* A one-pixel probe only consumes the cache line(s) covering that
+    * texel. Validate the full interval before forming its CPU address. */
+   if (box->width == 1 && box->height == 1) {
+      const size_t tiled = ps5_tiled_color_offset(resource->base.format, first,
+                                                  box->y, pitch, layer);
+      if (tiled > size || size - tiled < format_size)
+         return false;
+      const uint8_t *src = resource->data + base + tiled;
+      ps5_flush_gpu_data(src, format_size);
+      memcpy(out, src, format_size);
+      return true;
+   }
+   ps5_flush_gpu_data(resource->data, resource->allocation_size);
    const size_t tiles = ((pitch + 127u) >> 7) *
       (size_t)(((unsigned)box->y + box->height + 127u) >> 7);
    /* Amortize the column table only over large reads with full tile backing. */
@@ -7281,7 +7294,6 @@ ps5_transfer_map(struct pipe_context *context, struct pipe_resource *base,
 #ifdef PS5_TRANSFER_PROFILE
          const int64_t start = os_time_get_nano();
 #endif
-         ps5_flush_gpu_data(resource->data, resource->allocation_size);
          if (!ps5_read_tiled_color(resource, box, format_size, transfer->staging,
                                    staging_stride)) {
             ps5_transfer_free_staging(transfer);

@@ -43,6 +43,22 @@ by presents only for a window workload with a matching measurement interval.
 Offscreen tests report zero presents and zero frame peaks. Their operation
 counts and times remain available.
 
+## Compare costs in a native application
+
+Run `python3 tools/transfer_profile.py APP_LOG` on a completed native
+test with draw profiling enabled. The report ranks paths by cumulative
+CPU nanoseconds. Check `calls`, logical `bytes`, `peak_ns` and
+`peak_frame_ns` alongside the ranking. The process-wide counters can
+appear more than once as GL contexts are destroyed. The tool checks that
+each snapshot ends with the CPU cache report, rejects missing or decreasing
+totals, and uses only the last snapshot. It keeps the requested CPU cache
+range sizes separate from the logical transfer payload.
+
+A tiled color read of one pixel now invalidates the cache lines covering
+that texel. Bounds are checked against the remaining allocation after the
+layer offset. Synchronization before the read and publication after a
+write are unchanged. Larger regions retain the full-allocation invalidation.
+
 ## Tiled depth reads
 
 For single-sample Z32 float reads of at least 32×8 pixels, the driver
