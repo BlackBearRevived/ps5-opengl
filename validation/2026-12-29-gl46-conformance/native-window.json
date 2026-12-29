@@ -1,0 +1,189 @@
+{
+  "mode": "PS5_CTS_NATIVE_WINDOW=1",
+  "config": 1,
+  "width": 1920,
+  "height": 1080,
+  "double_buffered": true,
+  "sessions": [
+    {
+      "index": 3,
+      "log": "native-config-gl30-khr-main-cfg-1-run-0-width-64-height-64-seed-1-egl.qpa",
+      "log_sha256": "3d5f93e6793c3c6a14fe49bdc1ece92bf04f095098383d4969972ea44ae8e15b",
+      "requested_gl_versions": [
+        "3.0",
+        "3.0"
+      ],
+      "reused_windows": [
+        false,
+        false
+      ],
+      "reset_strategies": [
+        "lose",
+        "default"
+      ],
+      "status": "complete=1 executed=1 passed=1 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.2",
+      "passed": [
+        "KHR-NoContext.gl30.no_error.create_context"
+      ]
+    },
+    {
+      "index": 4,
+      "log": "native-config-gl40-khr-main-cfg-1-run-1-width-64-height-64-seed-1-egl.qpa",
+      "log_sha256": "d3cba031ebe68ac8e27186a30c27a294e2440388b790a46107d6eeec29fae48a",
+      "requested_gl_versions": [
+        "4.0",
+        "4.0",
+        "4.0",
+        "4.0",
+        "4.0"
+      ],
+      "reused_windows": [
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "reset_strategies": [
+        "lose",
+        "lose",
+        "lose",
+        "lose",
+        "lose"
+      ],
+      "status": "complete=1 executed=1 passed=1 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.4",
+      "passed": [
+        "KHR-NoContext.gl40.multiple_contexts.uniform_preservation"
+      ]
+    },
+    {
+      "index": 5,
+      "log": "native-config-gl43-khr-main-cfg-1-run-2-width-64-height-64-seed-1-egl.qpa",
+      "log_sha256": "98b9ed0c27bedc5de7da9c03565f837e457eadd9a6cbba405a617277e678e4ae",
+      "requested_gl_versions": [
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3",
+        "4.3"
+      ],
+      "reused_windows": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reset_strategies": [
+        "lose",
+        "none",
+        "lose",
+        "none",
+        "lose",
+        "none",
+        "lose",
+        "none",
+        "lose",
+        "none",
+        "default",
+        "default",
+        "default",
+        "default",
+        "default",
+        "default",
+        "default"
+      ],
+      "status": "complete=1 executed=12 passed=12 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=1.5",
+      "passed": [
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.vertex_buffer_objects",
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.texel_fetch",
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.image_load_store",
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.storage_buffer",
+        "KHR-NoContext.gl43.robust_buffer_access_behavior.uniform_buffer",
+        "KHR-NoContext.gl43.khr_debug.api_errors_non_debug",
+        "KHR-NoContext.gl43.khr_debug.labels_non_debug",
+        "KHR-NoContext.gl43.khr_debug.receiving_messages",
+        "KHR-NoContext.gl43.khr_debug.groups",
+        "KHR-NoContext.gl43.khr_debug.api_errors_debug",
+        "KHR-NoContext.gl43.khr_debug.labels_debug",
+        "KHR-NoContext.gl43.khr_debug.synchronous_calls"
+      ]
+    },
+    {
+      "index": 6,
+      "log": "native-config-gl45-khr-main-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa",
+      "log_sha256": "3a66efcf8b9329df10311cc3c194f12002b4fadf5558f32c7a0d4c4fcdd5dece",
+      "requested_gl_versions": [
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5",
+        "4.5"
+      ],
+      "reused_windows": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reset_strategies": [
+        "lose",
+        "none",
+        "lose",
+        "lose",
+        "lose",
+        "lose",
+        "default",
+        "default",
+        "default",
+        "default"
+      ],
+      "status": "complete=1 executed=8 passed=8 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.8",
+      "passed": [
+        "KHR-NoContext.gl45.robustness.no_reset_notification",
+        "KHR-NoContext.gl45.robustness.lose_context_on_reset",
+        "KHR-NoContext.gl45.robustness.getnuniform",
+        "KHR-NoContext.gl45.robustness.readnpixels",
+        "KHR-NoContext.gl45.context_flags.no_flags_set_case",
+        "KHR-NoContext.gl45.context_flags.debug_flag_set_case",
+        "KHR-NoContext.gl45.context_flags.robust_flag_set_case",
+        "KHR-NoContext.gl45.context_flags.all_flags_set_case"
+      ]
+    }
+  ]
+}

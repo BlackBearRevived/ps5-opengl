@@ -53,11 +53,12 @@ counters exclude process RSS, foreign heaps and module-internal allocations.
 
 ## Verification scope
 
-- SDK 1.0.0 passed the complete [OpenGL 4.6 conformance test run](gl46-conformance-run.md):
-  98,590 passes, 24,205 justified `NotSupported` results and 4 compatibility
-  warnings. The results were not submitted to Khronos; this is not certification.
-  The conformant EGL configuration renders to pbuffers; the fullscreen window
-  configuration is not part of that run.
+- Both [complete OpenGL 4.6 runs](gl46-conformance-run.md) finished with
+  zero failures and four compatibility warnings. SDK 1.0.0 had 98,590
+  passes and 24,205 justified `NotSupported` results. The December 29 CI
+  build at `77fd34a` had 98,662 passes and 24,133 justified `NotSupported`
+  results. The official counts exclude separate window checks. The project
+  has not submitted these runs to Khronos for certification.
 - The [full campaign](validation.md) belongs to one frozen runtime: 37,404 passes
   plus 2,140 reviewed exclusions, not 39,544 passes.
 - [SDK 0.2.0](release-g62.md) has a 202-execution sample and 82 focused GPU cases

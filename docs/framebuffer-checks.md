@@ -79,8 +79,13 @@ allow nonzero renderbuffer sample requests to round up. The allocated counts
 govern completeness. Attaching one 3D slice also differs from attaching the
 whole layered image. The first and third rows explain how the optional
 checks can warn even though the measured attachments are complete.
-Keep those warnings visible in the CTS totals. The checks give no reason
-to change Mesa's completeness rules or patch the suite.
+The [December 29 logs](../validation/2026-12-29-gl46-conformance/hardware.json)
+show the same two messages in sessions 8–11. The named status query
+returned `GL_FRAMEBUFFER_COMPLETE` once where the test expected incomplete
+multisampling and once where it expected incomplete layer targets.
+The CTS uses the same message for both multisample checks. The separate
+probe above distinguishes their attachment setups. All four warnings remain
+in the totals.
 
 ## Pbuffers under allocation pressure
 

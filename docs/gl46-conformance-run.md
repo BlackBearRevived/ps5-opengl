@@ -1,17 +1,42 @@
 # OpenGL 4.6 conformance test run
 
-**Run completed: October 1, 2026.** SDK 1.0.0 passes the complete Khronos
-OpenGL 4.6 conformance test run on one PlayStation 5: **122,799 results —
-98,590 Pass, 24,205 NotSupported, 4 compatibility warnings and no failure.**
-The results were not submitted to Khronos: this is the project's own run of the
-Khronos test suite, **not Khronos certification**.
+The project ran the full OpenGL 4.6 suite twice on a PS5. Each run used
+one frozen binary for all 11 sessions and produced 122,799 results.
+The project has not submitted either run to Khronos for certification.
 
-The exported results, the runner's summary and the justification of every
-NotSupported result are in
-[validation/2026-10-01-gl46-conformance](../validation/2026-10-01-gl46-conformance/README.md);
-`make test` verifies them.
+| Build and evidence | Pass | NotSupported | Compatibility warnings | Failures |
+| --- | ---: | ---: | ---: | ---: |
+| [October 1, SDK 1.0.0](../validation/2026-10-01-gl46-conformance/README.md) | 98,590 | 24,205 | 4 | 0 |
+| [December 29, CI build `77fd34a`](../validation/2026-12-29-gl46-conformance/README.md) | 98,662 | 24,133 | 4 | 0 |
 
-## What ran
+## December 29, 2026
+
+The [CI SDK](https://github.com/BlackBearRevived/ps5-opengl/actions/runs/52402155035)
+and the CTS app both came from `77fd34a`. The main launch on firmware 6.02
+took 84 minutes and 42 seconds. All 63,657 distinct test names ran in their
+planned configurations. There were no missing or extra cases, retries,
+waivers, timeouts, device losses or crashes.
+
+The [exact comparison](../validation/2026-12-29-gl46-conformance/comparison.json)
+shows 72 changes. Each of sessions 8–11 gained 15 [shadow texture LOD](texture-shadow-lod.md)
+passes and three related negative lookup passes. The optional extension
+exclusions fell from 22,748 to 22,676. All other classifications matched
+the October results, including the four [framebuffer warnings](framebuffer-checks.md#the-four-archived-warnings).
+
+The 19 cases that require a window kept their `NotSupported` classification
+in the main run. Both supplementary launches passed all 22 context cases
+on the same executable, first with an [offscreen substitute](../validation/2026-12-29-gl46-conformance/window-surface-cases.csv)
+and then on a [native 1080p window](../validation/2026-12-29-gl46-conformance/native-window.json).
+Both launches are excluded from the totals.
+
+The [hardware record](../validation/2026-12-29-gl46-conformance/hardware.json)
+identifies the SDK, compiler flags, executable and launch settings.
+`make test` verifies both exports and recomputes the comparison.
+The detailed tables below describe the October baseline.
+
+## October 1, 2026
+
+### What ran
 
 - The test suite is VK-GL-CTS `opengl-cts-4.6.8.1` with unmodified test code.
   The local changes are the PS5 build target, the platform port, the runner
@@ -44,7 +69,7 @@ in each of sessions 8–11. The archive records a combined result. A later
 [attachment probe](framebuffer-checks.md) distinguishes rounded sample counts
 and single-layer attachments from actual mismatches.
 
-## NotSupported results
+### NotSupported results
 
 A test reports NotSupported when what it needs is not part of the
 implementation. A [rule table](../tools/cts-notsupported-report.py) assigns
@@ -58,7 +83,7 @@ every such result to a class and the run is rejected if one is left over.
 | Minimum limit | 35 | The test needs more than the minimum OpenGL 4.6 requires for a limit this implementation sets at that minimum, or a larger surface than the session's |
 | Surface type | 19 | See below |
 
-### The 19 window-surface cases
+#### The 19 window-surface cases
 
 Nineteen context-creation cases (`KHR-NoContext.*`: debug output, robust buffer
 access, context flags, reset notification and no-error contexts) create their
@@ -72,7 +97,7 @@ They were run in addition, on the same binary, with
 surface as its window. All 22 cases of those four sessions pass. This
 supplementary run is recorded next to the official one and is not part of it.
 
-## What the run changed
+### What the run changed
 
 The campaign found and fixed these defects before the final run:
 
@@ -89,7 +114,7 @@ The campaign found and fixed these defects before the final run:
   and the stride of stencil-only texture uploads.
 - EGL now creates robust-access, reset-notification and no-error contexts.
 
-## Test runner notes
+### Test runner notes
 
 - The session list comes from upstream's `cts-runner` code, and the native CTS
   application executes each session with exactly those arguments.
@@ -142,8 +167,7 @@ late, every query returned, and the application ended cleanly.
 
 ## Scope
 
-The result belongs to the tested binary, the CTS application built from the
-SDK 1.0.0 source at the commit the evidence records, and to one console. Release
-archives are built separately from the same source. The run says nothing about
-performance, about applications outside the test suite, or about window
-presentation, which it does not exercise. See the [limitations](limitations.md).
+Each result applies to the binary and console recorded in that export.
+New SDK builds need separate validation. These runs exercise the Core profile.
+They give no guarantee about application performance, display pacing or
+Compatibility profile behavior. See the [limitations](limitations.md).
