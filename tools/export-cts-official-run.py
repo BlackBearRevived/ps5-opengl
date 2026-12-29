@@ -57,6 +57,24 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def check_configs(run: Path) -> None:
+    """Validate the runner's preliminary enumeration outside the TestRun totals."""
+    path = run / "configs.qpa"
+    status = run / "configs.qpa.status"
+    parts = RESULTS.session_parts(run, path.name)
+    if not parts and not status.exists():
+        return
+    if parts != [path] or not status.is_file():
+        raise ValueError("configs.qpa: expected one configuration log and its status")
+    results, unfinished = RESULTS.parse_qpa(path)
+    if unfinished or not results or any(
+            not case.startswith("CTS-Configs.") or code not in RESULTS.ACCEPTED
+            for case, (code, _) in results.items()):
+        raise ValueError("configs.qpa: incomplete, failed or unexpected configuration probe")
+    counts = collections.Counter(code for code, _ in results.values())
+    cts_evidence.check_status(status.read_text().strip(), counts)
+
+
 def collect(run: Path, mustpass: Path) -> tuple[list[dict], list[tuple]]:
     sessions, rows = [], []
     for index, (name, args) in enumerate(RESULTS.plan(run), 1):
@@ -182,6 +200,7 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        check_configs(args.run)
         sessions, rows = collect(args.run, args.mustpass)
         cts_inventory.verify(args.cts, sessions, (row[:2] for row in rows))
         if args.cts == cts_inventory.RELEASE:
