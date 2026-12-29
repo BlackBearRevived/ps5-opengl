@@ -3,10 +3,14 @@
 # Copyright (C) 2026 BlackBearReloaded
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""The showcase's param.json: the test title's, with its own name and content version."""
+"""Verify the SDK selection and console metadata for the showcase."""
 
 import json
+import os
 import re
+import shlex
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,6 +18,27 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ShowcaseMetadata(unittest.TestCase):
+    def test_showcase_uses_selected_sdk_headers(self):
+        # Ask Make for the real compiler commands without a PS5 toolchain.
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = Path(tmp) / "payload"
+            (payload / "toolchain").mkdir(parents=True)
+            (payload / "toolchain/prospero.mk").write_text("CC := cc\n")
+            for name in ("first", "second"):
+                prefix = Path(tmp) / name
+                output = subprocess.check_output([
+                    "make", "-Bn", "--no-print-directory", "-C", str(ROOT / "tests/ps5"),
+                    f"PS5_PAYLOAD_SDK={payload}", f"PS5_OPENGL_PREFIX={prefix}",
+                    "SHOWCASE_CFLAGS=-DSHOWCASE_PARTICLES=512",
+                    "egl_public_gl46_showcase.o", "egl_public_gl46_showcase_benchmark.o",
+                ], text=True, env={"PATH": os.environ.get("PATH", os.defpath)})
+                demo, benchmark = map(shlex.split, output.replace('\\\n', " ").splitlines())
+                for command in (demo, benchmark):
+                    self.assertEqual([arg for arg in command if arg.startswith("-I")],
+                                     [f"-I{prefix}/include"])
+                self.assertIn("-DSHOWCASE_PARTICLES=512", demo)
+                self.assertIn("-DSHOWCASE_BENCHMARK=1", benchmark)
+
     def test_showcase_param_is_the_template_with_its_name_and_version(self):
         template = json.loads((ROOT / "native-app/param.json").read_text())
         showcase = json.loads((ROOT / "examples/core46-showcase/sce_sys/param.json").read_text())

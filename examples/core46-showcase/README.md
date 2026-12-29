@@ -1,10 +1,13 @@
 # OpenGL 4.6 showcase
 
-The showcase is built against the SDK from the same run. The CI artifact includes a verified PS5 PKG for a homebrew package installer and a folder ZIP named
-`ps5-opengl-showcase-<version>-PPSA99005.zip`: extract it and upload the
-`PPSA99005` folder to `/data/homebrew/`. It appears on the home screen as
-**PS5 OpenGL Showcase** with its own icon, backgrounds and selection music
-(`sce_sys/` in this directory).
+[Showcase 1.0.5](https://github.com/BlackBearRevived/ps5-opengl/releases/tag/v1.0.5)
+uses the PS5 OpenGL 1.0.5 SDK from the same build. It requests OpenGL 4.6
+Core and compiles GLSL 4.60 shaders. The PS5 title is **PS5 OpenGL Showcase**
+(`PPSA99005`, content version `01.000.005`).
+
+Choose the PKG for a homebrew package installer or extract
+`ps5-opengl-showcase-1.0.5-PPSA99005.zip` and upload the `PPSA99005` folder
+to `/data/homebrew/`. Verify your download with the matching `.sha256` file.
 
 A GPU-driven scene that exercises the modern OpenGL 4.6 feature set at
 **3840x2160 and 120 FPS** on a display that takes 4K at 120 Hz (119.9 FPS
@@ -50,19 +53,23 @@ The log prints the CPU time per stage every two seconds, for example
 
 ## Build
 
-From the repository root, `make demo` builds the showcase and both its folder ZIP and its installable PKG. Each has a matching `.sha256` file in `build/demo/`.
-It fetches the [PS5 Native App Boilerplate](https://github.com/BlackBearRevived/ps5-native-app-boilerplate)
-at the revision pinned in [`dependencies.json`](../../dependencies.json). To
-use a downloaded SDK, run `make demo PS5_OPENGL_PREFIX=/path/to/extracted/sdk`.
+From the repository root, `make demo` builds the SDK if needed and packages
+the showcase as a folder ZIP and an installable PKG. Both packages and
+their `.sha256` files are in `build/demo/`. The build fetches the
+[PS5 Native App Boilerplate](https://github.com/BlackBearRevived/ps5-native-app-boilerplate)
+at the revision pinned in [`dependencies.json`](../../dependencies.json).
 
-With a downloaded SDK 0.5.0 (or `make sdk-gl46` first):
+To use the extracted 1.0.5 SDK, run the following from the matching source
+checkout. The build verifies the installed manifest, then compiles and
+links against that SDK without rebuilding Mesa or the shader compiler.
+`DEMO_VERSION` sets the package filenames and checks the title version.
 
 ```sh
-PS5_OPENGL_PREFIX=/path/to/ps5-opengl-sdk-0.5.0/sdk make showcase
+make demo PS5_OPENGL_PREFIX=/path/to/ps5-opengl-sdk-1.0.5/sdk DEMO_VERSION=1.0.5
 ```
 
 Deploy `build/native-app/PPSA99005/dist/PPSA99005` and launch it as a registered
-title. It runs until closed and logs `[ps5-gl46-showcase] ... fps=...` every five
+title. It runs until closed and logs `[ps5-gl46-showcase] ... fps=...` about every two
 seconds. Compile-time options: `SHOWCASE_WIDTH`/`SHOWCASE_HEIGHT` (display mode),
 `SHOWCASE_PARTICLES`, `SHOWCASE_SECONDS` (0 runs until closed),
 `SHOWCASE_COMPUTE_BLOOM` and `SHOWCASE_CAPTURE_FRAME` (writes that frame to

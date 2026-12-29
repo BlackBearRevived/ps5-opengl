@@ -115,6 +115,16 @@ if [[ $gate_object =~ ^egl_public_core33_(imgui(_tv|_lifecycle|_benchmark)?|nano
     if [[ $gate_object == egl_public_core33_imgui_tv.o ]]; then
         static_libraries+=("$sdk/target/lib/libScePad.so" "$sdk/target/lib/libSceUserService.so")
     fi
+elif [[ $gate_object =~ ^egl_public_gl46_showcase(_benchmark)?\.o$ && -n ${PS5_OPENGL_PREFIX:-} ]]; then
+    # The selected SDK already contains the compiler. Recompile the example
+    # when the SDK prefix or SHOWCASE_CFLAGS changes between builds.
+    prefix=$(realpath -e -- "$PS5_OPENGL_PREFIX")
+    (cd "$prefix" && sha256sum --check --strict manifest.sha256 >/dev/null)
+    public_headers="$prefix/include"
+    static_libraries=("$prefix/lib/libPS5OpenGL.a")
+    make -B -C "$root/tests/ps5" --no-print-directory \
+        PS5_PAYLOAD_SDK="$sdk" PS5_OPENGL_PREFIX="$prefix" "$gate_object"
+    gate_object_path="$root/tests/ps5/$gate_object"
 elif [[ $gate_object =~ ^egl_public_gl46_(regressions|framebuffers|endurance|contracts|condition|shadow|indirect|legacy|timers|clock|startup|transfers|pbuffers)\.o$ && -n ${PS5_OPENGL_PREFIX:-} ]]; then
     # Compile against installed headers. Endurance and clock use diagnostic hooks.
     prefix=$(realpath -e -- "$PS5_OPENGL_PREFIX")
