@@ -145,6 +145,9 @@ def classify(name: str, why: str) -> int | None:
 def report(run: Path) -> dict:
     sessions = collections.defaultdict(list)
     for path in run.iterdir():
+        # The initial EGL configuration enumeration is outside the TestRun list.
+        if path.name == "configs.qpa":
+            continue
         if (path.is_file() and ".qpa" in path.name and
                 not path.name.endswith((".status", ".caselist", ".orig"))):
             sessions[path.name.split(".qpa")[0]].append(path)

@@ -194,6 +194,38 @@ class OfficialRunTest(unittest.TestCase):
                 self.reseal(xml.name)
                 self.assertNotEqual(self.verify().returncode, 0)
 
+    def test_configuration_probe_is_separate_from_mustpass(self):
+        self.write("configs.qpa", {"CTS-Configs.es2": ("Pass", "Pass"),
+                                   "CTS-Configs.gl46": ("Pass", "Pass")})
+        (self.run / "configs.qpa.status").write_text(
+            "complete=1 executed=2 passed=2 failed=0 not_supported=0 "
+            "warnings=0 waived=0 device_lost=0 seconds=0.1\n")
+        result = self.export(window=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads((self.evidence / "notsupported.json").read_text())
+        self.assertEqual(set(report["sessions"]), {"config-a", "config-b", "config-c"})
+        self.assertEqual(json.loads((self.evidence / "run.json").read_text())["totals"]["cases"], 5)
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_invalid_configuration_probe(self):
+        status = self.run / "configs.qpa.status"
+        good = ("complete=1 executed=1 passed=1 failed=0 not_supported=0 "
+                "warnings=0 waived=0 device_lost=0 seconds=0.1\n")
+        for name, code, outcome in (
+                ("CTS-Configs.gl46", "Fail", good),
+                ("KHR-GL46.b.one", "Pass", good),
+                ("CTS-Configs.gl46", "Pass", good.replace("device_lost=0", "device_lost=1")),
+                ("CTS-Configs.gl46", "Pass", good.replace("passed=1", "passed=2")),
+                ("CTS-Configs.gl46", "Pass", None)):
+            with self.subTest(name=name, code=code, outcome=outcome):
+                self.write("configs.qpa", {name: (code, code)})
+                if outcome is None:
+                    status.unlink(missing_ok=True)
+                else:
+                    status.write_text(outcome)
+                self.assertNotEqual(self.export().returncode, 0)
+
     def test_report_reconstruction(self):
         self.assertEqual(self.export().returncode, 0)
         path = self.evidence / "notsupported.json"

@@ -195,6 +195,11 @@ requires a continuous run. Keep the same executable for the supplementary run.
 The pinned export also checks each launch's final session status against its
 QPA totals and records the runner's elapsed seconds in `run.json`.
 
+The runner writes the initial EGL configuration enumeration to
+`configs.qpa` before the 11 sessions. Keep it with `configs.qpa.status`.
+The exporter checks this pair separately. Only the planned test sessions
+contribute to the case totals and the NotSupported report.
+
 Schema 2 adds the effective command-line configuration, a compact result
 reason and a rule ID to every official case. Rule `ns-N` references key `N`
 in `notsupported.json`. Other rows use `status-` and the recorded status.
