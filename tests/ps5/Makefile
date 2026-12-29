@@ -17,6 +17,10 @@ GATE1 := $(PROJECT)/build/gate1
 
 CFLAGS := -std=c11 -Os -g -Wall -Wextra -Werror
 CFLAGS += -ffunction-sections -fdata-sections
+ifneq ($(strip $(PS5_OPENGL_PREFIX)),)
+# Capture the common flags before adding private Mesa and driver headers.
+egl_public_gl46_showcase.o egl_public_gl46_showcase_benchmark.o: CFLAGS := $(CFLAGS) -I"$(PS5_OPENGL_PREFIX)/include"
+endif
 CFLAGS += -DHAVE_FUNC_ATTRIBUTE_PACKED=1
 CFLAGS += -I$(MESA_BUILD)/src -I$(MESA_SRC)/src
 CFLAGS += -I$(MESA_SRC)/include -I$(MESA_SRC)/src/gallium/include -I$(DRIVER)
