@@ -3,7 +3,7 @@
 # Copyright (C) 2026 BlackBearReloaded
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Recheck the PS5 release export and compare it with the October case inventory."""
+"""Recheck the PS5 release results and profile inventories against their baselines."""
 import csv
 import hashlib
 import importlib
@@ -36,6 +36,30 @@ class PublishedGL46Test(unittest.TestCase):
         self.assertEqual(len(delta["changed"]), 72)
         self.assertEqual({(d["before"], d["after"]) for d in delta["changed"]},
                          {("NotSupported", "Pass")})
+
+    def test_native_profiles(self):
+        before = json.loads((VALIDATION / "2026-12-26-gl-profiles.json").read_text())
+        after = json.loads((VALIDATION / "2026-12-29-gl-profiles.json").read_text())
+        sdk = read("hardware.json")["sdk"]
+        self.assertEqual(after["sdk_manifest_sha256"], sdk["manifest_sha256"])
+        self.assertEqual(after["app_revision"], after["sdk_revision"])
+        self.assertEqual(after["differing_limits"], [])
+        self.assertEqual(after["glthread_enabled_contexts"], 2)
+        self.assertEqual(after["checks"][-1], "result=PASS")
+        for name, mask in (("core", 1), ("compatibility", 2)):
+            with self.subTest(profile=name):
+                old = before["profiles"][name]
+                current = after["profiles"][name]
+                expected = sorted(old["extensions"] + ["GL_EXT_texture_shadow_lod"])
+                self.assertEqual(current["version"],
+                                 f"4.6 ({name.title()} Profile) Mesa {sdk['mesa_version']}")
+                self.assertEqual(current["extensions"], expected)
+                self.assertEqual(current["count"], len(expected))
+                self.assertEqual(after[name + "_only"], before[name + "_only"])
+                self.assertEqual(len(current["limits"]), 46)
+                self.assertEqual(current["limits"], old["limits"])
+                self.assertIn(f"profile={name} version=4.6 mask={mask} extensions={len(expected)}",
+                              after["checks"])
 
     def test_frozen_binary(self):
         run, hardware = read("run.json"), read("hardware.json")
