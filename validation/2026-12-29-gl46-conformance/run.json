@@ -1,0 +1,190 @@
+{
+  "schema": 2,
+  "date": "2026-12-29",
+  "directory": "2026-12-29-gl46-conformance",
+  "cts_release": "opengl-cts-4.6.8.1",
+  "runner": "the sessions of cts-runner --type=gl46",
+  "source_commit": "77fd34a659510724280c382125f5c34a9167e6a1",
+  "eboot_sha256": "aa4e311dba8be517697a27a573996e42dc0e27d9af63fb46c6bb0b5d657b938e",
+  "sessions": [
+    {
+      "index": 1,
+      "log": "config-gl45-es3-main-cfg-1-run-0-width-256-height-256-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/aosp_mustpass/main/gl45-es3-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=256 --deqp-surface-height=256 --deqp-watchdog=disable --deqp-base-seed=-1 --deqp-surface-type=pbuffer --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 1325,
+      "results": {
+        "Pass": 1325
+      },
+      "raw_logs_sha256": {
+        "config-gl45-es3-main-cfg-1-run-0-width-256-height-256-egl.qpa": "6a3ac84411c15e0fcd49f3de5165ab4e9baa1943171713decb2b641febf7b48f"
+      },
+      "runner_status": "complete=1 executed=1325 passed=1325 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=6.6"
+    },
+    {
+      "index": 2,
+      "log": "config-gl45-es31-main-cfg-1-run-1-width-256-height-256-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/aosp_mustpass/main/gl45-es31-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=256 --deqp-surface-height=256 --deqp-watchdog=disable --deqp-base-seed=-1 --deqp-surface-type=pbuffer --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 31248,
+      "results": {
+        "NotSupported": 382,
+        "Pass": 30866
+      },
+      "raw_logs_sha256": {
+        "config-gl45-es31-main-cfg-1-run-1-width-256-height-256-egl.qpa": "7d80e16302c9a3bf3a3a1ad75408dddc0a3f0a52b242ca01f7866cd1e9cce69a"
+      },
+      "runner_status": "complete=1 executed=31248 passed=30866 failed=0 not_supported=382 warnings=0 waived=0 device_lost=0 seconds=917.9"
+    },
+    {
+      "index": 3,
+      "log": "config-gl30-khr-main-cfg-1-run-0-width-64-height-64-seed-1-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass_noctx/main/gl30-khr-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=64 --deqp-surface-height=64 --deqp-watchdog=disable --deqp-base-seed=1 --deqp-surface-type=pbuffer --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 1,
+      "results": {
+        "NotSupported": 1
+      },
+      "raw_logs_sha256": {
+        "config-gl30-khr-main-cfg-1-run-0-width-64-height-64-seed-1-egl.qpa": "a22ac2c5887ee0bcabdea50db1b303c8aa77b63cbbffae02c9e39ccbe08958e9"
+      },
+      "runner_status": "complete=1 executed=1 passed=0 failed=0 not_supported=1 warnings=0 waived=0 device_lost=0 seconds=0.1"
+    },
+    {
+      "index": 4,
+      "log": "config-gl40-khr-main-cfg-1-run-1-width-64-height-64-seed-1-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass_noctx/main/gl40-khr-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=64 --deqp-surface-height=64 --deqp-watchdog=disable --deqp-base-seed=1 --deqp-surface-type=pbuffer --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 1,
+      "results": {
+        "Pass": 1
+      },
+      "raw_logs_sha256": {
+        "config-gl40-khr-main-cfg-1-run-1-width-64-height-64-seed-1-egl.qpa": "8f408e9165b02fb71e789af6f92ef7fee6e9d97c6ea0177c3e8b7f7586f2cc14"
+      },
+      "runner_status": "complete=1 executed=1 passed=1 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.4"
+    },
+    {
+      "index": 5,
+      "log": "config-gl43-khr-main-cfg-1-run-2-width-64-height-64-seed-1-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass_noctx/main/gl43-khr-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=64 --deqp-surface-height=64 --deqp-watchdog=disable --deqp-base-seed=1 --deqp-surface-type=pbuffer --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 12,
+      "results": {
+        "NotSupported": 12
+      },
+      "raw_logs_sha256": {
+        "config-gl43-khr-main-cfg-1-run-2-width-64-height-64-seed-1-egl.qpa": "d4a92bcfb40c53075306b816a8d7298742b479caf366bd74240dc8b8190c91db"
+      },
+      "runner_status": "complete=1 executed=12 passed=0 failed=0 not_supported=12 warnings=0 waived=0 device_lost=0 seconds=0.4"
+    },
+    {
+      "index": 6,
+      "log": "config-gl45-khr-main-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass_noctx/main/gl45-khr-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=64 --deqp-surface-height=64 --deqp-watchdog=disable --deqp-base-seed=1 --deqp-surface-type=pbuffer --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 8,
+      "results": {
+        "NotSupported": 6,
+        "Pass": 2
+      },
+      "raw_logs_sha256": {
+        "config-gl45-khr-main-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa": "f301aba24a098513a38ce4569b9d3ecf0f38ebfec0da28bc4d2657214a543662"
+      },
+      "runner_status": "complete=1 executed=8 passed=2 failed=0 not_supported=6 warnings=0 waived=0 device_lost=0 seconds=0.4"
+    },
+    {
+      "index": 7,
+      "log": "config-gl46-khr-single-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass_single/main/gl46-khr-single.txt --deqp-screen-rotation=unspecified --deqp-surface-width=64 --deqp-surface-height=64 --deqp-watchdog=disable --deqp-base-seed=1 --deqp-surface-type=pbuffer --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 11348,
+      "results": {
+        "NotSupported": 6292,
+        "Pass": 5056
+      },
+      "raw_logs_sha256": {
+        "config-gl46-khr-single-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa": "c3f4b6bd88aacd46ad83eb12d8b1d79ee9043adbfd61c77bb1bd3d283f13fa80"
+      },
+      "runner_status": "complete=1 executed=11348 passed=5056 failed=0 not_supported=6292 warnings=0 waived=0 device_lost=0 seconds=217.7"
+    },
+    {
+      "index": 8,
+      "log": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass/main/gl46-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=64 --deqp-surface-height=64 --deqp-watchdog=disable --deqp-base-seed=1 --deqp-surface-type=pbuffer --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 19714,
+      "results": {
+        "CompatibilityWarning": 1,
+        "NotSupported": 4360,
+        "Pass": 15353
+      },
+      "raw_logs_sha256": {
+        "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa": "0549803f7637f48e88a35e7a323c64a2c564e3e3fc133ba1c5146e1a7353f385"
+      },
+      "runner_status": "complete=1 executed=19714 passed=15353 failed=0 not_supported=4360 warnings=1 waived=0 device_lost=0 seconds=789.1"
+    },
+    {
+      "index": 9,
+      "log": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass/main/gl46-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=113 --deqp-surface-height=47 --deqp-watchdog=disable --deqp-base-seed=2 --deqp-surface-type=pbuffer --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 19714,
+      "results": {
+        "CompatibilityWarning": 1,
+        "NotSupported": 4360,
+        "Pass": 15353
+      },
+      "raw_logs_sha256": {
+        "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa": "32a9e1c81c29087072e9ef56e9212db52229013a8e533781f7b8acac9695b25e"
+      },
+      "runner_status": "complete=1 executed=19714 passed=15353 failed=0 not_supported=4360 warnings=1 waived=0 device_lost=0 seconds=789.6"
+    },
+    {
+      "index": 10,
+      "log": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass/main/gl46-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=64 --deqp-surface-height=-1 --deqp-watchdog=disable --deqp-base-seed=3 --deqp-gl-config-name=rgba8888d24s8 --deqp-surface-type=fbo --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 19714,
+      "results": {
+        "CompatibilityWarning": 1,
+        "NotSupported": 4360,
+        "Pass": 15353
+      },
+      "raw_logs_sha256": {
+        "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa": "ea3ac2203ebf82d15532b937cd54f016d6aa5738b9fc07c27c85e6ea60598403"
+      },
+      "runner_status": "complete=1 executed=19714 passed=15353 failed=0 not_supported=4360 warnings=1 waived=0 device_lost=0 seconds=1067.2"
+    },
+    {
+      "index": 11,
+      "log": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "command_line": "--deqp-caselist-file=gl_cts/data/mustpass/gl/khronos_mustpass/main/gl46-main.txt --deqp-screen-rotation=unspecified --deqp-surface-width=-1 --deqp-surface-height=64 --deqp-watchdog=disable --deqp-base-seed=3 --deqp-gl-config-name=rgba8888d24s8 --deqp-surface-type=fbo --deqp-gl-config-id=2 --deqp-gl-context-type=egl",
+      "cases": 19714,
+      "results": {
+        "CompatibilityWarning": 1,
+        "NotSupported": 4360,
+        "Pass": 15353
+      },
+      "raw_logs_sha256": {
+        "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa": "6750e3e39cb6598edf1bd4e925e4472c98f4befdf4e86d62397889290a9213f3"
+      },
+      "runner_status": "complete=1 executed=19714 passed=15353 failed=0 not_supported=4360 warnings=1 waived=0 device_lost=0 seconds=1287.3"
+    }
+  ],
+  "totals": {
+    "CompatibilityWarning": 4,
+    "NotSupported": 24133,
+    "Pass": 98662,
+    "cases": 122799,
+    "warnings": 4
+  },
+  "cts_revision": "067e8832315e79817ede1c4863804e440f5d1c80",
+  "window_surface_run": {
+    "environment": "PS5_CTS_OFFSCREEN_WINDOW=1",
+    "cases": 22,
+    "covers_not_supported": 19,
+    "raw_logs_sha256": {
+      "config-gl30-khr-main-cfg-1-run-0-width-64-height-64-seed-1-egl.qpa": "597a06d6e9a2abd1f5df8629e80b3085240e117ad2a6f6bcd05a19033901e3b9",
+      "config-gl40-khr-main-cfg-1-run-1-width-64-height-64-seed-1-egl.qpa": "46dcce50d6077b302afedbcdf0ddd06c8793cd16b1c98fe48bfec67108b7f176",
+      "config-gl43-khr-main-cfg-1-run-2-width-64-height-64-seed-1-egl.qpa": "a25f560980560f29d197c98f015014916f82075d8cd4f9772a3cc3de42e0007a",
+      "config-gl45-khr-main-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa": "7cc1f24a32ccf47208480283b0a9243b8af4952a19e04192003ff8a47c79258c"
+    },
+    "runner_status": {
+      "config-gl30-khr-main-cfg-1-run-0-width-64-height-64-seed-1-egl.qpa": "complete=1 executed=1 passed=1 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.2",
+      "config-gl40-khr-main-cfg-1-run-1-width-64-height-64-seed-1-egl.qpa": "complete=1 executed=1 passed=1 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.4",
+      "config-gl43-khr-main-cfg-1-run-2-width-64-height-64-seed-1-egl.qpa": "complete=1 executed=12 passed=12 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=1.5",
+      "config-gl45-khr-main-cfg-1-run-3-width-64-height-64-seed-1-egl.qpa": "complete=1 executed=8 passed=8 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.8"
+    }
+  }
+}

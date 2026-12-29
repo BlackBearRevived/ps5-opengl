@@ -1,0 +1,338 @@
+{
+  "source_commit": "77fd34a659510724280c382125f5c34a9167e6a1",
+  "dependencies_sha256": "21ebff1624cdf64240e3017492cd3074bff030c9dee889245151be58f69db15d",
+  "sdk": {
+    "version": "ci-77fd34a65951-52402155035-1",
+    "ci_run": "https://github.com/BlackBearRevived/ps5-opengl/actions/runs/52402155035",
+    "artifact_id": 18096161000,
+    "artifact_zip_sha256": "e28b5fed0ca6aeb5f3a9e33205ef0196945af4eafd27a0ef0df722d27f865345",
+    "package_tar_gz_sha256": "11f9b3078d80f7b4efcd3256e2fa83cff80c262de53e1dbc7d739fe0d60bef41",
+    "manifest_sha256": "b8f1ba3266c47174ef84e84f4e1446a6ee8d2a6a5f14e8925b222c00d24dbbd8",
+    "runtime_sha256": "b25e4d760c246379bc02e8fd93e13df58c7401169016f052b06a1e122bd596d5",
+    "mesa_sha256": "6bd75cd602b1579ddf31e66faf0b9b79c9cc2cbc778c7065f8717fd8ee778921",
+    "psbc_sha256": "27eda99893a00d8d20635ef95d2b07b62bde7b74ddc28771bb02a08865351a8d",
+    "mesa_version": "26.2.8",
+    "opengnm_psbc_revision": "28697f007862427ebec54388ec972ce6e3545912",
+    "opengnm_revision": "4b295ca54c82c83acf308d1c646a2dfa9ae57350",
+    "payload_sdk": "v0.42",
+    "payload_sdk_archive_sha256": "8cfbc7cd5811e719eb4f0c47eea668d3dc7b40bc8ab11c4a5031d40c23ec02da",
+    "compiler": "Ubuntu clang version 21.1.8 (++20251221032922+2078da43e25a-1~exp1~20251221153059.70)",
+    "runtime_config_sha256": "21109ed90091077152335da66a95e408a95ff395b8340158dbb040d8482c5c8c",
+    "runtime_flags": [
+      "-std=c11",
+      "-O3",
+      "-g",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-ffunction-sections",
+      "-fdata-sections",
+      "-DHAVE_FUNC_ATTRIBUTE_PACKED=1",
+      "-DHAVE_PTHREAD=1",
+      "-DHAVE_STRUCT_TIMESPEC=1",
+      "-Wno-error=unused-parameter",
+      "-Wno-error=missing-field-initializers",
+      "-DPS5_RENDER_ARENA_BYTES=0x10000000u",
+      "-DPS5_ENABLE_FRAMEBUFFER_SRGB_CANDIDATE=1",
+      "-DPS5_ENABLE_PACKED_FLOAT_CANDIDATE=1",
+      "-DPS5_ENABLE_NARROW_TEXTURE_INTEGER_CANDIDATE=1",
+      "-DPS5_ENABLE_RGB10_A2UI_CANDIDATE=1",
+      "-DPS5_ENABLE_TEXTURE_RECTANGLE_CANDIDATE=1",
+      "-DPS5_ENABLE_TEXTURE_1D_CANDIDATE=1",
+      "-DPS5_ENABLE_OCCLUSION_QUERY_CANDIDATE=1",
+      "-DPS5_ENABLE_DEPTH_CLAMP_CANDIDATE=1",
+      "-DPS5_ENABLE_GLSL_330_CANDIDATE=1",
+      "-DPS5_ENABLE_GLSL_400_CANDIDATE=1",
+      "-DPS5_ENABLE_GLSL_410_CANDIDATE=1",
+      "-DPS5_ENABLE_GLSL_420_CANDIDATE=1",
+      "-DPS5_ENABLE_GLSL_430_CANDIDATE=1",
+      "-DPS5_ENABLE_GLSL_440_CANDIDATE=1",
+      "-DPS5_ENABLE_GLSL_450_CANDIDATE=1",
+      "-DPS5_ENABLE_GLSL_460_CANDIDATE=1",
+      "-DPS5_ENABLE_FP64_CANDIDATE=1",
+      "-DPS5_ENABLE_VIEWPORT_ARRAY_CANDIDATE=1",
+      "-DPS5_ENABLE_TEXTURE_CUBE_ARRAY_CANDIDATE=1",
+      "-DPS5_ENABLE_PACKED_VERTEX_CANDIDATE=1",
+      "-DPS5_ENABLE_INTEGER_VERTEX_CANDIDATE=1",
+      "-DPS5_ENABLE_PACKED_DEPTH_STENCIL=1",
+      "-DPS5_ENABLE_PADDED_FBO_CANDIDATE=1",
+      "-DPS5_ENABLE_SOFTWARE_BLIT_CANDIDATE=1",
+      "-DPS5_ENABLE_DEPTH_TEXTURE_CANDIDATE=1",
+      "-DPS5_ENABLE_DYNAMIC_DEPTH_TARGET_CANDIDATE=1",
+      "-DPS5_ENABLE_MSAA4_CANDIDATE=1",
+      "-DPS5_ENABLE_MSAA_ARRAY_CANDIDATE=1",
+      "-DPS5_ENABLE_SEAMLESS_CUBE_CANDIDATE=1",
+      "-DPS5_ENABLE_GEOMETRY_CANDIDATE=1",
+      "-DPS5_ENABLE_TESSELLATION_CANDIDATE=1",
+      "-DPS5_ENABLE_DRAW_INDIRECT_CANDIDATE=1",
+      "-DPS5_ENABLE_LAYERED_RENDER_TARGET_CANDIDATE=1",
+      "-DPS5_ENABLE_MRT_CANDIDATE=1",
+      "-DPS5_ENABLE_INDEPENDENT_BLEND_CANDIDATE=1",
+      "-DPS5_ENABLE_DUAL_SOURCE_BLEND_CANDIDATE=1",
+      "-DPS5_ENABLE_TRANSFORM_FEEDBACK_CANDIDATE=1",
+      "-DPS5_ENABLE_POINT_LINE_SIZE_CANDIDATE=1",
+      "-DPS5_ENABLE_POINT_COORD_CANDIDATE=1",
+      "-DPS5_ENABLE_BORDER_COLOR_CANDIDATE=1",
+      "-DPS5_ENABLE_TEXTURE_BUFFER_CANDIDATE=1",
+      "-DPS5_ENABLE_CORE_TEXTURE_FORMATS_CANDIDATE=1",
+      "-DPS5_ENABLE_CORE_RENDER_FORMATS_CANDIDATE=1",
+      "-DPS5_ENABLE_SMOOTH_RASTER_CANDIDATE=1",
+      "-DPS5_NATIVE_TITLE_RUNTIME=1",
+      "-DPS5_FRAME_SUSPEND=1",
+      "-DPS5_SCANOUT_FPS=120",
+      "-DPS5_SCANOUT_HEIGHT=2160",
+      "-DPS5_DYNAMIC_SCANOUT=1",
+      "-DPS5_DRAW_PROFILE=1",
+      "-DPS5_GPU_PRESENT_BATCH=1",
+      "-DPS5_MULTIDRAW_BATCH=1",
+      "-DPS5_DEFERRED_DRAW_BATCH=1"
+    ],
+    "default_display": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 60
+    }
+  },
+  "runner": {
+    "cts": "opengl-cts-4.6.8.1",
+    "cts_revision": "067e8832315e79817ede1c4863804e440f5d1c80",
+    "inventory_sha256": "89ece6e27b7419b37c8a451fb71555e100aad22cebd67788bcfea927a5242ff9",
+    "native_template_revision": "7d3b97577f7d2e05c150e01300f3d399f5a647c7",
+    "compiler": "Ubuntu clang version 18.1.8 (20ubuntu8)",
+    "cmake": "cmake version 4.2.3",
+    "ninja": "1.13.2",
+    "build_type": "Release",
+    "target": "ps5-gl33-runner",
+    "PS5_CTS_RUNNER": 1,
+    "main_cpp_flags": [
+      "--target=x86_64-sie-ps5",
+      "-DDEQP_SUPPORT_DRM=0",
+      "-DDEQP_SURFACELESS=1",
+      "-DDEQP_TARGET_NAME=\"PS5 OpenGL\"",
+      "-DDE_ASSERT_FAILURE_CALLBACK",
+      "-DDE_COMPILER=DE_COMPILER_CLANG",
+      "-DDE_CPU=DE_CPU_X86_64",
+      "-DDE_FENV_ACCESS_ON=_Pragma(\"STDC FENV_ACCESS ON\")",
+      "-DDE_MINGW=0",
+      "-DDE_OS=DE_OS_UNIX",
+      "-DDE_PTR_SIZE=8",
+      "-Wall",
+      "-Wextra",
+      "-Wno-long-long",
+      "-Wshadow",
+      "-Wundef",
+      "-Wconversion",
+      "-Wno-sign-conversion",
+      "-Wno-missing-field-initializers",
+      "-fvisibility-nodllstorageclass=default",
+      "-fno-stack-protector",
+      "-fno-plt",
+      "-femulated-tls",
+      "-fwrapv",
+      "-fvisibility=hidden",
+      "-fvisibility-inlines-hidden",
+      "-Wno-conversion",
+      "-Wno-unused-function",
+      "-O3",
+      "-DNDEBUG",
+      "-std=gnu++17",
+      "-include",
+      "malloc_np.h",
+      "-Wno-unreachable-code-generic-assoc",
+      "-fexceptions",
+      "-frtti"
+    ],
+    "runner_archive_sha256": "008d6a07ff6f345baee805e117c758b99624483fbf8af0df0f3702a2ae495dfb",
+    "eboot_sha256": "aa4e311dba8be517697a27a573996e42dc0e27d9af63fb46c6bb0b5d657b938e",
+    "libc_prx_sha256": "e6ff45d16adf687855cc3b33b0c8a4132b6504360b221e0a34c7e99fb3ba0036",
+    "common_files": 1186
+  },
+  "firmware": "6.02",
+  "date_utc": "2026-12-29",
+  "launches": {
+    "official": {
+      "start_utc": "05:37:52Z",
+      "observed_seconds": 5082.1,
+      "locked": true,
+      "idle_before": true,
+      "closed_after": true,
+      "new_error_record": false,
+      "resumed": false,
+      "control": [
+        "run=gl-cts-full-77fd34a-a",
+        "mode=sessions",
+        "first=1",
+        "last=11",
+        "logflush=0",
+        "only_caselists=0",
+        "shader_sources=0",
+        "dump_nir=0",
+        "compute_sync=0",
+        "log_images=0",
+        "watchdog=0"
+      ],
+      "control_sha256": "d5c4ea1b9466d00688a5f3281751decfcee2261faf1affad6948fd2ac0f88f04",
+      "folder_manifest_sha256": "12a6a5678bcd49ba184f10b3c6c8eb5d23310a42a2fcfeea7f30249edad69fcc",
+      "eboot_sha256": "aa4e311dba8be517697a27a573996e42dc0e27d9af63fb46c6bb0b5d657b938e",
+      "raw_archive_receipt_sha256": "53953276cf656a955fc5d422f16cd0c67c9860b8aa592e9b3f60a029a2213719",
+      "stdout_sha256": "cc003bf42fa4536331ec9d7175825486717b5a45ce0dc007594e4bff14fe16e2"
+    },
+    "offscreen_window": {
+      "start_utc": "07:10:31Z",
+      "observed_seconds": 4.2,
+      "locked": true,
+      "idle_before": true,
+      "closed_after": true,
+      "new_error_record": false,
+      "resumed": false,
+      "control": [
+        "run=gl-cts-offscreen-77fd34a-a",
+        "mode=sessions",
+        "first=3",
+        "last=6",
+        "logflush=0",
+        "only_caselists=0",
+        "shader_sources=0",
+        "dump_nir=0",
+        "compute_sync=0",
+        "log_images=0",
+        "watchdog=0",
+        "env=PS5_CTS_OFFSCREEN_WINDOW=1"
+      ],
+      "control_sha256": "4af34de05d04ce2444e9cde791eb62126c80fb36bc03a56aa465c9ee333dbe17",
+      "folder_manifest_sha256": "476a7c6e8bace7bf0110410cd14c0a4a1151a1fb60d4cfb064259537f3df85b2",
+      "eboot_sha256": "aa4e311dba8be517697a27a573996e42dc0e27d9af63fb46c6bb0b5d657b938e",
+      "raw_archive_receipt_sha256": "40c01a32ffd49ead195d9c4dbd12284e14231299753872e45521e8fab373ba52",
+      "stdout_sha256": "a1d8a82a8aef6cfaac48ec16b92c25bac5b0594d983b9644623dec0ac8117e36"
+    },
+    "native_window": {
+      "start_utc": "07:15:48Z",
+      "observed_seconds": 4.2,
+      "locked": true,
+      "idle_before": true,
+      "closed_after": true,
+      "new_error_record": false,
+      "resumed": false,
+      "control": [
+        "run=gl-cts-native-77fd34a-a",
+        "mode=sessions",
+        "first=3",
+        "last=6",
+        "logflush=0",
+        "only_caselists=0",
+        "shader_sources=0",
+        "dump_nir=0",
+        "compute_sync=0",
+        "log_images=0",
+        "watchdog=0",
+        "env=PS5_CTS_NATIVE_WINDOW=1"
+      ],
+      "control_sha256": "0062bb17146dea7ece4132d4be06e786b5515b9626e6412e32a88773b9b5009c",
+      "folder_manifest_sha256": "f3cbc8c84a22bf4cf326f4603b8bfa16288099cdbe0ea6903795dd5fd32bfa3c",
+      "eboot_sha256": "aa4e311dba8be517697a27a573996e42dc0e27d9af63fb46c6bb0b5d657b938e",
+      "raw_archive_receipt_sha256": "ee0967a6ca39f1014df2ba4646d978c854eb3e92e331691183aa8ed7f93669dc",
+      "stdout_sha256": "0ddefd9cd8bc061390412adc05c96648a7e4718521075c30d3a3f45dd42df2b3"
+    }
+  },
+  "msaa_blit": {
+    "case": "KHR-GL46.framebuffer_blit.multisampled_to_singlesampled_blit_color_config_test",
+    "results": [
+      {
+        "session": 8,
+        "target": "64x64",
+        "status": "Pass",
+        "duration_us": 1451322
+      },
+      {
+        "session": 9,
+        "target": "113x47",
+        "status": "Pass",
+        "duration_us": 1714930
+      },
+      {
+        "session": 10,
+        "target": "64x16384",
+        "status": "Pass",
+        "duration_us": 131677711
+      },
+      {
+        "session": 11,
+        "target": "16384x64",
+        "status": "Pass",
+        "duration_us": 98493269
+      }
+    ]
+  },
+  "compatibility_warnings": [
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.direct_state_access.framebuffers_check_status",
+      "checks": [
+        {
+          "test_expected": "GL_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE",
+          "observed": "GL_FRAMEBUFFER_COMPLETE"
+        },
+        {
+          "test_expected": "GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS",
+          "observed": "GL_FRAMEBUFFER_COMPLETE"
+        }
+      ]
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.direct_state_access.framebuffers_check_status",
+      "checks": [
+        {
+          "test_expected": "GL_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE",
+          "observed": "GL_FRAMEBUFFER_COMPLETE"
+        },
+        {
+          "test_expected": "GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS",
+          "observed": "GL_FRAMEBUFFER_COMPLETE"
+        }
+      ]
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.direct_state_access.framebuffers_check_status",
+      "checks": [
+        {
+          "test_expected": "GL_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE",
+          "observed": "GL_FRAMEBUFFER_COMPLETE"
+        },
+        {
+          "test_expected": "GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS",
+          "observed": "GL_FRAMEBUFFER_COMPLETE"
+        }
+      ]
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.direct_state_access.framebuffers_check_status",
+      "checks": [
+        {
+          "test_expected": "GL_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE",
+          "observed": "GL_FRAMEBUFFER_COMPLETE"
+        },
+        {
+          "test_expected": "GL_FRAMEBUFFER_INCOMPLETE_LAYER_TARGETS",
+          "observed": "GL_FRAMEBUFFER_COMPLETE"
+        }
+      ]
+    }
+  ],
+  "config_probe": {
+    "log": "configs.qpa",
+    "qpa_sha256": "e8912d69753471abacb40846a60518b0b929133d0a0c7221a1a890446cf86e51",
+    "runner_status": "complete=1 executed=15 passed=15 failed=0 not_supported=0 warnings=0 waived=0 device_lost=0 seconds=0.2"
+  },
+  "generated_spirv": {
+    "verified_outputs": 8,
+    "matches_2026_12_28": true
+  },
+  "evidence_sha256": {
+    "SHA256SUMS": "725fc29aef08422e824c73329ded8f2abe59f589e2fa32238d6c91f197b40f08",
+    "comparison.json": "3069b37c14ecd2b5bcbdba89d724d2c00829f4e59d44c06918a98754e3b92149",
+    "native-window.json": "410a27b87025de35d08e2c7cb9a30e5ad76f72d84c082a0ef061cf27ef0f7c95"
+  }
+}

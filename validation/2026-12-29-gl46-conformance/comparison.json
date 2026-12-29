@@ -1,0 +1,467 @@
+{
+  "baseline": "2026-10-01-gl46-conformance",
+  "candidate": "2026-12-29-gl46-conformance",
+  "missing": [],
+  "added": [],
+  "changed": [
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.sampler2darrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubearrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubeshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubeshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelodoffset.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelodoffset.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.textureOffset_sampler2DArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.texture_sampler2DArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.texture_samplerCubeArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.sampler2darrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubearrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubeshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubeshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelodoffset.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelodoffset.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.textureOffset_sampler2DArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.texture_sampler2DArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.texture_samplerCubeArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.sampler2darrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubearrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubeshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubeshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelodoffset.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelodoffset.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.textureOffset_sampler2DArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.texture_sampler2DArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.texture_samplerCubeArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.sampler2darrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texture.samplercubearrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubearrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubeshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelod.samplercubeshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelodoffset.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.texturelodoffset.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_bias_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_fragment",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.ext_texture_shadow_lod.textureoffset.sampler2darrayshadow_vertex",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.textureOffset_sampler2DArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.texture_sampler2DArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.negative_texture_lookup_functions_with_bias_tests.texture_samplerCubeArrayShadow_bias",
+      "before": "NotSupported",
+      "after": "Pass"
+    }
+  ],
+  "warnings": [
+    {
+      "session": "config-gl46-main-cfg-2-run-0-width-64-height-64-seed-1-egl.qpa",
+      "case": "KHR-GL46.direct_state_access.framebuffers_check_status",
+      "before": "CompatibilityWarning",
+      "after": "CompatibilityWarning"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-1-width-113-height-47-seed-2-egl.qpa",
+      "case": "KHR-GL46.direct_state_access.framebuffers_check_status",
+      "before": "CompatibilityWarning",
+      "after": "CompatibilityWarning"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-2-width-64-height--1-seed-3-egl.qpa",
+      "case": "KHR-GL46.direct_state_access.framebuffers_check_status",
+      "before": "CompatibilityWarning",
+      "after": "CompatibilityWarning"
+    },
+    {
+      "session": "config-gl46-main-cfg-2-run-3-width--1-height-64-seed-3-egl.qpa",
+      "case": "KHR-GL46.direct_state_access.framebuffers_check_status",
+      "before": "CompatibilityWarning",
+      "after": "CompatibilityWarning"
+    }
+  ],
+  "waivers": []
+}

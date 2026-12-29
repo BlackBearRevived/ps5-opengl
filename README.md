@@ -11,7 +11,7 @@
   <a href="https://github.com/BlackBearRevived/ps5-opengl/actions/workflows/release.yml"><img src="https://github.com/BlackBearRevived/ps5-opengl/actions/workflows/release.yml/badge.svg?branch=main" alt="Build OpenGL 4.6 SDK and showcase"></a>
   <img src="https://img.shields.io/badge/OpenGL-4.6%20Core-5586A4" alt="OpenGL 4.6 Core">
   <img src="https://img.shields.io/badge/GLSL-4.60-7DD3FC" alt="GLSL 4.60">
-  <a href="docs/gl46-conformance-run.md"><img src="https://img.shields.io/badge/OpenGL%204.6%20CTS-98%2C590%20passed%20%7C%200%20failed-2EA44F" alt="OpenGL 4.6 conformance test run: 98,590 passed, 0 failed"></a>
+  <a href="docs/gl46-conformance-run.md"><img src="https://img.shields.io/badge/OpenGL%204.6%20CTS-98%2C662%20passed%20%7C%200%20failed-2EA44F" alt="OpenGL 4.6 conformance test run: 98,662 passed, 0 failed"></a>
   <img src="https://img.shields.io/badge/display-1080p%20%7C%201440p%20%7C%204K-5DDFA4" alt="1080p, 1440p and 4K">
   <img src="https://img.shields.io/badge/refresh-60%20%7C%20120%20Hz-F5B942" alt="60 or 120 Hz">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="GPL-3.0-or-later"></a>
@@ -32,8 +32,8 @@ and video show 60 FPS.*
 
 - **OpenGL 4.6 Core / GLSL 4.60:** all 657 core commands are exported by the static SDK,
   with Mesa state tracking and runtime shader compilation to native GPU code.
-- **Tested with the Khronos suite:** SDK 1.0.0 passes the complete OpenGL 4.6
-  conformance test run on a PS5 ([report](docs/gl46-conformance-run.md)).
+- The [OpenGL 4.6 test report](docs/gl46-conformance-run.md) covers two
+  complete PS5 runs, one on SDK 1.0.0 and one on the December CI build.
 - **One SDK for every display:** choose 1080p, 1440p or 4K at 60 or 120 Hz at runtime;
   the PS5 scales the picture to whatever the TV accepts.
 - **Modern GPU features:** compute shaders, SSBOs, image load/store, indirect and
@@ -162,19 +162,22 @@ These are workload measurements, not general game FPS. See
 
 ## Validation
 
-SDK 1.0.0 passes the complete **Khronos OpenGL 4.6 conformance test run** on a
-PS5: every session of `cts-runner --type=gl46` from VK-GL-CTS 4.6.8.1, in one
-launch of one binary, with no failure and no crash.
+On December 29, 2026, one PS5 running firmware 6.02 completed all 11 sessions
+of `cts-runner --type=gl46` from VK-GL-CTS 4.6.8.1 in a single launch.
+The table below covers the [CI build at `77fd34a`](validation/2026-12-29-gl46-conformance/README.md).
+Compared with [SDK 1.0.0](validation/2026-10-01-gl46-conformance/README.md),
+[72 results](validation/2026-12-29-gl46-conformance/comparison.json) moved from
+`NotSupported` to `Pass`. All other results matched.
 
 | Results | Pass | NotSupported | Compatibility warnings | Failures |
 | ---: | ---: | ---: | ---: | ---: |
-| **122,799** | **98,590** | 24,205 | 4 | **0** |
+| **122,799** | **98,662** | 24,133 | 4 | **0** |
 
 ```mermaid
 pie showData
     title 122,799 results of the OpenGL 4.6 conformance test run
-    "Pass" : 98590
-    "NotSupported: optional extensions" : 22748
+    "Pass" : 98662
+    "NotSupported: optional extensions" : 22676
     "NotSupported: other justified reasons" : 1457
     "Compatibility warnings" : 4
 ```
@@ -185,39 +188,34 @@ pie showData
 | OpenGL ES 3.1 tests under OpenGL 4.5 | 256x256 | 31,248 | 30,866 | 382 | 0 | 0 |
 | Context creation, OpenGL 3.0 to 4.5 | 64x64 | 22 | 3 | 19 | 0 | 0 |
 | OpenGL 4.6, single configuration | 64x64 | 11,348 | 5,056 | 6,292 | 0 | 0 |
-| OpenGL 4.6 | 64x64 | 19,714 | 15,335 | 4,378 | 1 | 0 |
-| OpenGL 4.6 | 113x47 | 19,714 | 15,335 | 4,378 | 1 | 0 |
-| OpenGL 4.6 | Framebuffer object 64x16384 | 19,714 | 15,335 | 4,378 | 1 | 0 |
-| OpenGL 4.6 | Framebuffer object 16384x64 | 19,714 | 15,335 | 4,378 | 1 | 0 |
-| **Total** | | **122,799** | **98,590** | **24,205** | **4** | **0** |
+| OpenGL 4.6 | 64x64 | 19,714 | 15,353 | 4,360 | 1 | 0 |
+| OpenGL 4.6 | 113x47 | 19,714 | 15,353 | 4,360 | 1 | 0 |
+| OpenGL 4.6 | Framebuffer object 64x16384 | 19,714 | 15,353 | 4,360 | 1 | 0 |
+| OpenGL 4.6 | Framebuffer object 16384x64 | 19,714 | 15,353 | 4,360 | 1 | 0 |
+| **Total** | | **122,799** | **98,662** | **24,133** | **4** | **0** |
 
-A compatibility warning is a passing result: one framebuffer completeness case
-reports it in each OpenGL 4.6 session.
+One [framebuffer status case](docs/framebuffer-checks.md#the-four-archived-warnings)
+accounts for all four warnings. The table counts warnings separately from passes.
 
-Every `NotSupported` result is assigned to a rule, and the run is rejected if one
-is left over:
+The verifier requires a reason for every `NotSupported` result.
 
 | Why a test reports NotSupported | Results |
 | --- | ---: |
-| It tests an extension outside OpenGL 4.6 (sparse textures and buffers, shader subgroups, fragment shading rate, mesh shaders and others) | 22,748 |
+| It tests an extension outside OpenGL 4.6 (sparse textures and buffers, shader subgroups, fragment shading rate, mesh shaders and others) | 22,676 |
 | The test excludes the combination itself (OpenGL ES only, formats or targets it does not apply to) | 871 |
 | It needs more than 4 samples or a multisampled default framebuffer | 532 |
 | It needs more than the minimum OpenGL 4.6 requires for a limit | 35 |
-| It insists on a window surface; the conformant configuration renders offscreen. All of these pass in a supplementary run | 19 |
+| It requires a window surface. All 19 passed separately with both an offscreen substitute and a [native window](validation/2026-12-29-gl46-conformance/native-window.json) | 19 |
 
-The [report](docs/gl46-conformance-run.md) describes the run and what it fixed;
-the [evidence](validation/2026-10-01-gl46-conformance/README.md) holds every
-case result, the runner summary and the justifications, and `make test` verifies
-it. The earlier OpenGL 3.3 campaign accounts for 39,544 results: 37,404 pass and
-2,140 reviewed `NotSupported` ([report](docs/validation.md)).
+The [report](docs/gl46-conformance-run.md) explains the two runs and the
+[focused checks on later SDK releases](docs/gl46-conformance-run.md#later-releases).
+`make test` verifies both archives and their case-by-case comparison. The
+earlier [OpenGL 3.3 campaign](docs/validation.md) recorded 37,404 passes
+and 2,140 reviewed `NotSupported` results.
 
-The results were not submitted to Khronos: this is the project's own run of the
-test suite, not Khronos certification. They belong to the tested binary, the
-test application built from the 1.0.0 source, and to one console. SDK 1.0.1 is
-1.0.0 plus one vertex-buffer fix; it was checked with a focused run of 3,317 of
-those cases, not a new complete run. SDK 1.0.2 adds the changes listed in the
-[details](docs/gl46-conformance-run.md#later-releases) and was not run through
-the suite again. See [supported boundaries](docs/limitations.md).
+These results apply to the tested binaries on one console. The project has
+not submitted them to Khronos for certification. See the
+[supported boundaries](docs/limitations.md).
 
 ## Releases
 
