@@ -39,6 +39,14 @@ class ShowcaseMetadata(unittest.TestCase):
                 self.assertIn("-DSHOWCASE_PARTICLES=512", demo)
                 self.assertIn("-DSHOWCASE_BENCHMARK=1", benchmark)
 
+    def test_sdk_package_versions_match_showcase(self):
+        app = json.loads((ROOT / "examples/core46-showcase/sce_sys/param.json").read_text())
+        version = ".".join(str(int(part)) for part in app["contentVersion"].split("."))
+        for name in ("ps5-opengl", "ps5-opengl-core33"):
+            with self.subTest(package=name):
+                metadata = (ROOT / "toolchain" / f"{name}.pc").read_text()
+                self.assertEqual(re.findall(r"^Version: (.+)$", metadata, re.MULTILINE), [version])
+
     def test_showcase_param_is_the_template_with_its_name_and_version(self):
         template = json.loads((ROOT / "native-app/param.json").read_text())
         showcase = json.loads((ROOT / "examples/core46-showcase/sce_sys/param.json").read_text())

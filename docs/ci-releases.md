@@ -95,11 +95,14 @@ console qualification.
 
 ## Maintainer release process
 
-1. Push the intended source revision to `main` and wait for **Build OpenGL 4.6 SDK**.
-2. Inspect host/compiler checks, all 657 Core exports, three relocated consumer
+1. Set `Version` in both `toolchain/ps5-opengl.pc` and
+   `toolchain/ps5-opengl-core33.pc` to `X.Y.Z`. Set the showcase
+   [content version](../examples/core46-showcase/sce_sys/param.json) to the
+   same version in PS5 format (for example, `1.0.5` becomes `01.000.005`).
+2. Push the intended revision to `main` and wait for **Build OpenGL 4.6 SDK**.
+   Inspect host/compiler checks, all 657 Core exports, three relocated consumer
    links, SDK and showcase checksums and the recorded build configuration.
-3. Set the showcase's `contentVersion` for the release and push a tag `vX.Y.Z`
-   on the checked commit. The same workflow builds
+3. Push a tag `vX.Y.Z` on the checked commit. The same workflow builds
    from that tag and publishes the release, marked Latest. If a release for the
    tag already exists (notes written ahead, or a draft), the workflow adds the
    files it does not have yet and leaves its title, notes and files as they are.
